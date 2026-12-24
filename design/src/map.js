@@ -1,0 +1,23 @@
+  // 大地图：外圈 62 格，中间一条过江近路 9 格，共 71 格。北岸老城和码头，南岸船厂和洋楼山，江心一座夜市岛
+  city() {
+    const G = { A: '#c07a68', B: '#cfa765', C: '#84996a', D: '#5f938f', E: '#6c86b3', F: '#977fab', G: '#7390a0', H: '#6ba39a', I: '#b28560', J: '#b07f8e', K: '#92a56a', L: '#c49d5c' };
+    const seg = 'M0,4 V0 H3 V2 H6 V0 H10 V2 H13 V1 H16 V9 H13 V8 H10 V10 H6 V8 H3 V9 H0 V5', xy = []; let x = 0, y = 0;
+    seg.split(' ').forEach((s) => { if (s[0] === 'M') { [x, y] = s.slice(1).split(',').map(Number); xy.push([x, y]); return; } const to = +s.slice(1); while ((s[0] === 'H' ? x : y) !== to) { if (s[0] === 'H') x += Math.sign(to - x); else y += Math.sign(to - y); xy.push([x, y]); } });
+    for (let k = 1; k <= 9; k++) xy.push([8, k]);
+    const raw = ['南门兜', 'A光禄坊 100', 'A文儒坊 100', 'A衣锦坊 120', '街闻', 'B杨桥巷 120', 'B郎官巷 140', '牌摊', 'B塔巷 140', '茶亭', 'C黄巷 160', 'C安民巷 160', '街闻', 'C宫巷 180', '福州站', 'D南后街 180', '桥头', 'D东街口 200', '街闻', 'D津泰路 200', '温泉', 'E上杭路 220', 'E下杭路 220', '牌摊', '台江码头', 'E隆平路 240', 'F中亭街 240', '街闻', 'F达道路 260', 'F白马路 260', '牌坊', '鼓山桥', '鼓山桥', 'G船政路 280', 'G昭忠路 280', '马尾港', 'G罗星路 300', 'H君竹路 300', '街闻', '牌摊', 'H儒江路 320', 'H亭江路 320', '温泉', 'I仓前路 320', '街闻', 'I公园路 340', '桥头', 'I对湖路 340', '牌摊', 'J麦园路 340', '仓山站', 'J乐群路 360', 'J马厂街 360', '街闻', 'K洪湾路 360', 'K金榕路 380', 'K浦上路 380', '茶亭', '街闻', '牌坊', '洪山桥', '洪山桥', '牌摊', '街闻', '万寿桥', 'L中洲里 380', 'L江心里 400', 'L灯船里 400', '江南桥', '街闻', '牌摊'];
+    // 这些格子改成店面和大地皮，旁边的空地盖它们的房子
+    const sites = { 4: ['大地皮', 0, -1], 27: ['大地皮', 0, -1], 38: ['大地皮', -1, 0], 58: ['大地皮', -1, 0], 7: ['百货行', 0, -1], 39: ['百货行', 0, -1], 70: ['百货行', -1, 0], 14: ['车行', 0, -1], 53: ['车行', 0, -1], 42: ['戏台', 0, -1], 48: ['戏台', -1, 0] }; Object.keys(sites).forEach((i) => { raw[i] = sites[i][0]; }); raw[62] = raw[44] = '街闻'; raw[63] = '牌摊'; raw[12] = '福州站';
+    const kind = { 百货行: 'shop', 车行: 'garage', 戏台: 'stage', 大地皮: 'biz', 南门兜: 'go', 街闻: 'event', 牌摊: 'card', 茶亭: 'card', 温泉: 'spa', 福州站: 'ride', 台江码头: 'ride', 马尾港: 'ride', 仓山站: 'ride', 牌坊: 'gate', 桥头: 'fork' }, used = new Set(xy.map((p) => p.join())); Object.keys(sites).forEach((i) => used.add([xy[i][0] + sites[i][1], xy[i][1] + sites[i][2]].join()));
+    const C = raw.map((s, i) => {
+      const land = /^[A-L]/.test(s), [name, price] = (land ? s.slice(1) : s).split(' '), [cx, cy] = xy[i]; let plot = null;
+      // 铺子盖在格子靠里的一侧，不挡住街面
+      if (land) { plot = (i === 43 || i === 34 ? [[1, 0]] : [[0, -1], [-1, 0], [1, 0], [0, 1]]).map(([a, b]) => [cx + a, cy + b]).find((p) => !used.has(p.join())); used.add(plot.join()); }
+      return { i, name, x: cx, y: cy, type: land ? 'land' : kind[name] || 'road', c: land ? G[s[0]] : '', g: land ? s[0] : '', price: name === '大地皮' ? 500 : +price || 0, plot, site: sites[i] ? [cx + sites[i][1], cy + sites[i][2]] : null, biz: '', lv: 0, own: -1, grow: 1, dip: 0, next: [i === 61 ? 0 : i === 70 ? 46 : i + 1] };
+    });
+    C[16].next = [17, 62]; this.taken = used;
+    // 任意两格之间往前走最少几步
+    this.far = C.map((_, a) => { const d = Array(C.length).fill(99), q = [a]; d[a] = 0; while (q.length) { const n = q.shift(); C[n].next.forEach((m) => { if (d[m] > d[n] + 1) { d[m] = d[n] + 1; q.push(m); } }); } return d; });
+    return C;
+  }
+  // 花灯队从 a 到 b 的最短路，可以倒着走
+  road(a, b) { const from = { [a]: -1 }, q = [a]; while (q.length && from[b] === undefined) { const n = q.shift(); [...this.C[n].next, ...this.C.filter((c) => c.next.includes(n)).map((c) => c.i)].forEach((m) => { if (from[m] === undefined) { from[m] = n; q.push(m); } }); } const l = [b]; while (l[0] !== a) l.unshift(from[l[0]]); return l; }

@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>大屏 等人入座</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=WDXL+Lubrifont+SC&family=Noto+Sans+SC:wght@400;500;700;900&family=Noto+Serif+SC:wght@900&display=swap">
+<style>
+body{margin:0}
+a{color:#12332a}a:hover{color:#1d5443}
+</style>
+</helmet>
+<div style="position: relative; width: 1280px; height: 720px; box-sizing: border-box; overflow: hidden; background: #eef4e8; color: #12332a; font-family: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif">
+
+  <svg aria-hidden="true" width="1280" height="720" viewBox="0 0 1280 720" style="position: absolute; left: 0; top: 0">
+    <circle cx="924" cy="388" r="286" fill="#c3d2ba"></circle>
+    <circle cx="924" cy="372" r="286" fill="#470812"></circle>
+    <circle cx="924" cy="358" r="286" fill="#7a1224"></circle>
+    <circle cx="924" cy="358" r="260" fill="none" stroke="#d9a441" stroke-width="3"></circle>
+    <circle cx="924" cy="358" r="250" fill="none" stroke="#d9a441" stroke-width="1.500"></circle>
+    <path d="{{flakes}}" fill="#e6b450"></path>
+  </svg>
+
+  <div style="position: absolute; left: 64px; top: 48px; width: 500px; display: flex; flex-direction: column; gap: 14px">
+    <h1 style="margin: 0; font: 400 184px/1 'WDXL Lubrifont SC', sans-serif; white-space: nowrap">三缺一</h1>
+    <p style="margin: 0; font-size: 28px; font-weight: 500">还差一位，坐下就开</p>
+  </div>
+
+  <div style="position: absolute; left: 64px; top: 342px; display: flex; align-items: center; gap: 40px">
+    <div style="width: 270px; height: 270px; box-sizing: border-box; padding: 28px; border-radius: 22px; background: #fffef8; box-shadow: 0 8px 0 #d3d9c4, 0 18px 0 #2f7a5e">
+      <svg role="img" aria-label="入座二维码" width="214" height="214" viewBox="0 0 21 21" shape-rendering="crispEdges" style="display: block"><path fill="#12332a" d="@@QR@@"></path></svg>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 20px">
+      <span style="font-size: 26px; line-height: 1.4; font-weight: 500">手机扫一扫<br>或输房号</span>
+      <div role="img" aria-label="房号 3728" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 12px; width: 150px">
+        <span style="height: 86px; display: grid; place-items: center; border-radius: 11px; background: #fffef8; font: 900 48px 'Noto Serif SC', serif; box-shadow: 0 5px 0 #d3d9c4, 0 11px 0 #2f7a5e">3</span>
+        <span style="height: 86px; display: grid; place-items: center; border-radius: 11px; background: #fffef8; font: 900 48px 'Noto Serif SC', serif; box-shadow: 0 5px 0 #d3d9c4, 0 11px 0 #2f7a5e">7</span>
+        <span style="height: 86px; display: grid; place-items: center; border-radius: 11px; background: #fffef8; font: 900 48px 'Noto Serif SC', serif; box-shadow: 0 5px 0 #d3d9c4, 0 11px 0 #2f7a5e">2</span>
+        <span style="height: 86px; display: grid; place-items: center; border-radius: 11px; background: #fffef8; font: 900 48px 'Noto Serif SC', serif; box-shadow: 0 5px 0 #d3d9c4, 0 11px 0 #2f7a5e">8</span>
+      </div>
+    </div>
+  </div>
+
+  <div style="position: absolute; left: 744px; top: 248px; width: 360px; display: flex; flex-direction: column; align-items: center; gap: 20px; color: #f9e4b7">
+    <span style="font: 400 76px/1 'WDXL Lubrifont SC', sans-serif; white-space: nowrap">福州麻将</span>
+    <span style="font-size: 26px; font-weight: 500">打 8 局</span>
+  </div>
+
+  <sc-for list="{{seats}}" as="s" hint-placeholder-count="3">
+    <div style="position: absolute; left: {{s.x}}; top: {{s.y}}; width: 160px; display: flex; flex-direction: {{s.dir}}; align-items: center; gap: 20px">
+      <span style="width: 108px; height: 108px; flex: none; border-radius: 50%; display: grid; place-items: center; background: {{s.bg}}; color: {{s.ink}}; font-weight: 700; font-size: 46px; box-shadow: inset 0 0 0 9px {{s.bg}}, inset 0 0 0 11.500px {{s.rim}}, 0 11px 0 {{s.edge}}">{{s.ch}}</span>
+      <span style="font-size: 26px; font-weight: 700; color: #f9e4b7; white-space: nowrap">{{s.name}}</span>
+    </div>
+  </sc-for>
+  <div style="position: absolute; left: 1122px; top: 304px">
+    <span style="width: 108px; height: 108px; box-sizing: border-box; border-radius: 50%; display: grid; place-items: center; background: #5a0c1a; border: 5px dashed #f4c95a; color: #f4c95a; font-size: 26px; font-weight: 700">空位</span>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+  renderVals() {
+    let s = 41, d = '';
+    const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 170; i++) {
+      const a = r() * Math.PI * 2, q = 150 + Math.pow(r(), 0.6) * 92;
+      const x = 924 + Math.cos(a) * q, y = 358 + Math.sin(a) * q, z = 1.4 + r() * 4.6;
+      if ((Math.abs(y - 322) < 88 && Math.abs(x - 924) < 262) || Math.abs(x - 924) < 60) continue;
+      d += 'M' + (x - z).toFixed(1) + ' ' + y.toFixed(1) + 'L' + x.toFixed(1) + ' ' + (y - z * r()).toFixed(1) + 'L' + (x + z).toFixed(1) + ' ' + (y + z * 0.3).toFixed(1) + 'L' + (x + z * 0.2).toFixed(1) + ' ' + (y + z).toFixed(1) + 'Z';
+    }
+    return {
+      flakes: d,
+      seats: [
+        { ch: '陈', name: '老陈', x: '844px', y: '22px', dir: 'column', bg: '#2563a8', ink: '#fff', rim: '#a9caec', edge: '#123a68' },
+        { ch: '林', name: '小林', x: '618px', y: '304px', dir: 'row', bg: '#f3bd3a', ink: '#3b2503', rim: '#8a5f0c', edge: '#a87414' },
+        { ch: '敏', name: '阿敏', x: '844px', y: '536px', dir: 'column-reverse', bg: '#12332a', ink: '#eef4e8', rim: '#8fb5a3', edge: '#061711' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

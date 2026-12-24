@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>大屏 等人入座</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=WDXL+Lubrifont+SC&family=Noto+Sans+SC:wght@400;500;700;900&family=Noto+Serif+SC:wght@900&display=swap">
+<style>
+body{margin:0}
+a{color:#12332a}a:hover{color:#1d5443}
+</style>
+</helmet>
+<div style="position: relative; width: 1280px; height: 720px; box-sizing: border-box; overflow: hidden; background: #eef4e8; color: #12332a; font-family: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif">
+
+  <svg aria-hidden="true" width="1280" height="720" viewBox="0 0 1280 720" style="position: absolute; left: 0; top: 0">
+    <circle cx="924" cy="388" r="286" fill="#c3d2ba"></circle>
+    <circle cx="924" cy="372" r="286" fill="#470812"></circle>
+    <circle cx="924" cy="358" r="286" fill="#7a1224"></circle>
+    <circle cx="924" cy="358" r="260" fill="none" stroke="#d9a441" stroke-width="3"></circle>
+    <circle cx="924" cy="358" r="250" fill="none" stroke="#d9a441" stroke-width="1.500"></circle>
+    <path d="{{flakes}}" fill="#e6b450"></path>
+  </svg>
+
+  <div style="position: absolute; left: 64px; top: 48px; width: 500px; display: flex; flex-direction: column; gap: 14px">
+    <h1 style="margin: 0; font: 400 184px/1 'WDXL Lubrifont SC', sans-serif; white-space: nowrap">三缺一</h1>
+    <p style="margin: 0; font-size: 28px; font-weight: 500">还差一位，坐下就开</p>
+  </div>
+
+  <div style="position: absolute; left: 64px; top: 342px; display: flex; align-items: center; gap: 40px">
+    <div style="width: 270px; height: 270px; box-sizing: border-box; padding: 28px; border-radius: 22px; background: #fffef8; box-shadow: 0 8px 0 #d3d9c4, 0 18px 0 #2f7a5e">
+      <svg role="img" aria-label="入座二维码" width="214" height="214" viewBox="0 0 21 21" shape-rendering="crispEdges" style="display: block"><path fill="#12332a" d="M0 0h7v1h-7zM11 0h2v1h-2zM14 0h7v1h-7zM0 1h1v1h-1zM6 1h1v1h-1zM8 1h2v1h-2zM11 1h1v1h-1zM14 1h1v1h-1zM20 1h1v1h-1zM0 2h1v1h-1zM2 2h3v1h-3zM6 2h1v1h-1zM11 2h1v1h-1zM14 2h1v1h-1zM16 2h3v1h-3zM20 2h1v1h-1zM0 3h1v1h-1zM2 3h3v1h-3zM6 3h1v1h-1zM9 3h1v1h-1zM11 3h1v1h-1zM14 3h1v1h-1zM16 3h3v1h-3zM20 3h1v1h-1zM0 4h1v1h-1zM2 4h3v1h-3zM6 4h1v1h-1zM8 4h1v1h-1zM10 4h3v1h-3zM14 4h1v1h-1zM16 4h3v1h-3zM20 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM11 5h1v1h-1zM14 5h1v1h-1zM20 5h1v1h-1zM0 6h7v1h-7zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h7v1h-7zM9 7h1v1h-1zM0 8h1v1h-1zM2 8h1v1h-1zM4 8h1v1h-1zM6 8h1v1h-1zM9 8h1v1h-1zM12 8h1v1h-1zM16 8h1v1h-1zM19 8h1v1h-1zM2 9h2v1h-2zM5 9h1v1h-1zM11 9h1v1h-1zM13 9h1v1h-1zM17 9h3v1h-3zM2 10h3v1h-3zM6 10h1v1h-1zM9 10h1v1h-1zM11 10h1v1h-1zM13 10h2v1h-2zM16 10h1v1h-1zM19 10h2v1h-2zM0 11h1v1h-1zM3 11h1v1h-1zM7 11h1v1h-1zM9 11h4v1h-4zM14 11h2v1h-2zM18 11h1v1h-1zM20 11h1v1h-1zM1 12h1v1h-1zM4 12h1v1h-1zM6 12h1v1h-1zM9 12h3v1h-3zM14 12h2v1h-2zM17 12h2v1h-2zM20 12h1v1h-1zM8 13h1v1h-1zM10 13h1v1h-1zM13 13h1v1h-1zM17 13h1v1h-1zM19 13h2v1h-2zM0 14h7v1h-7zM9 14h1v1h-1zM12 14h5v1h-5zM18 14h1v1h-1zM20 14h1v1h-1zM0 15h1v1h-1zM6 15h1v1h-1zM9 15h1v1h-1zM13 15h3v1h-3zM18 15h1v1h-1zM20 15h1v1h-1zM0 16h1v1h-1zM2 16h3v1h-3zM6 16h1v1h-1zM8 16h1v1h-1zM12 16h1v1h-1zM14 16h2v1h-2zM17 16h4v1h-4zM0 17h1v1h-1zM2 17h3v1h-3zM6 17h1v1h-1zM9 17h3v1h-3zM13 17h2v1h-2zM17 17h1v1h-1zM19 17h1v1h-1zM0 18h1v1h-1zM2 18h3v1h-3zM6 18h1v1h-1zM8 18h1v1h-1zM10 18h2v1h-2zM14 18h2v1h-2zM17 18h1v1h-1zM20 18h1v1h-1zM0 19h1v1h-1zM6 19h1v1h-1zM9 19h5v1h-5zM15 19h1v1h-1zM19 19h2v1h-2zM0 20h7v1h-7zM8 20h1v1h-1zM10 20h2v1h-2zM14 20h1v1h-1zM17 20h2v1h-2zM20 20h1v1h-1z"></path></svg>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 20px">
+      <span style="font-size: 26px; line-height: 1.4; font-weight: 500">手机扫一扫<br>或输房号</span>
+      <div role="img" aria-label="房号 3728" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 12px; width: 150px">
+        <span style="height: 86px; display: grid; place-items: center; border-radius: 11px; background: #fffef8; font: 900 48px 'Noto Serif SC', serif; box-shadow: 0 5px 0 #d3d9c4, 0 11px 0 #2f7a5e">3</span>
+        <span style="height: 86px; display: grid; place-items: center; border-radius: 11px; background: #fffef8; font: 900 48px 'Noto Serif SC', serif; box-shadow: 0 5px 0 #d3d9c4, 0 11px 0 #2f7a5e">7</span>
+        <span style="height: 86px; display: grid; place-items: center; border-radius: 11px; background: #fffef8; font: 900 48px 'Noto Serif SC', serif; box-shadow: 0 5px 0 #d3d9c4, 0 11px 0 #2f7a5e">2</span>
+        <span style="height: 86px; display: grid; place-items: center; border-radius: 11px; background: #fffef8; font: 900 48px 'Noto Serif SC', serif; box-shadow: 0 5px 0 #d3d9c4, 0 11px 0 #2f7a5e">8</span>
+      </div>
+    </div>
+  </div>
+
+  <div style="position: absolute; left: 744px; top: 248px; width: 360px; display: flex; flex-direction: column; align-items: center; gap: 20px; color: #f9e4b7">
+    <span style="font: 400 76px/1 'WDXL Lubrifont SC', sans-serif; white-space: nowrap">福州麻将</span>
+    <span style="font-size: 26px; font-weight: 500">打 8 局</span>
+  </div>
+
+  <sc-for list="{{seats}}" as="s" hint-placeholder-count="3">
+    <div style="position: absolute; left: {{s.x}}; top: {{s.y}}; width: 160px; display: flex; flex-direction: {{s.dir}}; align-items: center; gap: 20px">
+      <span style="width: 108px; height: 108px; flex: none; border-radius: 50%; display: grid; place-items: center; background: {{s.bg}}; color: {{s.ink}}; font-weight: 700; font-size: 46px; box-shadow: inset 0 0 0 9px {{s.bg}}, inset 0 0 0 11.500px {{s.rim}}, 0 11px 0 {{s.edge}}">{{s.ch}}</span>
+      <span style="font-size: 26px; font-weight: 700; color: #f9e4b7; white-space: nowrap">{{s.name}}</span>
+    </div>
+  </sc-for>
+  <div style="position: absolute; left: 1122px; top: 304px">
+    <span style="width: 108px; height: 108px; box-sizing: border-box; border-radius: 50%; display: grid; place-items: center; background: #5a0c1a; border: 5px dashed #f4c95a; color: #f4c95a; font-size: 26px; font-weight: 700">空位</span>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+  renderVals() {
+    let s = 41, d = '';
+    const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 170; i++) {
+      const a = r() * Math.PI * 2, q = 150 + Math.pow(r(), 0.6) * 92;
+      const x = 924 + Math.cos(a) * q, y = 358 + Math.sin(a) * q, z = 1.4 + r() * 4.6;
+      if ((Math.abs(y - 322) < 88 && Math.abs(x - 924) < 262) || Math.abs(x - 924) < 60) continue;
+      d += 'M' + (x - z).toFixed(1) + ' ' + y.toFixed(1) + 'L' + x.toFixed(1) + ' ' + (y - z * r()).toFixed(1) + 'L' + (x + z).toFixed(1) + ' ' + (y + z * 0.3).toFixed(1) + 'L' + (x + z * 0.2).toFixed(1) + ' ' + (y + z).toFixed(1) + 'Z';
+    }
+    return {
+      flakes: d,
+      seats: [
+        { ch: '陈', name: '老陈', x: '844px', y: '22px', dir: 'column', bg: '#2563a8', ink: '#fff', rim: '#a9caec', edge: '#123a68' },
+        { ch: '林', name: '小林', x: '618px', y: '304px', dir: 'row', bg: '#f3bd3a', ink: '#3b2503', rim: '#8a5f0c', edge: '#a87414' },
+        { ch: '敏', name: '阿敏', x: '844px', y: '536px', dir: 'column-reverse', bg: '#12332a', ink: '#eef4e8', rim: '#8fb5a3', edge: '#061711' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

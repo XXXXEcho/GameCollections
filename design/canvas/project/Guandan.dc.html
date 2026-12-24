@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>掼蛋 横屏</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=WDXL+Lubrifont+SC&family=Noto+Sans+SC:wght@400;500;700;900&family=Noto+Serif+SC:wght@900&display=swap">
+<style>
+body{margin:0}
+a{color:#dfe8fb}a:hover{color:#fff}
+.key:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.key:active{transform:translateY(4px)}
+</style>
+</helmet>
+<div style="position: relative; width: 844px; height: 390px; box-sizing: border-box; overflow: hidden; background: #1b3b7a; color: #dfe8fb; font-family: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif">
+
+  <svg aria-hidden="true" width="844" height="390" viewBox="0 0 844 390" style="position: absolute; left: 0; top: 0"><path d="{{medal}}" fill="#24488d"></path></svg>
+
+  <div style="position: absolute; left: 48px; top: 14px; display: flex; align-items: baseline; gap: 16px; font-size: 14px">
+    <span>我们打 <strong style="font: 400 28px 'WDXL Lubrifont SC', sans-serif; color: #fff">8</strong></span>
+    <span style="color: #a9bee8">他们打 <strong style="font: 400 28px 'WDXL Lubrifont SC', sans-serif">6</strong></span>
+  </div>
+  <button class="key" aria-label="菜单" style="position: absolute; right: 40px; top: 10px; width: 48px; height: 48px; border: 0; background: transparent; display: grid; place-items: center; cursor: pointer">
+    <svg aria-hidden="true" width="22" height="16" viewBox="0 0 22 16" stroke="#a9bee8" stroke-width="2.500" stroke-linecap="round"><path d="M2 2h18M2 8h18M2 14h18"></path></svg>
+  </button>
+
+  <div style="position: absolute; left: 372px; top: 14px; display: flex; align-items: center; gap: 10px">
+    <span style="width: 44px; height: 44px; box-sizing: border-box; border-radius: 50%; display: grid; place-items: center; background: #122a5c; border: 2px solid #fff; color: #fff; font-weight: 700; font-size: 19px">伟</span>
+    <span style="font-size: 13px; line-height: 1.4; white-space: nowrap">对家<br>剩 11 张</span>
+  </div>
+  <div style="position: absolute; left: 48px; top: 88px; display: flex; align-items: center; gap: 10px">
+    <span style="width: 44px; height: 44px; box-sizing: border-box; border-radius: 50%; display: grid; place-items: center; background: #122a5c; border: 2px solid #5f80c4; color: #c4d3f3; font-weight: 700; font-size: 19px">陈</span>
+    <span style="font-size: 13px; line-height: 1.4; white-space: nowrap; color: #c4d3f3">不要<br>剩 14 张</span>
+  </div>
+  <div style="position: absolute; right: 48px; top: 88px; display: flex; flex-direction: row-reverse; align-items: center; gap: 10px">
+    <span style="width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: #fff; color: #1b3b7a; font-weight: 700; font-size: 19px; box-shadow: 0 4px 0 #8ea5d3">林</span>
+    <span style="font-size: 13px; line-height: 1.4; white-space: nowrap; text-align: right">三带二<br>剩 9 张</span>
+  </div>
+
+  <div role="img" aria-label="小林出了三个 9 带一对 4" style="position: absolute; left: 294px; top: 76px; display: flex; gap: 4px">
+    <sc-for list="{{played}}" as="c" hint-placeholder-count="5">
+      <span style="position: relative; width: 48px; height: 68px; border-radius: 6px; background: #fff; color: {{c.ink}}; box-shadow: 0 3px 0 #8ea5d3">
+        <span style="position: absolute; left: 6px; top: 3px; font: 900 21px/1.1 'Noto Serif SC', serif">{{c.rank}}</span>
+        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 14 14" style="position: absolute; right: 6px; bottom: 7px"><path d="{{c.suit}}" fill="{{c.ink}}"></path></svg>
+      </span>
+    </sc-for>
+  </div>
+
+  <div style="position: absolute; right: 48px; top: 162px; display: flex; gap: 10px">
+    <button class="key" style="height: 48px; padding: 0 18px; border: 0; border-radius: 9px; background: #2c5099; color: #eaf0fd; font: 700 17px 'Noto Sans SC', sans-serif; box-shadow: 0 6px 0 #0f2450; cursor: pointer">不要</button>
+    <button class="key" style="height: 48px; padding: 0 20px; border: 0; border-radius: 9px; background: #c8232c; color: #fff; font: 700 17px 'Noto Sans SC', sans-serif; box-shadow: 0 6px 0 #74101a; cursor: pointer">炸，四个 10</button>
+  </div>
+
+  <div style="position: absolute; left: 48px; right: 48px; bottom: 18px; height: 150px; display: flex; justify-content: space-between; align-items: flex-end">
+    <sc-for list="{{cols}}" as="col" hint-placeholder-count="14">
+      <div style="width: 50px; display: flex; flex-direction: column; transform: translateY({{col.up}})">
+        <sc-for list="{{col.cards}}" as="c" hint-placeholder-count="2">
+          <button class="key" aria-label="{{c.name}}" style="position: relative; width: 50px; height: 72px; margin: 0 0 {{c.tuck}}; padding: 0; border: 0; border-radius: 6px; background: {{c.bg}}; color: {{c.ink}}; box-shadow: 0 0 0 1px #b9c7e4, 0 3px 0 #8ea5d3; cursor: pointer">
+            <span style="position: absolute; left: 6px; top: 2px; font: 900 19px/1.15 'Noto Serif SC', serif">{{c.rank}}</span>
+            <svg aria-hidden="true" width="12" height="12" viewBox="0 0 14 14" style="position: absolute; right: 6px; top: 7px"><path d="{{c.small}}" fill="{{c.ink}}"></path></svg>
+            <span style="position: absolute; right: 6px; bottom: 5px; font: 400 26px/1 'WDXL Lubrifont SC', sans-serif">{{c.mark}}</span>
+            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 14 14" style="position: absolute; right: 6px; bottom: 7px"><path d="{{c.foot}}" fill="{{c.ink}}"></path></svg>
+          </button>
+        </sc-for>
+      </div>
+    </sc-for>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":844,"height":390}}'>
+class Component extends DCLogic {
+  card(code) {
+    const S = {
+      h: 'M7 13C1 8.500 0 6 0 3.800A3.600 3.600 0 0 1 7 2.600 3.600 3.600 0 0 1 14 3.800C14 6 13 8.500 7 13z',
+      d: 'M7 0l6 7-6 7-6-7z',
+      s: 'M7 0C9.500 3.200 14 5.400 14 8.600a3.300 3.300 0 0 1-5.900 2L9.300 14H4.700l1.200-3.400A3.300 3.300 0 0 1 0 8.600C0 5.400 4.500 3.200 7 0z',
+      c: 'M7 0a3.200 3.200 0 0 1 2.700 5A3.200 3.200 0 1 1 8.200 10.400L9.300 14H4.700L5.800 10.400A3.200 3.200 0 1 1 4.300 5 3.200 3.200 0 0 1 7 0z'
+    };
+    const N = { h: '红桃', d: '方块', s: '黑桃', c: '梅花' };
+    if (code === 'BJ' || code === 'SJ') {
+      const big = code === 'BJ';
+      return { rank: big ? '大' : '小', suit: '', small: '', mark: '王', ink: big ? '#c8232c' : '#17233f', bg: '#fff', name: big ? '大王' : '小王' };
+    }
+    const s = code.slice(-1), r = code.slice(0, -1), wild = code === '8h';
+    return { rank: r, suit: S[s], small: wild ? '' : S[s], mark: wild ? '配' : '', ink: wild ? '#fff' : s === 'h' || s === 'd' ? '#c8232c' : '#17233f', bg: wild ? '#c8232c' : '#fff', name: (wild ? '逢人配，' : '') + N[s] + r };
+  }
+  medal(cx, cy, k) {
+    let d = '';
+    const e = (x, y, a, b, t) => {
+      const c = Math.cos(t), s = Math.sin(t), p = (u, v) => (cx + k * (x + u * c - v * s)).toFixed(1) + ' ' + (cy + k * (y + u * s + v * c)).toFixed(1);
+      d += 'M' + p(-a, 0) + 'Q' + p(0, -b) + ' ' + p(a, 0) + 'Q' + p(0, b) + ' ' + p(-a, 0) + 'z';
+    };
+    [[8, 26, 15, 13], [16, 60, 15, 12], [16, 92, 13, 9], [32, 122, 9, 9], [24, 150, 16, 11]].forEach(([n, r, a, b], i) => {
+      for (let j = 0; j < n; j++) {
+        const t = ((j + (i % 2) / 2) / n) * Math.PI * 2;
+        e(Math.cos(t) * r, Math.sin(t) * r, a, b, i === 4 ? t + Math.PI / 2 : t);
+      }
+    });
+    return d;
+  }
+  renderVals() {
+    const cols = ['BJ', 'SJ', '8s 8h', 'As Ad', 'Kh Ks Kc', 'Qd', 'Js Jh', '10s 10h 10c 10d', '9c 9d', '7h 7s 7d', '6c', '5s 5h', '4d 4c', '3s'].map((g) => {
+      const list = g.split(' ').map((c) => this.card(c));
+      return {
+        up: g[0] === '1' ? '-12px' : '0px',
+        cards: list.map((c, i) => ({ ...c, foot: c.mark ? '' : c.suit, tuck: i < list.length - 1 ? '-48px' : '0px' }))
+      };
+    });
+    return { cols, played: ['9h', '9s', '9c', '4s', '4h'].map((c) => this.card(c)), medal: this.medal(422, 150, 1.05) };
+  }
+}
+</script>
+</body>
+</html>

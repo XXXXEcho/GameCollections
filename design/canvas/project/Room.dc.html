@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>等人入座</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=WDXL+Lubrifont+SC&family=Noto+Sans+SC:wght@400;500;700;900&family=Noto+Serif+SC:wght@900&display=swap">
+<style>
+body{margin:0}
+a{color:#12332a}a:hover{color:#1d5443}
+.key:focus-visible{outline:3px solid #12332a;outline-offset:3px}
+.key:active{transform:translateY(4px)}
+.sit{animation:sit .42s cubic-bezier(.2,1.3,.4,1)}
+@keyframes sit{from{transform:translateY(-46px) scale(1.25);opacity:0}}
+@media (prefers-reduced-motion: reduce){.sit{animation:none}}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; background: #eef4e8; color: #12332a; font-family: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif">
+
+  <header style="position: absolute; left: 20px; right: 20px; top: 14px; display: flex; justify-content: space-between; align-items: center">
+    <a class="key" href="Main.dc.html" style="height: 44px; display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 16px; text-decoration: none">
+      <svg aria-hidden="true" width="12" height="20" viewBox="0 0 12 20" fill="none" stroke="#12332a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2L2 10l8 8"></path></svg>换桌布</a>
+    <span style="font-size: 15px">你是桌主</span>
+  </header>
+
+  <div style="position: absolute; left: 20px; right: 20px; top: 68px; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px">
+    <h1 style="margin: 0; font-family: 'WDXL Lubrifont SC', 'Noto Sans SC', sans-serif; font-weight: 400; font-size: 84px; line-height: 1">{{title}}</h1>
+    <p style="margin: 0 0 8px; font-size: 16px; line-height: 1.45; text-align: right; font-weight: 500">{{line1}}<br>{{line2}}</p>
+  </div>
+
+  <div style="position: absolute; left: 20px; right: 20px; top: 178px; display: flex; justify-content: space-between; align-items: center; gap: 18px">
+    <div style="width: 136px; height: 136px; box-sizing: border-box; padding: 13px; border-radius: 12px; background: #fffef8; box-shadow: 0 4px 0 #d3d9c4, 0 9px 0 #2f7a5e">
+      <svg role="img" aria-label="入座二维码" width="110" height="110" viewBox="0 0 21 21" shape-rendering="crispEdges"><path fill="#12332a" d="M0 0h7v1h-7zM11 0h2v1h-2zM14 0h7v1h-7zM0 1h1v1h-1zM6 1h1v1h-1zM8 1h2v1h-2zM11 1h1v1h-1zM14 1h1v1h-1zM20 1h1v1h-1zM0 2h1v1h-1zM2 2h3v1h-3zM6 2h1v1h-1zM11 2h1v1h-1zM14 2h1v1h-1zM16 2h3v1h-3zM20 2h1v1h-1zM0 3h1v1h-1zM2 3h3v1h-3zM6 3h1v1h-1zM9 3h1v1h-1zM11 3h1v1h-1zM14 3h1v1h-1zM16 3h3v1h-3zM20 3h1v1h-1zM0 4h1v1h-1zM2 4h3v1h-3zM6 4h1v1h-1zM8 4h1v1h-1zM10 4h3v1h-3zM14 4h1v1h-1zM16 4h3v1h-3zM20 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM11 5h1v1h-1zM14 5h1v1h-1zM20 5h1v1h-1zM0 6h7v1h-7zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h7v1h-7zM9 7h1v1h-1zM0 8h1v1h-1zM2 8h1v1h-1zM4 8h1v1h-1zM6 8h1v1h-1zM9 8h1v1h-1zM12 8h1v1h-1zM16 8h1v1h-1zM19 8h1v1h-1zM2 9h2v1h-2zM5 9h1v1h-1zM11 9h1v1h-1zM13 9h1v1h-1zM17 9h3v1h-3zM2 10h3v1h-3zM6 10h1v1h-1zM9 10h1v1h-1zM11 10h1v1h-1zM13 10h2v1h-2zM16 10h1v1h-1zM19 10h2v1h-2zM0 11h1v1h-1zM3 11h1v1h-1zM7 11h1v1h-1zM9 11h4v1h-4zM14 11h2v1h-2zM18 11h1v1h-1zM20 11h1v1h-1zM1 12h1v1h-1zM4 12h1v1h-1zM6 12h1v1h-1zM9 12h3v1h-3zM14 12h2v1h-2zM17 12h2v1h-2zM20 12h1v1h-1zM8 13h1v1h-1zM10 13h1v1h-1zM13 13h1v1h-1zM17 13h1v1h-1zM19 13h2v1h-2zM0 14h7v1h-7zM9 14h1v1h-1zM12 14h5v1h-5zM18 14h1v1h-1zM20 14h1v1h-1zM0 15h1v1h-1zM6 15h1v1h-1zM9 15h1v1h-1zM13 15h3v1h-3zM18 15h1v1h-1zM20 15h1v1h-1zM0 16h1v1h-1zM2 16h3v1h-3zM6 16h1v1h-1zM8 16h1v1h-1zM12 16h1v1h-1zM14 16h2v1h-2zM17 16h4v1h-4zM0 17h1v1h-1zM2 17h3v1h-3zM6 17h1v1h-1zM9 17h3v1h-3zM13 17h2v1h-2zM17 17h1v1h-1zM19 17h1v1h-1zM0 18h1v1h-1zM2 18h3v1h-3zM6 18h1v1h-1zM8 18h1v1h-1zM10 18h2v1h-2zM14 18h2v1h-2zM17 18h1v1h-1zM20 18h1v1h-1zM0 19h1v1h-1zM6 19h1v1h-1zM9 19h5v1h-5zM15 19h1v1h-1zM19 19h2v1h-2zM0 20h7v1h-7zM8 20h1v1h-1zM10 20h2v1h-2zM14 20h1v1h-1zM17 20h2v1h-2zM20 20h1v1h-1z"></path></svg>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <span style="font-size: 15px; font-weight: 500">扫一扫入座，或报房号</span>
+      <div role="img" aria-label="房号 3728" style="display: flex; gap: 7px">
+        <span style="width: 43px; height: 58px; display: grid; place-items: center; border-radius: 8px; background: #fffef8; font: 900 30px 'Noto Serif SC', serif; box-shadow: 0 3px 0 #d3d9c4, 0 7px 0 #2f7a5e">3</span>
+        <span style="width: 43px; height: 58px; display: grid; place-items: center; border-radius: 8px; background: #fffef8; font: 900 30px 'Noto Serif SC', serif; box-shadow: 0 3px 0 #d3d9c4, 0 7px 0 #2f7a5e">7</span>
+        <span style="width: 43px; height: 58px; display: grid; place-items: center; border-radius: 8px; background: #fffef8; font: 900 30px 'Noto Serif SC', serif; box-shadow: 0 3px 0 #d3d9c4, 0 7px 0 #2f7a5e">2</span>
+        <span style="width: 43px; height: 58px; display: grid; place-items: center; border-radius: 8px; background: #fffef8; font: 900 30px 'Noto Serif SC', serif; box-shadow: 0 3px 0 #d3d9c4, 0 7px 0 #2f7a5e">8</span>
+      </div>
+    </div>
+  </div>
+
+  <svg aria-hidden="true" width="390" height="400" viewBox="0 0 390 400" style="position: absolute; left: 0; top: 344px">
+    <circle cx="195" cy="206" r="150" fill="#c3d2ba"></circle>
+    <circle cx="195" cy="196" r="150" fill="#470812"></circle>
+    <circle cx="195" cy="188" r="150" fill="#7a1224"></circle>
+    <circle cx="195" cy="188" r="134" fill="none" stroke="#d9a441" stroke-width="2"></circle>
+    <circle cx="195" cy="188" r="128" fill="none" stroke="#d9a441" stroke-width="1"></circle>
+    <path d="{{flakes}}" fill="#e6b450"></path>
+  </svg>
+
+  <div style="position: absolute; left: 95px; width: 200px; top: 462px; display: flex; flex-direction: column; align-items: center; gap: 8px; color: #f9e4b7">
+    <span style="font-family: 'WDXL Lubrifont SC', sans-serif; font-size: 40px; line-height: 1">福州麻将</span>
+    <button class="key" style="min-height: 44px; border: 0; background: transparent; color: #f9e4b7; font: 500 15px 'Noto Sans SC', sans-serif; text-decoration: underline; text-underline-offset: 5px; text-decoration-color: #d9a441; cursor: pointer">打 8 局，改规则</button>
+  </div>
+
+  <div style="position: absolute; left: 155px; top: 350px; width: 80px; display: flex; flex-direction: column; align-items: center; gap: 11px">
+    <span style="width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; background: #2563a8; color: #fff; font-weight: 700; font-size: 25px; box-shadow: inset 0 0 0 5px #2563a8, inset 0 0 0 6.5px #a9caec, 0 6px 0 #123a68">陈</span>
+    <span style="font-size: 15px; font-weight: 700; color: #f9e4b7">老陈</span>
+  </div>
+  <div style="position: absolute; left: 24px; top: 502px; display: flex; align-items: center; gap: 9px">
+    <span style="width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; background: #f3bd3a; color: #3b2503; font-weight: 700; font-size: 25px; box-shadow: inset 0 0 0 5px #f3bd3a, inset 0 0 0 6.5px #8a5f0c, 0 6px 0 #a87414">林</span>
+    <span style="font-size: 15px; font-weight: 700; color: #f9e4b7">小林</span>
+  </div>
+  <div style="position: absolute; left: 155px; top: 616px; width: 80px; display: flex; flex-direction: column-reverse; align-items: center; gap: 6px">
+    <span style="width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; background: #12332a; color: #eef4e8; font-weight: 700; font-size: 25px; box-shadow: inset 0 0 0 5px #12332a, inset 0 0 0 6.5px #8fb5a3, 0 6px 0 #061711">敏</span>
+    <span style="font-size: 15px; font-weight: 700; color: #f9e4b7">你</span>
+  </div>
+
+  <sc-if value="{{waiting}}" hint-placeholder-val="{{true}}">
+    <button class="key" onClick="{{addBot}}" aria-label="这个位子叫机器人坐" style="position: absolute; right: 24px; top: 502px; padding: 0; border: 0; background: transparent; display: flex; flex-direction: row-reverse; align-items: center; gap: 9px; font-family: inherit; cursor: pointer">
+      <span style="width: 60px; height: 60px; box-sizing: border-box; border-radius: 50%; display: grid; place-items: center; background: #5a0c1a; border: 3px dashed #f4c95a; color: #f4c95a; font-size: 32px; line-height: 1">＋</span>
+      <span style="font-size: 15px; font-weight: 700; color: #f9e4b7">空位</span>
+    </button>
+  </sc-if>
+  <sc-if value="{{full}}" hint-placeholder-val="{{false}}">
+    <div class="sit" style="position: absolute; right: 24px; top: 502px; display: flex; flex-direction: row-reverse; align-items: center; gap: 9px">
+      <span style="width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; background: #e9ece4; color: #3a4a44; box-shadow: inset 0 0 0 5px #e9ece4, inset 0 0 0 6.5px #8b9a93, 0 6px 0 #97a39d">
+        <svg aria-hidden="true" width="30" height="26" viewBox="0 0 30 26"><path d="M15 1v5" stroke="#3a4a44" stroke-width="3" stroke-linecap="round"></path><rect x="3" y="6" width="24" height="18" rx="6" fill="#3a4a44"></rect><circle cx="11" cy="15" r="3" fill="#f4c95a"></circle><circle cx="19" cy="15" r="3" fill="#f4c95a"></circle></svg>
+      </span>
+      <span style="font-size: 15px; font-weight: 700; color: #f9e4b7">机器人</span>
+    </div>
+  </sc-if>
+
+  <footer style="position: absolute; left: 20px; right: 20px; bottom: 28px; display: flex; gap: 12px">
+    <sc-if value="{{waiting}}" hint-placeholder-val="{{true}}">
+      <button class="key" onClick="{{addBot}}" style="flex: 1; border: 0; height: 56px; border-radius: 9px; background: #fffef8; color: #12332a; font: 700 18px 'Noto Sans SC', sans-serif; box-shadow: 0 3px 0 #d3d9c4, 0 8px 0 #2f7a5e; cursor: pointer">叫机器人凑一个</button>
+    </sc-if>
+    <sc-if value="{{full}}" hint-placeholder-val="{{false}}">
+      <button class="key" onClick="{{dropBot}}" style="width: 128px; border: 0; height: 56px; border-radius: 9px; background: #fffef8; color: #12332a; font: 700 17px 'Noto Sans SC', sans-serif; box-shadow: 0 3px 0 #d3d9c4, 0 8px 0 #2f7a5e; cursor: pointer">还是等人</button>
+      <a class="key" href="Mahjong.dc.html" style="flex: 1; height: 56px; border-radius: 9px; display: grid; place-items: center; background: #12332a; color: #eef4e8; font-weight: 700; font-size: 20px; text-decoration: none; box-shadow: 0 8px 0 #061711">开打</a>
+    </sc-if>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { bot: false };
+  }
+  flakes() {
+    let s = 41, d = '';
+    const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 90; i++) {
+      const a = r() * Math.PI * 2, q = 70 + Math.pow(r(), 0.6) * 54;
+      const x = 195 + Math.cos(a) * q, y = 188 + Math.sin(a) * q, z = 0.8 + r() * 2.6;
+      if ((Math.abs(y - 160) < 52 && Math.abs(x - 195) < 96) || (Math.abs(y - 188) < 20) || (Math.abs(x - 195) < 24)) continue;
+      d += 'M' + (x - z).toFixed(1) + ' ' + y.toFixed(1) + 'L' + x.toFixed(1) + ' ' + (y - z * r()).toFixed(1) + 'L' + (x + z).toFixed(1) + ' ' + (y + z * 0.3).toFixed(1) + 'L' + (x + z * 0.2).toFixed(1) + ' ' + (y + z).toFixed(1) + 'Z';
+    }
+    return d;
+  }
+  renderVals() {
+    const bot = this.state.bot;
+    return {
+      waiting: !bot,
+      full: bot,
+      title: bot ? '人齐了' : '三缺一',
+      line1: bot ? '牌也洗好了' : '还差一位',
+      line2: bot ? '随时能开' : '坐下就开',
+      addBot: () => this.setState({ bot: true }),
+      dropBot: () => this.setState({ bot: false }),
+      flakes: this.flakes()
+    };
+  }
+}
+</script>
+</body>
+</html>

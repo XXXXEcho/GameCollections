@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>唬牌</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=WDXL+Lubrifont+SC&family=Noto+Sans+SC:wght@400;500;700;900&family=Noto+Serif+SC:wght@900&display=swap">
+<style>
+body{margin:0}
+a{color:#ffe0cb}a:hover{color:#fff}
+.key:focus-visible{outline:3px solid #ffe0cb;outline-offset:3px}
+.key:active{transform:translateY(4px)}
+.flip{animation:flip .5s cubic-bezier(.3,.1,.2,1) both}
+@keyframes flip{from{transform:rotateY(180deg) scale(1.06)}}
+.stamp{animation:stamp .34s .95s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes stamp{from{transform:rotate(-24deg) scale(2.4);opacity:0}}
+@media (prefers-reduced-motion: reduce){.flip,.stamp{animation:none}}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; background: #2d1145; color: #ffe0cb; font-family: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif">
+
+  <svg aria-hidden="true" width="390" height="620" viewBox="0 0 390 620" style="position: absolute; left: 0; top: 0">
+    <path d="M166 0h58l150 430H16z" fill="#3d1a59"></path>
+    <ellipse cx="195" cy="436" rx="182" ry="58" fill="#7c3a5f"></ellipse>
+    <ellipse cx="195" cy="430" rx="182" ry="58" fill="#f0a884"></ellipse>
+    <ellipse cx="195" cy="430" rx="150" ry="44" fill="#f7bd9b"></ellipse>
+  </svg>
+
+  <div style="position: absolute; left: 18px; right: 8px; top: 14px; display: flex; justify-content: space-between; align-items: center">
+    <div style="display: flex; gap: 10px">
+      <sc-for list="{{others}}" as="p" hint-placeholder-count="3">
+        <div style="display: flex; align-items: center; gap: 7px">
+          <span style="width: 36px; height: 36px; box-sizing: border-box; border-radius: 50%; display: grid; place-items: center; background: #1f0a32; border: 2px solid #6d4a86; color: #d9b8c8; font-weight: 700; font-size: 16px">{{p.ch}}</span>
+          <span style="font-size: 13px; color: #d9b8c8">{{p.n}} 张</span>
+        </div>
+      </sc-for>
+    </div>
+    <button class="key" aria-label="菜单" style="width: 48px; height: 48px; border: 0; background: transparent; display: grid; place-items: center; cursor: pointer"><svg aria-hidden="true" width="22" height="16" viewBox="0 0 22 16" stroke="#d9b8c8" stroke-width="2.500" stroke-linecap="round"><path d="M2 2h18M2 8h18M2 14h18"></path></svg></button>
+  </div>
+
+  <div style="position: absolute; left: 0; width: 390px; top: 92px; display: flex; flex-direction: column; align-items: center; gap: 16px">
+    <span style="width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center; background: #ffe0cb; color: #2d1145; font-weight: 700; font-size: 32px; box-shadow: inset 0 0 0 6px #ffe0cb, inset 0 0 0 8px #b77d74, 0 7px 0 #b77d74">陈</span>
+    <p style="margin: 0; font-size: 17px; font-weight: 500">{{said}}</p>
+    <h1 style="margin: 0; font: 400 104px/1 'WDXL Lubrifont SC', sans-serif; white-space: nowrap; color: #fff3ea">{{big}}</h1>
+  </div>
+
+  <div style="position: absolute; left: 0; width: 390px; top: 354px; height: 130px; perspective: 900px">
+    <sc-if value="{{asking}}" hint-placeholder-val="{{true}}">
+      <div role="img" aria-label="三张扣着的牌" style="position: absolute; left: 72px; top: 0; display: flex; gap: 9px">
+        <sc-for list="{{backs}}" as="b" hint-placeholder-count="3">
+          <span style="width: 76px; height: 108px; box-sizing: border-box; border-radius: 9px; background: #c42146; border: 5px solid #fff3ea; box-shadow: 0 6px 0 #a86a5b; transform: rotate({{b.r}}); display: grid; place-items: center"><svg aria-hidden="true" width="44" height="60" viewBox="0 0 44 60"><path d="M22 2L42 30 22 58 2 30z" fill="none" stroke="#fff3ea" stroke-width="2.500"></path><path d="M22 16L32 30 22 44 12 30z" fill="#fff3ea"></path></svg></span>
+        </sc-for>
+      </div>
+    </sc-if>
+    <sc-if value="{{caught}}" hint-placeholder-val="{{false}}">
+      <div role="img" aria-label="翻开是红桃 K、黑桃 K 和梅花 7" style="position: absolute; left: 72px; top: 0; display: flex; gap: 9px">
+        <sc-for list="{{fronts}}" as="c" hint-placeholder-count="3">
+          <span style="display: block; transform: rotate({{c.r}})">
+            <span class="flip" style="position: relative; display: block; width: 76px; height: 108px; border-radius: 9px; background: {{c.bg}}; color: {{c.ink}}; box-shadow: 0 6px 0 {{c.edge}}; animation-delay: {{c.wait}}">
+              <span style="position: absolute; left: 9px; top: 4px; font: 900 34px/1.1 'Noto Serif SC', serif">{{c.rank}}</span>
+              <svg aria-hidden="true" width="34" height="34" viewBox="0 0 14 14" style="position: absolute; right: 9px; bottom: 10px"><path d="{{c.suit}}" fill="{{c.ink}}"></path></svg>
+            </span>
+          </span>
+        </sc-for>
+      </div>
+      <span class="stamp" style="position: absolute; left: 266px; top: -22px; padding: 5px 12px 7px; border-radius: 7px; background: #fff3ea; color: #c42146; font: 400 28px/1 'WDXL Lubrifont SC', sans-serif; transform: rotate(9deg); box-shadow: 0 4px 0 #a86a5b">假的</span>
+    </sc-if>
+  </div>
+
+  <p style="position: absolute; left: 0; width: 390px; top: 508px; margin: 0; text-align: center; font-size: 16px; line-height: 1.5; font-weight: 500">{{note}}</p>
+
+  <div style="position: absolute; left: 18px; right: 18px; top: 558px; display: flex; gap: 12px">
+    <sc-if value="{{asking}}" hint-placeholder-val="{{true}}">
+      <button class="key" style="width: 128px; height: 72px; border: 0; border-radius: 12px; background: #512a6d; color: #ffe0cb; font: 700 20px 'Noto Sans SC', sans-serif; box-shadow: 0 8px 0 #1b0a2b; cursor: pointer">先信了</button>
+      <button class="key" onClick="{{call}}" style="flex: 1; height: 72px; border: 0; border-radius: 12px; background: #e02a52; color: #fff; font: 400 42px/1 'WDXL Lubrifont SC', sans-serif; box-shadow: 0 8px 0 #861331; cursor: pointer">我不信！</button>
+    </sc-if>
+    <sc-if value="{{caught}}" hint-placeholder-val="{{false}}">
+      <button class="key" onClick="{{again}}" style="flex: 1; height: 72px; border: 0; border-radius: 12px; background: #ffe0cb; color: #2d1145; font: 700 21px 'Noto Sans SC', sans-serif; box-shadow: 0 8px 0 #b77d74; cursor: pointer">轮到你出牌</button>
+    </sc-if>
+  </div>
+
+  <div role="img" aria-label="你的手牌，九张" style="position: absolute; left: 0; width: 390px; bottom: -34px; height: 180px">
+    <sc-for list="{{hand}}" as="c" hint-placeholder-count="9">
+      <span style="position: absolute; left: {{c.x}}; top: {{c.y}}; width: 78px; height: 112px; border-radius: 9px; background: #fff3ea; color: {{c.ink}}; box-shadow: -2px 0 0 #d9b3a6; transform: rotate({{c.r}}); transform-origin: 50% 100%">
+        <span style="position: absolute; left: 7px; top: 3px; font: 900 24px/1.1 'Noto Serif SC', serif">{{c.rank}}</span>
+        <svg aria-hidden="true" width="17" height="17" viewBox="0 0 14 14" style="position: absolute; left: 8px; top: 33px"><path d="{{c.suit}}" fill="{{c.ink}}"></path></svg>
+      </span>
+    </sc-for>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { open: false };
+  }
+  /*CARDS*/
+  renderVals() {
+    const open = this.state.open;
+    const tilt = ['-5deg', '2deg', '-2deg'];
+    const hand = ['3s', '4h', '5d', '7h', '9c', 'Js', 'Jd', 'Kd', 'Ac'];
+    return {
+      asking: !open,
+      caught: open,
+      said: open ? '老陈刚才说三张 K' : '老陈扣下三张牌，说',
+      big: open ? '唬你的' : '三张 K',
+      note: open ? '桌上 11 张牌，全归老陈。' : '你手里就有一张 K。',
+      call: () => this.setState({ open: true }),
+      again: () => this.setState({ open: false }),
+      backs: tilt.map((r) => ({ r })),
+      fronts: ['Kh', 'Ks', '7c'].map((c, i) => {
+        const o = this.card(c), fake = c === '7c';
+        return { ...o, r: tilt[i], wait: i * 0.16 + 's', bg: fake ? '#e02a52' : '#fff', ink: fake ? '#fff' : o.ink, edge: fake ? '#861331' : '#a86a5b' };
+      }),
+      hand: hand.map((c, i) => {
+        const o = this.card(c), t = i - (hand.length - 1) / 2;
+        return { ...o, ink: o.ink === '#17233f' ? '#2d1145' : '#c42146', x: (156 + t * 33).toFixed(1) + 'px', y: (18 + t * t * 1.9).toFixed(1) + 'px', r: (t * 4.2).toFixed(1) + 'deg' };
+      }),
+      others: [{ ch: '林', n: 7 }, { ch: '伟', n: 12 }]
+    };
+  }
+}
+</script>
+</body>
+</html>

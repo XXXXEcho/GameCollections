@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>@@TITLE@@</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=WDXL+Lubrifont+SC&family=Noto+Sans+SC:wght@400;500;700;900&display=swap">
+<style>
+body{margin:0}
+a{color:#3b2a1e}a:hover{color:#6b2a08}
+.key{cursor:pointer;font-family:inherit}.key:focus-visible{outline:3px solid #fff;outline-offset:3px}.key:active{transform:translateY(4px)}
+.rise{animation:rise .24s ease-out}@keyframes rise{from{transform:translateY(12px);opacity:0}}
+.flipin{animation:none}.flip{animation:flip .42s cubic-bezier(.2,.9,.3,1)}@keyframes flip{from{transform:perspective(900px) rotateY(86deg) translateY(16px)}}.lift{animation:lift .26s ease-out}@keyframes lift{from{transform:translateY(90px) scale(.5) rotate(-6deg)}}
+.drain i{animation:drain linear forwards}@keyframes drain{to{transform:scaleX(0)}}
+@media (prefers-reduced-motion: reduce){.rise,.flip,.lift{animation:none}}
+@@CSS@@
+</style>
+</helmet>
+<div style="position: relative; width: @@W@@px; height: @@H@@px; overflow: hidden; background: #bccf9b; color: #3b2a1e; font-family: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif; user-select: none">
+  <canvas id="stage" ref="{{hold}}" role="img" aria-label="福州老街立体棋盘，四位玩家正在沿街走" style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; touch-action: none; cursor: grab"></canvas>
+
+  <sc-if value="{{hud}}" hint-placeholder-val="{{true}}">
+  <div class="people" onClick="{{wealth}}">
+    <sc-for list="{{people}}" as="p" hint-placeholder-count="4">
+      <div class="who" style="background: {{p.box}}; color: {{p.ink}}">
+        <span class="coin" style="background: {{p.coin}}; color: {{p.coinInk}}">{{p.ch}}<sc-if value="{{p.crown}}" hint-placeholder-val="{{false}}"><svg class="crown" role="img" aria-label="身家第一" viewBox="0 0 24 18"><path d="M2 16L1 4l6 4 5-7 5 7 6-4-1 12z" fill="#ffd23f" stroke="#8a5a00" stroke-width="1.600" stroke-linejoin="round"></path></svg></sc-if></span>
+        <span class="cash" style="font-size: {{p.small}}">{{p.money}}</span><sc-if value="{{p.pal}}" hint-placeholder-val="{{false}}"><span class="pal" style="background: {{p.pink}}">{{p.pal}}</span></sc-if>
+        <span class="more"><b>{{p.sum}}</b><br>{{p.kit}}</span>
+      </div>
+    </sc-for>
+  </div>
+
+  <sc-if value="{{showQuest}}" hint-placeholder-val="{{true}}"><p class="quest"><b>委托</b>{{quest.t}}<i>{{quest.n}}</i></p></sc-if>
+
+  <div class="corner">
+    <button class="key mini" onClick="{{openBook}}">街册</button>
+    <button class="key mini" aria-label="快进" onClick="{{rate}}">{{fast}}</button>
+  </div>
+  </sc-if>
+
+  <sc-if value="{{showToast}}" hint-placeholder-val="{{false}}"><p class="toast {{toastAt}}">{{toast}}</p></sc-if>
+
+  <sc-if value="{{showHand}}" hint-placeholder-val="{{true}}">
+    <div class="hand rise">
+      <sc-for list="{{cards}}" as="c" hint-placeholder-count="4">
+        <button class="key face" aria-label="{{c.name}}：{{c.desc}}" onClick="{{c.see}}" style="transform: {{c.turn}}; margin-top: {{c.drop}}"><strong class="fn" style="color: {{c.ink}}">{{c.name}}</strong><svg class="fa" aria-hidden="true" viewBox="0 0 200 200"><sc-for list="{{c.art}}" as="a" hint-placeholder-count="1"><path d="{{a.d}}" fill="{{a.f}}" stroke="{{a.s}}" stroke-width="{{a.w}}" opacity="{{a.o}}" transform="{{a.t}}" stroke-linecap="{{a.c}}" stroke-linejoin="round" fill-rule="{{a.r}}"></path></sc-for></svg></button>
+      </sc-for>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{showLook}}" hint-placeholder-val="{{false}}">
+    <div class="veil duo">
+      <section class="face big lift"><strong class="fn" style="color: {{look.ink}}">{{look.name}}</strong><svg class="fa" aria-hidden="true" viewBox="0 0 200 200"><sc-for list="{{look.art}}" as="a" hint-placeholder-count="1"><path d="{{a.d}}" fill="{{a.f}}" stroke="{{a.s}}" stroke-width="{{a.w}}" opacity="{{a.o}}" transform="{{a.t}}" stroke-linecap="{{a.c}}" stroke-linejoin="round" fill-rule="{{a.r}}"></path></sc-for></svg><p>{{look.desc}}</p><span class="kind" style="color: {{look.ink}}">{{look.kind}}</span></section>
+      <div class="acts">
+        <sc-if value="{{canUse}}" hint-placeholder-val="{{true}}"><button class="key go" onClick="{{use}}">打出去</button></sc-if>
+        <sc-if value="{{cannot}}" hint-placeholder-val="{{false}}"><p class="why">{{why}}</p></sc-if>
+        <button class="key back" onClick="{{unlook}}">放回去</button>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{showCard}}" hint-placeholder-val="{{false}}">
+    <div class="veil solo" onClick="{{hurry}}"><div class="flip">
+      <span class="by">{{show.by}}</span>
+      <section class="face big"><strong class="fn" style="color: {{show.ink}}">{{show.name}}</strong><svg class="fa" aria-hidden="true" viewBox="0 0 200 200"><sc-for list="{{show.art}}" as="a" hint-placeholder-count="1"><path d="{{a.d}}" fill="{{a.f}}" stroke="{{a.s}}" stroke-width="{{a.w}}" opacity="{{a.o}}" transform="{{a.t}}" stroke-linecap="{{a.c}}" stroke-linejoin="round" fill-rule="{{a.r}}"></path></sc-for></svg><p>{{show.desc}}</p><span class="kind" style="color: {{show.ink}}">{{show.kind}}</span></section>
+    </div></div>
+  </sc-if>
+
+  <sc-if value="{{choosing}}" hint-placeholder-val="{{false}}">
+    <div class="opts rise">
+      <div class="ask"><strong>{{title}}</strong><sc-if value="{{canSkip}}" hint-placeholder-val="{{false}}"><button class="key pass" onClick="{{pass}}">{{skip}}</button></sc-if><sc-if value="{{canMore}}" hint-placeholder-val="{{false}}"><button class="key pass" onClick="{{next3}}">{{more}}</button></sc-if></div>
+      <sc-if value="{{timed}}" hint-placeholder-val="{{false}}"><span class="drain"><i style="animation-duration: {{drain}}"></i></span></sc-if>
+      <div class="trio {{solo}}">
+        <sc-for list="{{opts}}" as="q" hint-placeholder-count="3"><button class="key opt" onClick="{{q.go}}"><b>{{q.k}}</b><strong style="color: {{q.ink}}">{{q.t}}</strong><span>{{q.s}}</span></button></sc-for>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{picking}}" hint-placeholder-val="{{false}}">
+    <div class="opts rise">
+      <div class="ask"><strong>抄近巷，走几步？</strong><button class="key pass" onClick="{{back}}">先不用</button></div>
+      <div class="six"><sc-for list="{{dots}}" as="d" hint-placeholder-count="6"><button class="key opt" onClick="{{d.go}}"><b>{{d.n}}</b><strong style="color: {{d.ink}}">{{d.t}}</strong><span>{{d.s}}</span></button></sc-for></div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{canRoll}}" hint-placeholder-val="{{true}}">
+    <button class="key roll" onClick="{{roll}}">
+      <svg aria-hidden="true" width="44" height="30" viewBox="0 0 48 34"><rect x="1" y="6" width="25" height="25" rx="6" fill="#fff"></rect><rect x="23" y="3" width="24" height="24" rx="6" fill="#ffe3da"></rect><g fill="#e2382d"><circle cx="8" cy="13" r="2.600"></circle><circle cx="19" cy="24" r="2.600"></circle><circle cx="13.500" cy="18.500" r="2.600"></circle><circle cx="30" cy="10" r="2.500"></circle><circle cx="40" cy="20" r="2.500"></circle></g></svg>
+      <span style="font: 400 25px/1.1 'WDXL Lubrifont SC', sans-serif">掷骰</span>
+    </button>
+  </sc-if>
+
+  <sc-if value="{{racing}}" hint-placeholder-val="{{false}}"><button class="key roll row" onClick="{{row}}"><span style="font: 400 40px/1.1 'WDXL Lubrifont SC', sans-serif">划</span></button></sc-if>
+
+  <sc-if value="{{showSheet}}" hint-placeholder-val="{{false}}">
+    <section class="sheet rise" style="left: {{sheet.l}}; right: {{sheet.r}}">
+      <div class="head" style="border-top: 7px solid {{sheet.c}}"><h1>{{sheet.name}}</h1><span>{{sheet.who}}</span></div>
+      <canvas id="deed" class="deed" ref="{{deedAt}}" role="img" aria-label="从平房到地标的四个样子"></canvas>
+      <div class="rent">
+        <sc-for list="{{sheet.rows}}" as="r" hint-placeholder-count="4"><span style="color: {{r.ink}}; font-weight: {{r.w}}">{{r.n}}<br>租 {{r.v}}</span></sc-for>
+      </div>
+      <p class="note">{{sheet.note}}</p>
+      <sc-if value="{{sheet.ask}}" hint-placeholder-val="{{true}}"><div class="pair"><button class="key back" onClick="{{no}}">{{sheet.no}}</button><button class="key go" onClick="{{yes}}">{{sheet.yes}}</button></div></sc-if>
+      <sc-if value="{{sheet.info}}" hint-placeholder-val="{{false}}"><div class="pair one"><button class="key back" onClick="{{shut}}">知道了</button></div></sc-if>
+    </section>
+  </sc-if>
+
+  <sc-if value="{{showBid}}" hint-placeholder-val="{{false}}">
+    <section class="sheet" style="left: {{bid.l}}; right: {{bid.r}}">
+      <div class="head" style="border-top: 7px solid {{bid.c}}"><h1>竞价 {{bid.name}}</h1><span>{{bid.call}}</span></div>
+      <div class="bars" style="height: {{bid.hh}}"><sc-for list="{{bid.bars}}" as="b" hint-placeholder-count="4"><div style="opacity: {{b.op}}">{{b.v}}<i style="height: {{b.h}}; background: {{b.bg}}"></i></div></sc-for></div>
+      <div class="bars names"><sc-for list="{{bid.bars}}" as="b" hint-placeholder-count="4"><span>{{b.ch}}</span></sc-for></div>
+      <sc-if value="{{bid.can}}" hint-placeholder-val="{{true}}"><div class="pair even"><button class="key go" onClick="{{bidA}}">{{bid.a}}</button><sc-if value="{{bid.canB}}" hint-placeholder-val="{{true}}"><button class="key back" onClick="{{bidB}}">{{bid.b}}</button></sc-if></div></sc-if>
+    </section>
+  </sc-if>
+
+  <sc-if value="{{showShelf}}" hint-placeholder-val="{{false}}">
+    <div class="veil"><section class="shelf rise">
+      <div class="top"><h1>{{shelf.name}}</h1><span>{{shelf.day}}</span><button class="key back" onClick="{{leave}}">走了</button></div>
+      <div class="wares"><sc-for list="{{shelf.goods}}" as="g" hint-placeholder-count="4"><button class="key item" onClick="{{g.go}}" style="opacity: {{g.op}}"><span class="face good"><strong class="fn" style="color: {{g.ink}}">{{g.name}}</strong><svg class="fa" aria-hidden="true" viewBox="0 0 200 200"><sc-for list="{{g.art}}" as="a" hint-placeholder-count="1"><path d="{{a.d}}" fill="{{a.f}}" stroke="{{a.s}}" stroke-width="{{a.w}}" opacity="{{a.o}}" transform="{{a.t}}" stroke-linecap="{{a.c}}" stroke-linejoin="round" fill-rule="{{a.r}}"></path></sc-for></svg><small>{{g.desc}}</small></span><em>{{g.price}}</em></button></sc-for></div>
+    </section></div>
+  </sc-if>
+
+  <sc-if value="{{showTea}}" hint-placeholder-val="{{false}}">
+    <div class="veil"><section class="book rise">
+      <div class="top"><h1>行情</h1><button class="key tab" onClick="{{tabA}}">看街道</button><span>{{book.cash}}</span><button class="key mini" onClick="{{openBook}}">关上</button></div>
+      <div class="mkt"><sc-for list="{{book.tea}}" as="m" hint-placeholder-count="4"><div>
+        <b>{{m.n}}</b><svg aria-hidden="true" viewBox="0 0 100 30"><polyline points="{{m.line}}" fill="none" stroke="{{m.ink}}" stroke-width="2.500" stroke-linejoin="round" stroke-linecap="round"></polyline></svg>
+        <strong>{{m.p}}</strong><span style="color: {{m.ink}}">{{m.up}}</span><em>{{m.hint}}</em><i>有 {{m.own}}</i>
+        <button class="key buy" onClick="{{m.buy}}" style="opacity: {{m.op1}}">买一手</button><button class="key sell" onClick="{{m.sell}}" style="opacity: {{m.op2}}">卖一手</button>
+      </div></sc-for></div>
+    </section></div>
+  </sc-if>
+
+  <sc-if value="{{showBook}}" hint-placeholder-val="{{false}}">
+    <div class="veil"><section class="book rise">
+      <div style="display: flex; justify-content: space-between; align-items: center"><h1 style="margin: 0; font: 400 28px/1.1 'WDXL Lubrifont SC', sans-serif">街册</h1><button class="key tab" onClick="{{tabB}}">看行情</button><button class="key mini" onClick="{{openBook}}">关上</button></div>
+      <div class="rows">
+        <sc-for list="{{book.streets}}" as="g" hint-placeholder-count="8"><div class="line"><b style="border-left: 6px solid {{g.c}}">{{g.name}}</b><div class="lots"><sc-for list="{{g.lots}}" as="l" hint-placeholder-count="3"><span style="background: {{l.bg}}; color: {{l.ink}}">{{l.n}}<br>{{l.t}}</span></sc-for></div><em>{{g.perk}}</em></div></sc-for>
+      </div>
+      <div class="folk"><sc-for list="{{book.folk}}" as="f" hint-placeholder-count="4"><div><span class="coin" style="background: {{f.bg}}; color: #fff; width: 28px; height: 28px; font-size: 14px">{{f.ch}}</span><p style="margin: 0"><b>{{f.role}} {{f.sum}}</b><br>{{f.gift}}<br><span class="how">{{f.how}}</span></p></div></sc-for></div>
+    </section></div>
+  </sc-if>
+
+  <sc-if value="{{showOver}}" hint-placeholder-val="{{false}}">
+    <div class="veil"><section class="over rise">
+      <h1 style="margin: 0; padding: 13px 20px 12px; font: 400 30px/1.1 'WDXL Lubrifont SC', sans-serif; color: #fff; background: {{over.bg}}">收市，{{over.who}}身家最高</h1>
+      <div style="padding: 10px 20px 17px; display: flex; flex-direction: column; gap: 8px">
+        <sc-for list="{{over.list}}" as="r" hint-placeholder-count="4"><div style="display: flex; align-items: center; gap: 11px; font-size: 16px; font-weight: 700"><span style="font: 400 25px/1.1 'WDXL Lubrifont SC', sans-serif; width: 16px">{{r.n}}</span><span class="coin" style="background: {{r.bg}}; color: #fff; width: 32px; height: 32px; font-size: 16px">{{r.ch}}</span>{{r.name}}<span style="font-weight: 500">{{r.t}}</span><span style="margin-left: auto; font-weight: 900; font-size: 18px">{{r.sum}}</span></div></sc-for>
+        <sc-if value="{{canAgain}}" hint-placeholder-val="{{true}}"><button class="key" onClick="{{again}}" style="margin-top: 5px; height: 46px; border: 0; border-radius: 12px; background: #e2382d; color: #fff; font: 400 22px/1.1 'WDXL Lubrifont SC', sans-serif; box-shadow: 0 5px 0 #8f1a18">再开一天</button></sc-if>
+      </div>
+    </section></div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":@@W@@,"height":@@H@@}}'>
+class Component extends DCLogic {
+  /*PLAY*/
+  /*ISO*/
+  /*TOWN*/
+}
+</script>
+</body>
+</html>
