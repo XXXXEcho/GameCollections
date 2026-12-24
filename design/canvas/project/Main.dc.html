@@ -2,7 +2,8 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<title>大厅</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>凑一桌 · 大厅</title>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -10,12 +11,29 @@
 <helmet>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=WDXL+Lubrifont+SC&family=Noto+Sans+SC:wght@400;500;700;900&family=Noto+Serif+SC:wght@900&display=swap">
 <style>
-body{margin:0}
+body{margin:0;background:#dfe9df}
+x-dc{width:390px;margin:auto}
+.join{display:flex;align-items:end;gap:14px}
+.join label{flex:1;font-size:15px;font-weight:500}
+.join input{display:block;box-sizing:border-box;width:100%;margin-top:8px;height:56px;border:2px solid #6f9a86;border-radius:9px;background:#fffef8;color:#12332a;text-align:center;letter-spacing:.55em;padding-left:.55em;font:700 25px serif}
+.join button{width:104px;height:56px;border:0;border-radius:9px;background:#12332a;color:#fffef8;box-shadow:0 5px #071a14;font:inherit;font-size:18px;font-weight:700;cursor:pointer}
+.fly-links{display:flex;flex-wrap:wrap;gap:6px 16px;max-width:200px;pointer-events:auto}
+.fly-links a{font-weight:700;text-underline-offset:4px;color:#0e2f49;padding:10px 0}
+@media(max-width:389px){x-dc{zoom:calc(100vw / 390px)}}
 a{color:#12332a}a:hover{color:#1d5443}
 .cloth{transition:height .34s cubic-bezier(.2,.8,.2,1)}
 .pick:focus-visible,.go:focus-visible,.slot:focus-visible{outline:3px solid #fff;outline-offset:-5px}
 .slot:focus-visible{outline-color:#12332a;outline-offset:2px}
 .go:active{transform:translateY(4px)}
+.nickname-dialog{box-sizing:border-box;width:min(330px,calc(100% - 32px));padding:24px;border:0;border-radius:16px;background:#eef4e8;color:#12332a;box-shadow:0 16px 48px #071a1455}
+.nickname-dialog::backdrop{background:#071a1480}
+.nickname-dialog form{display:grid;gap:12px}
+.nickname-dialog h2{margin:0;font-size:24px}
+.nickname-dialog input{box-sizing:border-box;width:100%;min-height:48px;border:1px solid #6f9a86;border-radius:8px;background:#fffef8;color:inherit;padding:0 12px;font:inherit}
+.nickname-actions{display:flex;justify-content:flex-end;gap:8px}
+.nickname-actions button{min-height:44px;padding:0 16px;border:0;border-radius:8px;font:inherit;font-weight:700;cursor:pointer}
+.nickname-save{background:#12332a;color:#eef4e8}
+.nickname-cancel{background:#dce8d8;color:inherit}
 @media (prefers-reduced-motion: reduce){.cloth{transition:none}}
 </style>
 </helmet>
@@ -24,8 +42,17 @@ a{color:#12332a}a:hover{color:#1d5443}
   <header style="height: 220px; flex: none; box-sizing: border-box; padding: 26px 20px 0; display: flex; flex-direction: column; gap: 14px">
     <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px">
       <h1 style="margin: 0; font-family: 'WDXL Lubrifont SC', 'Noto Sans SC', sans-serif; font-weight: 400; font-size: 68px; line-height: 1; letter-spacing: 1px">凑一桌</h1>
-      <button aria-label="我的昵称，阿敏" style="border: 0; width: 48px; height: 48px; border-radius: 50%; background: #12332a; color: #eef4e8; font: 700 20px 'Noto Sans SC', sans-serif; box-shadow: inset 0 0 0 4px #12332a, inset 0 0 0 5.5px #6f9a86, 0 4px 0 #071a14; margin-top: 6px">敏</button>
+      <button id="edit-nickname" type="button" onClick="{{editNickname}}" aria-label="{{nicknameLabel}}" title="{{nicknameLabel}}" style="border: 0; width: 48px; height: 48px; border-radius: 50%; background: #12332a; color: #eef4e8; font: 700 20px 'Noto Sans SC', sans-serif; box-shadow: inset 0 0 0 4px #12332a, inset 0 0 0 5.5px #6f9a86, 0 4px 0 #071a14; margin-top: 6px; cursor: pointer">{{nicknameInitial}}</button>
     </div>
+    <sc-if value="{{online}}">
+      <form class="join" action="/table">
+        <label>飞行棋 · 约好四位房号一起进
+          <input name="join" aria-label="四位房号" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="0000" required autocomplete="off">
+        </label>
+        <button class="go">进桌</button>
+      </form>
+    </sc-if>
+    <sc-if value="{{offline}}">
     <div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 12px">
       <div style="display: flex; flex-direction: column; gap: 8px">
         <span id="code-label" style="font-size: 15px; font-weight: 500">朋友开好桌了？输四位房号</span>
@@ -38,6 +65,7 @@ a{color:#12332a}a:hover{color:#1d5443}
       </div>
       <button class="go" style="border: 0; width: 104px; height: 58px; border-radius: 8px; background: #12332a; color: #eef4e8; font: 700 18px 'Noto Sans SC', sans-serif; box-shadow: 0 7px 0 #071a14">进桌</button>
     </div>
+    </sc-if>
   </header>
 
   <main style="flex: 1; display: flex; flex-direction: column">
@@ -78,12 +106,17 @@ a{color:#12332a}a:hover{color:#1d5443}
       </svg>
       <button class="pick" onClick="{{pick.fly}}" aria-expanded="{{open.fly}}" style="position: absolute; inset: 0; width: 100%; border: 0; background: transparent; color: inherit; text-align: left; padding: 24px 20px; display: flex; flex-direction: column; justify-content: flex-start; align-items: flex-start; gap: 6px; font-family: inherit; cursor: pointer">
         <span style="font-family: 'WDXL Lubrifont SC', sans-serif; font-size: 42px; line-height: 1">飞行棋</span>
-        <span style="font-size: 14px">2 到 4 人</span>
+        <span style="font-size: 14px">{{flyPlayers}}</span>
       </button>
       <sc-if value="{{open.fly}}" hint-placeholder-val="{{false}}">
         <div style="position: absolute; left: 20px; right: 20px; bottom: 24px; display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; pointer-events: none">
+          <sc-if value="{{online}}">
+            <div class="fly-links"><a href="/table?screen=1">大屏开桌</a><a href="FlyingChess.dc.html">单机试玩</a></div>
+          </sc-if>
+          <sc-if value="{{offline}}">
           <p style="margin: 0; font-size: 16px; line-height: 1.5; max-width: 190px; font-weight: 500">快到家了？<br>撞一下，从头飞。</p>
-          <a class="go" href="FlyingChess.dc.html" style="pointer-events: auto; text-decoration: none; width: 116px; height: 50px; border-radius: 8px; display: grid; place-items: center; background: #ffcf3f; color: #0e2f49; font-weight: 700; font-size: 18px; box-shadow: 0 6px 0 #b98508">铺这块</a>
+          </sc-if>
+          <a class="go" href="{{flyLink}}" style="pointer-events: auto; text-decoration: none; width: 116px; height: 50px; border-radius: 8px; display: grid; place-items: center; background: #ffcf3f; color: #0e2f49; font-weight: 700; font-size: 18px; box-shadow: 0 6px 0 #b98508">{{flyAction}}</a>
         </div>
       </sc-if>
     </section>
@@ -150,13 +183,48 @@ a{color:#12332a}a:hover{color:#1d5443}
     </section>
 
   </main>
+  <dialog id="nickname-dialog" class="nickname-dialog" aria-labelledby="nickname-title" ref="{{initNicknameDialog}}" onCancel="{{cancelNickname}}">
+    <form onSubmit="{{saveNickname}}">
+      <h2 id="nickname-title">设置昵称</h2>
+      <label for="nickname">你的昵称</label>
+      <input id="nickname" name="nickname" placeholder="输入昵称" maxlength="12" required autofocus onInput="{{clearNicknameError}}">
+      <div class="nickname-actions">
+        <button type="button" class="nickname-cancel" onClick="{{closeNickname}}">取消</button>
+        <button type="submit" class="nickname-save">保存昵称</button>
+      </div>
+    </form>
+  </dialog>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { on: 'mj' };
+    let nickname = '';
+    try { nickname = localStorage.getItem('gamecollections.nickname') || ''; } catch {}
+    this.state = { on: window.onlineTables ? 'fly' : 'mj', nickname };
+  }
+  openNicknameDialog() {
+    const input = this.nicknameDialog.querySelector('input');
+    input.value = this.state.nickname;
+    input.setCustomValidity('');
+    this.nicknameDialog.querySelector('.nickname-cancel').hidden = !this.state.nickname;
+    this.nicknameDialog.showModal();
+    input.select();
+  }
+  saveNickname(event) {
+    event.preventDefault();
+    const input = event.currentTarget.elements.nickname;
+    const nickname = input.value.trim();
+    if (!nickname) {
+      input.setCustomValidity('请输入昵称');
+      input.reportValidity();
+      return;
+    }
+    try { localStorage.setItem('gamecollections.nickname', nickname); } catch {}
+    this.nicknameDialog.close();
+    this.setState({ nickname });
+    document.getElementById('edit-nickname')?.focus();
   }
   renderVals() {
     const ids = ['mj', 'fly', 'gd', 'rich', 'bluff'];
@@ -166,7 +234,26 @@ class Component extends DCLogic {
       h[id] = open[id] ? '208px' : '104px';
       pick[id] = () => this.setState({ on: id });
     });
-    return { h, open, pick };
+    const { nickname } = this.state;
+    return {
+      h, open, pick,
+      online: !!window.onlineTables,
+      offline: !window.onlineTables,
+      flyPlayers: window.onlineTables ? '4 人联机 · 每人 4 架' : '2 到 4 人',
+      flyLink: window.onlineTables ? '/table' : 'FlyingChess.dc.html',
+      flyAction: window.onlineTables ? '随机房号' : '铺这块',
+      nicknameLabel: nickname ? `我的昵称，${nickname}，点击修改` : '设置昵称',
+      nicknameInitial: Array.from(nickname)[0] || '＋',
+      initNicknameDialog: (dialog) => {
+        this.nicknameDialog = dialog;
+        if (!this.state.nickname) this.openNicknameDialog();
+      },
+      editNickname: () => this.openNicknameDialog(),
+      saveNickname: (event) => this.saveNickname(event),
+      clearNicknameError: (event) => event.currentTarget.setCustomValidity(''),
+      cancelNickname: (event) => { if (!this.state.nickname) event.preventDefault(); },
+      closeNickname: () => this.nicknameDialog.close()
+    };
   }
 }
 </script>

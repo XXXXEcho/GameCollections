@@ -1,0 +1,14 @@
+{
+  "name": "couyizhuo",
+  "private": true,
+  "scripts": {
+    "start": "node online/server.mjs",
+    "test": "node --test online/*.test.mjs"
+  },
+  "dependencies": {
+    "socket.io": "^4.8.1"
+  },
+  "devDependencies": {
+    "socket.io-client": "^4.8.1"
+  }
+}

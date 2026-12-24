@@ -70,8 +70,8 @@ a{color:#12332a}a:hover{color:#1d5443}
     <span style="font-size: 15px; font-weight: 700; color: #f9e4b7">小林</span>
   </div>
   <div style="position: absolute; left: 155px; top: 616px; width: 80px; display: flex; flex-direction: column-reverse; align-items: center; gap: 6px">
-    <span style="width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; background: #12332a; color: #eef4e8; font-weight: 700; font-size: 25px; box-shadow: inset 0 0 0 5px #12332a, inset 0 0 0 6.5px #8fb5a3, 0 6px 0 #061711">敏</span>
-    <span style="font-size: 15px; font-weight: 700; color: #f9e4b7">你</span>
+    <span aria-hidden="true" style="width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; background: #12332a; color: #eef4e8; font-weight: 700; font-size: 25px; box-shadow: inset 0 0 0 5px #12332a, inset 0 0 0 6.5px #8fb5a3, 0 6px 0 #061711">{{nicknameInitial}}</span>
+    <span title="{{nickname}}" style="max-width: 146px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; font-weight: 700; color: #f9e4b7">{{nickname}}</span>
   </div>
 
   <sc-if value="{{waiting}}" hint-placeholder-val="{{true}}">
@@ -104,6 +104,8 @@ a{color:#12332a}a:hover{color:#1d5443}
 class Component extends DCLogic {
   constructor(props) {
     super(props);
+    this.nickname = '你';
+    try { this.nickname = localStorage.getItem('gamecollections.nickname') || '你'; } catch {}
     this.state = { bot: false };
   }
   flakes() {
@@ -120,6 +122,8 @@ class Component extends DCLogic {
   renderVals() {
     const bot = this.state.bot;
     return {
+      nickname: this.nickname,
+      nicknameInitial: Array.from(this.nickname)[0],
       waiting: !bot,
       full: bot,
       title: bot ? '人齐了' : '三缺一',

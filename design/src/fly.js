@@ -30,8 +30,10 @@
   }
   // 算出走 n 步以后会发生什么，按钮上直接写出来
   plan(o, n) {
-    const R = this.R; if (o.s >= 56) return null; if (o.s < 0) return n === 6 ? { t: '起飞', stops: [0], end: 0, hits: [] } : null;
-    const s = Math.min(56, o.s + n), stops = [s]; let fly = false; if (s < 50 && s % 4 === 2) { if (s !== 18) stops.push(s + 4); if (s === 18 || s + 4 === 18) { stops.push(30); fly = true; } }
+    const path = flightPath(o.s, n);
+    if (!path) return null;
+    if (o.s < 0) return { t: '起飞', ...path, end: 0, hits: [] };
+    const { stops, fly } = path, s = stops[0], R = this.R;
     // 每一处落脚都会撞机，不只是最后一格；撞上护航就弹回原地，后面不走了
     const at = (q) => (q > 0 && q <= 50 ? this.fleet.filter((f) => f.k4 !== o.k4 && f.s > 0 && f.s <= 50 && R.idx(f.k4, f.s) === R.idx(o.k4, q)) : []), hits = []; let wall = false; for (let i = 0; i < stops.length && !wall; i++) { const l = at(stops[i]), g = l.find((f) => f.shield); if (g) { hits.push(g); wall = true; } else hits.push(...l); }
     const sent = [...new Set(hits.filter((f) => !f.shield).map((f) => this.P4.find((p) => p.k === f.k4).name))].join('和');

@@ -9,7 +9,7 @@
       Q.forEach((p) => ring.push({ ...cell(p, k), k: ring.length % 4, tri: p.length === 3 })); lane.push([0, 1, 2, 3, 4].map((i) => cell(box(8, 2 + i, 1, 1), k)));
       core.push(cell([[7, 7], [10, 7], [8.5, 8.5]], k, [8.5, 7.62])); bay.push(cell(box(13.12, 0, 3.88, 3.88), k)); pads.push([[14.1, 1], [16, 1], [14.1, 2.9], [16, 2.9]].map((p) => spin(p, k))); start.push(spin([12.4, 0.6], k));
     }
-    const idx = (k, s) => (13 * k + 2 + s) % 52, at = (k, s, n) => { const c = s < 0 ? pads[k][n || 0] : s === 0 ? start[k] : s <= 50 ? ring[idx(k, s)].c : s <= 55 ? lane[k][s - 51].c : core[k].c; return [c[0], c[1], 0.1]; };
+    const idx = ringIndex, at = (k, s, n) => { const c = s < 0 ? pads[k][n || 0] : s === 0 ? start[k] : s <= 50 ? ring[idx(k, s)].c : s <= 55 ? lane[k][s - 51].c : core[k].c; return [c[0], c[1], 0.1]; };
     return { ring, lane, core, bay, pads, start, at, idx };
   }
   // 机位：坐在桌边稍微低头看，近大远小。整盘装进 box = [上, 高, 最宽]，cx 是中线
@@ -55,7 +55,7 @@
     g.save(); g.translate(dx, dy); g.scale(Z.m, Z.m); g.drawImage(this.base3(this.lamp < 1 ? this.was : turn), 0, 0, W, H); if (this.lamp < 1) { g.globalAlpha = this.lamp * this.lamp * (3 - 2 * this.lamp); g.drawImage(this.base3(turn), 0, 0, W, H); g.globalAlpha = 1; }
     const area = (p, c) => { g.fillStyle = c; g.beginPath(); p.forEach((q, i) => { const z = V.P(q[0], q[1], 0); i ? g.lineTo(z[0], z[1]) : g.moveTo(z[0], z[1]); }); g.closePath(); g.fill(); };
     [...this.R.ring, ...this.R.lane.flat()].forEach((c) => { const a = 1 - (E.t - c.hit) / 0.6; if (a > 0 && c.hit > 0) area(c.p, 'rgba(255,253,244,' + a * 0.7 + ')'); });
-    this.marks.forEach((m) => { const p = V.P(m.x, m.y, 0), r = V.S * p[2] * (0.62 + Math.sin(E.t * 3) * 0.04); g.lineWidth = 3; g.strokeStyle = 'rgba(255,253,244,.95)'; g.beginPath(); g.ellipse(p[0], p[1], r, r * V.s, 0, 0, 7); g.stroke(); g.lineWidth = 1.4; g.strokeStyle = F[1].deep; g.setLineDash([4, 3.4]); g.stroke(); g.setLineDash([]); });
+    this.marks.forEach((m) => { const p = V.P(m.x, m.y, 0), r = V.S * p[2] * (0.62 + Math.sin(E.t * 3) * 0.04); g.lineWidth = 3; g.strokeStyle = 'rgba(255,253,244,.95)'; g.beginPath(); g.ellipse(p[0], p[1], r, r * V.s, 0, 0, 7); g.stroke(); g.lineWidth = 1.4; g.strokeStyle = F[m.k].deep; g.setLineDash([4, 3.4]); g.stroke(); g.setLineDash([]); });
     const heap = {}; this.fleet.forEach((o) => { o.dx = 0; if (o.fast || o.s < 0 || o.s >= 56) return; const q = o.k4 + ':' + o.s; (heap[q] = heap[q] || []).push(o); }); Object.values(heap).forEach((l) => l.length > 1 && l.forEach((o, i) => { o.dx = (i - (l.length - 1) / 2) * 0.55; }));
     const list = this.fleet.map((o) => { const live = o.k4 === turn, s = this.sprite(o, live), up = Math.max(0, o.z - 0.1) + (live && !o.done ? Math.sin(E.t * 1.1 + o.n * 2.3 + o.k4) * 0.035 : 0), x = o.x + o.dx, p = V.P(x, o.y, 0), q = V.P(x, o.y, s.lift + up); return { o, s, up, p, q, d: o.y + (o.fast ? 30 : 0) }; }).sort((a, b) => a.d - b.d);
     // 到家的停机位上，开出这一季的花
@@ -66,6 +66,7 @@
     this.petal(g, 0, true); list.forEach(({ o, q }) => { if (this.hot.includes(o)) { const r = Math.max(9, V.S * 0.4), x = q[0] + V.S * 0.72, y = q[1] - V.S * 0.7; g.fillStyle = '#fffdf4'; g.beginPath(); g.arc(x, y, r + 1.4, 0, 7); g.fill(); g.fillStyle = F[o.k4].deep; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.fillStyle = '#fffdf4'; g.font = '700 ' + r * 1.4 + 'px ' + A.SERIF; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(o.n + 1, x, y + 0.5); } });
     g.restore(); g.globalAlpha = Math.max(0, 1 - (Z.m - 1) * 4); g.drawImage(this.ui3(), 0, 0, W, H); g.globalAlpha = 1;
     // 骰子永远在右下那片荷叶上
+    if (this.L.hideControls) return;
     const B = A.DIE, Q = this.dice, v = Q ? Q.v : this.lastV || 5; let x = B.x, y = B.y + 1, yaw = 0.62, n = v; if (Q && Q.k < 1) { const t = Q.k, h = Math.abs(Math.sin(t * Math.PI * 2.4)) * (1 - t); y -= h * B.s * 2.6; x -= (1 - t) * (1 - t) * B.s * 1.6; yaw += (1 - t) * 9; n = t > 0.82 ? v : 1 + (Math.floor(t * 17) + v) % 6; } g.globalAlpha = Math.max(0, 1 - (Z.m - 1) * 4); A.dieArt(g, x, y, B.s, n, yaw); g.globalAlpha = 1;
   }
   // 花瓣：起飞、到家、飞过航线时落几片自己那个季节的

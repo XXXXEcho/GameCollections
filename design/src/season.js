@@ -224,7 +224,7 @@ function plates(g, turn) {
     dropShadow(g, p, 5 * U, 8 * U, 16 * U, `rgba(70,66,62,${live ? .3 : .16})`); g.globalAlpha = live ? 1 : .8; const G = g.createLinearGradient(x / 40, y / 40, (x + w) / 40, (y + h) / 40); G.addColorStop(0, live ? '#fffdf6' : '#f8f5ec'); G.addColorStop(1, live ? '#f6f0e2' : '#ece9df'); g.fillStyle = G; g.fill(p); g.lineWidth = .8 / 40; g.strokeStyle = `rgba(255,255,255,${live ? .8 : .35})`; g.stroke(p); g.save(); g.clip(p); g.scale(1 / 40, 1 / 40); grainOver(g, .4); g.restore(); g.restore();
     const cx = x + r + (h - 2 * r) / 2 + 2; if (live) { g.save(); g.scale(40, 40); g.clip(p); g.scale(1 / 40, 1 / 40); haze(g, cx - r * .5, y + h * .6, r * 3.6, h * 1.05, F[k].wash, .75); g.restore(); } coin(g, cx, y + h / 2, r, k, live);
     const tx = cx + r + PL.tg; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillStyle = live ? INK : '#544e47'; g.font = `600 ${PL.fs}px ${SERIF}`; g.fillText(names[k], tx, y + h * .45);
-    const home = planes.filter((q) => q.k === k && q.home).length, m = PL.m, st = PL.st; for (let i = 0; i < 4; i++) { g.save(); g.translate(tx + m + i * st, y + h * .72); motif(g, k, m, i < home ? F[k].deep : rgba(live ? F[k].mid : F[k].mid, .34), i < home ? '#fffdf4' : null); g.restore(); }
+    const home = planes.filter((q) => q.k === k && q.home).length, m = PL.m, st = PL.st; for (let i = 0; i < (LAB.planeCount || 4); i++) { g.save(); g.translate(tx + m + i * st, y + h * .72); motif(g, k, m, i < home ? F[k].deep : rgba(live ? F[k].mid : F[k].mid, .34), i < home ? '#fffdf4' : null); g.restore(); }
     g.fillStyle = INK2; g.font = `500 ${PL.cf}px ${SERIF}`; g.textAlign = 'right'; g.fillText('归 ' + home, x + w - PL.pr, y + h * .72 + PL.cf * .36); }
 }
 
@@ -237,6 +237,7 @@ function dieArt(g, x, y, s, val = 5, yaw = .62) {
   const e = [P(-.5, .5, 1), P(.5, .5, 1), P(.5, -.5, 1)]; g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = Math.max(.8, s * .035); g.lineJoin = 'round'; g.beginPath(); e.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](...p)); g.stroke();
 }
 function corner(g, live, bare) {
+  if (LAB.hideControls) return;
   const u = U; haze(g, BTN.x - 40 * u, BTN.y, side * .8, 130 * u, F[1].wash, .4);
   const stem = (x0, y0, x1, y1, x2, y2, w) => { g.strokeStyle = '#9db594'; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(x1, y1, x2, y2); g.stroke(); };
   stem(W - 6 * u, H + 10, W - 24 * u, H - 80 * u, W - 27 * u, H - 148 * u, 2.6 * u); lotusBud(g, W - 27 * u, H - 144 * u, 21 * u, .06);

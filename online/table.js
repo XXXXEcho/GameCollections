@@ -1,0 +1,331 @@
+import { Board, colors, seasons } from './board.js';
+
+const el = id => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+const screenOnly = params.get('screen') === '1';
+const socket = io({ autoConnect: false });
+let code = params.get('room') || params.get('join') || '';
+let open = params.has('join');
+let seat = -1;
+let room;
+let board;
+let animating = false;
+let deadline = 0;
+let pending = false;
+
+function button(text, onclick, style = 'primary') {
+  const node = document.createElement('button');
+  node.textContent = text;
+  node.className = style;
+  node.onclick = onclick;
+  return node;
+}
+
+function notice(text) {
+  el('notice').textContent = text;
+}
+
+el('rulesButton').onclick = () => el('rules').showModal();
+el('tray').onclick = () => action('roll');
+el('welcome').textContent = code ? '加入 ' + code + ' 桌' : '开一桌飞行棋';
+el('entry').onsubmit = event => {
+  event.preventDefault();
+  const name = el('name').value.trim();
+  if (!name) return notice('请输入昵称');
+  localStorage.setItem('gamecollections.nickname', name);
+  enter();
+};
+
+function enter() {
+  if (!socket.connected || pending) return;
+  const name = localStorage.getItem('gamecollections.nickname');
+  if (!screenOnly && !name) {
+    notice('');
+    el('entry').hidden = false;
+    el('name').focus();
+    return;
+  }
+  let token = localStorage.getItem('gamecollections.seat');
+  if (!token && !screenOnly) {
+    const bytes = crypto.getRandomValues(new Uint8Array(16));
+    token = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+    localStorage.setItem('gamecollections.seat', token);
+  }
+  pending = true;
+  socket.timeout(8000).emit('enter', { code, open, token, name, screen: screenOnly }, (err, result) => {
+    pending = false;
+    if (err) return reconnect();
+    if (result.error) {
+      notice(result.error);
+      el('entry').hidden = !result.rename;
+      if (result.rename) el('name').focus();
+      return;
+    }
+    notice('');
+    seat = result.seat;
+    code = result.code;
+    open = false;
+    history.replaceState(null, '', '/table?room=' + code + (screenOnly ? '&screen=1' : ''));
+    el('entry').hidden = true;
+    el('tableNumber').textContent = '房号 ' + code;
+    el('number').setAttribute('aria-label', '房号 ' + code);
+    el('number').replaceChildren(...Array.from(code, digit => {
+      const tile = document.createElement('span');
+      tile.textContent = digit;
+      return tile;
+    }));
+    document.title = code + ' · 四季飞行棋';
+    const network = el('network');
+    const addresses = result.addresses;
+    network.replaceChildren(...addresses.map(a => new Option('网络 · ' + a.name, a.origin)));
+    network.hidden = addresses.length < 2;
+    const preferred = localStorage.getItem('gamecollections.network');
+    const current = addresses.find(a => a.origin === location.origin) ||
+      addresses.find(a => a.origin === preferred) || addresses[0];
+    network.value = current.origin;
+    network.onchange = () => {
+      localStorage.setItem('gamecollections.network', network.value);
+      invite(network.value);
+    };
+    invite(current.origin);
+  });
+}
+
+function invite(origin) {
+  el('address').href = origin;
+  el('address').textContent = origin;
+  el('hint').textContent = origin.includes('127.0.0.1') ? '未检测到局域网，请先连接网络' : '同一局域网内打开大厅';
+}
+
+function reconnect() {
+  if (socket.connected) socket.disconnect().connect();
+}
+
+function action(type, extra = {}) {
+  if (!room || pending || !socket.connected || animating) return;
+  pending = true;
+  socket.timeout(8000).emit('action', { type, revision: room.revision, ...extra }, (err, result) => {
+    pending = false;
+    if (err) return reconnect();
+    if (result.error) notice(result.error);
+    else if (type === 'leave') location.replace('/');
+  });
+}
+
+el('leave').onclick = () => screenOnly ? location.replace('/') : action('leave');
+socket.on('connect', enter);
+socket.on('disconnect', reason => {
+  latest = null;
+  playback = Promise.resolve();
+  pending = false;
+  el('waiting').hidden = el('match').hidden = true;
+  el('summary').hidden = true;
+  room = null;
+  stopBoard();
+  notice(reason === 'io server disconnect' ? '你的座位已在其他页面打开' : '连接中断，正在重新入座…');
+});
+socket.on('connect_error', () => notice('正在重新连接，请检查是否和开桌设备在同一局域网'));
+window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
+
+function seatRow(i, player, label, ready = false) {
+  const row = document.createElement('li');
+  const mark = document.createElement('b');
+  mark.style.background = player ? colors[i] : '#80958a';
+  mark.textContent = seasons[i];
+  const name = document.createElement('span');
+  name.textContent = player ? player.name + (seat === i ? '（你）' : '') : '空位';
+  const status = document.createElement('small');
+  status.textContent = label;
+  if (ready) status.className = 'ready';
+  row.append(mark, name, status);
+  return row;
+}
+
+function waiting() {
+  const { seats } = room;
+  const count = seats.filter(Boolean).length;
+  const ready = seats.filter(p => p?.ready).length;
+  const host = seats[seat]?.host;
+  el('count').textContent = count < 4 ? '还差 ' + (4 - count) + ' 人' : '已准备 ' + ready + ' / 4';
+  el('seats').replaceChildren(...seats.map((p, i) => {
+    if (host && (!p || p.bot)) {
+      const row = seatRow(i, p, p ? '已准备' : '', !!p);
+      const label = p ? '移除' : '加入 AI';
+      const edit = button(label, () => action(p ? 'removeBot' : 'addBot', { index: i }), 'seat-action');
+      edit.setAttribute('aria-label', seasons[i] + '季座位，' + label);
+      row.append(edit);
+      return row;
+    }
+    if (!p) return seatRow(i, p, '待入座');
+    const status = !p.online ? '离线保留中' : p.ready ? '已准备' : '未准备';
+    return seatRow(i, p, (p.host ? '桌主 · ' : '') + status, p.ready);
+  }));
+  const area = el('waitingActions');
+  area.replaceChildren();
+  if (screenOnly) {
+    area.textContent = '大屏不占座，四人准备后由桌主开局';
+    return;
+  }
+  const me = seats[seat];
+  if (me.host && ready === 4) area.append(button('开始飞行', () => action('start')));
+  else if (me.ready) area.append(ready === 4 ? '等桌主开局' : '等其他玩家', button('取消准备', () => action('ready', { ready: false }), 'text'));
+  else area.append(button('准备好了', () => action('ready', { ready: true })));
+  if (host && count < 3) area.append(button('AI 补齐空位', () => action('fillBots'), 'text'));
+}
+
+function choose(plane) {
+  const index = room.game.options.findIndex(move => move.plane === plane);
+  if (index >= 0) action('move', { index });
+}
+
+function showTurn(player, label) {
+  el('summary').style.setProperty('--team', colors[player]);
+  el('turn').textContent = label;
+}
+
+function controls() {
+  const { game, seats } = room;
+  const mine = game.turn === seat;
+  const options = mine ? game.options : [];
+  board.show(game, options);
+  el('choices').replaceChildren();
+  el('results').hidden = game.winner === null;
+  el('tray').hidden = game.winner !== null;
+  el('tray').disabled = !mine || !!game.dice || game.winner !== null;
+  board.drawDie(game.turn, game.dice || game.last?.dice || 1);
+  tick();
+  if (game.winner !== null) return results();
+
+  const name = seats[game.turn].name;
+  if (game.dice) {
+    el('points').textContent = game.dice + ' 点';
+    showTurn(game.turn, mine ? '点飞机走棋' : name + ' 正在选飞机');
+    for (const { plane, end } of options) {
+      const label = (plane + 1) + ' 号机' + (end === 0 ? '起飞' : '移动');
+      el('choices').append(button(label, () => choose(plane)));
+    }
+  } else {
+    el('points').textContent = mine ? '掷骰' : '';
+    const prompt = game.sixes ? '再掷一次' : '轮到你了';
+    showTurn(game.turn, mine ? prompt : '轮到' + name);
+  }
+}
+
+function results() {
+  const { game, seats } = room;
+  showTurn(game.winner, '本局结束');
+  el('winner').textContent = seats[game.winner].name + ' 获胜！';
+  el('timer').textContent = '';
+  const ranking = document.createElement('ol');
+  const progress = fleet => fleet.reduce((total, s) => total + Math.max(0, s), 0);
+  game.planes.map((fleet, i) => ({ i, score: progress(fleet), home: fleet.filter(p => p === 56).length }))
+    .sort((a, b) => b.score - a.score)
+    .forEach(({ i, home, score }) => ranking.append(seatRow(i, seats[i], home + ' 架到家 · ' + score + ' 格')));
+  const area = el('actions');
+  area.replaceChildren(ranking);
+  const votes = seats.filter(p => p.ready).length;
+  area.append('再来一局 ' + votes + ' / 4');
+  if (!screenOnly && !seats[seat].ready) area.append(button('再飞一年', () => action('again')));
+  area.append(button('离开房间', el('leave').onclick, 'text'));
+}
+
+function stopBoard() {
+  board?.stop();
+  board = null;
+  animating = false;
+}
+
+function tick() {
+  const showTime = !animating && room?.game?.winner === null && !room.seats[room.game.turn].bot;
+  el('timer').textContent = showTime ? Math.max(0, Math.ceil((deadline - Date.now()) / 1000)) + 's' : '';
+}
+setInterval(tick, 300);
+
+function moveLabel(move) {
+  if (!move.end) return '起飞';
+  if (move.end === 56) return '到家';
+  if (move.stops[0] === 56) return '退回 ' + (56 - move.end) + ' 格';
+  if (move.hits.length) return '撞机';
+  if (move.fly) return '飞越航线';
+  if (move.stops.length > 1) return '同色跳 4 格';
+  return '飞行中';
+}
+
+async function present(state, received) {
+  const previous = room;
+  room = state;
+  deadline = received + state.remaining;
+  notice('');
+  const { game, seats } = state;
+  el('waiting').hidden = !!game;
+  el('tableNumber').hidden = !game;
+  el('summary').hidden = !game;
+  el('match').hidden = !game;
+  if (!game) {
+    stopBoard();
+    return waiting();
+  }
+  const offline = seats.filter(p => !p.online).map(p => p.name);
+  el('offline').textContent = offline.length ? offline.join('、') + ' 离线，超时自动代走' : '';
+  const changed = previous?.revision !== state.revision;
+  if (!changed && board && game.winner === null) return;
+  // 首次入座或重连时显示最新局面，只有实际的新掷骰才播放一次。
+  const play = board && changed && Date.now() - received < 1500;
+  if (!board) {
+    const canvas = el('stage').cloneNode();
+    el('stage').replaceWith(canvas);
+    board = new Board(canvas, seats.map(p => p.name), choose, el('die'), seat);
+  }
+  const completed = changed && game.last && !game.dice;
+  if (play && (game.dice || completed)) {
+    animating = true;
+    tick();
+    const active = board;
+    const who = game.dice ? game.turn : game.last.seat;
+    const name = who === seat ? '你' : seats[who].name;
+    const dice = game.dice || game.last.dice;
+    el('tray').disabled = true;
+    el('choices').replaceChildren();
+    if (!previous.game.dice) {
+      showTurn(who, name + (who === seat ? '正在掷骰' : ' 正在掷骰'));
+      el('points').textContent = '';
+      await active.throwDie(who, dice);
+      if (active !== board) return;
+      el('points').textContent = dice + ' 点';
+      showTurn(who, name + ' 掷出 ' + dice + ' 点');
+      if (completed) await active.E.wait(310 * active.E.rate);
+      if (active !== board) return;
+    }
+    if (completed) {
+      if (game.last.move) {
+        showTurn(who, name + ' · ' + (game.last.move.plane + 1) + ' 号机' + moveLabel(game.last.move));
+        await active.animate(game.last);
+      } else {
+        showTurn(who, game.last.reason);
+        await active.E.wait(650 * active.E.rate);
+      }
+      if (active !== board) return;
+    }
+    animating = false;
+  }
+  controls();
+}
+
+// 其他玩家可能在本机动画结束前就作出选择。按顺序播放，切回前台时追到最新快照。
+let latest;
+let playback = Promise.resolve();
+socket.on('state', state => {
+  const received = Date.now();
+  latest = { state, received };
+  if (document.hidden && state.game) return;
+  playback = playback.then(() => present(state, received));
+});
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && latest?.state.game && socket.connected && (animating || latest.state !== room)) {
+    stopBoard();
+    room = null;
+    playback = present(latest.state, latest.received);
+  }
+});
+
+socket.connect();

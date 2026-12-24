@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>四季飞行棋 · 凑一桌</title>
+  <link rel="stylesheet" href="/table.css">
+  <script defer src="/socket.io/socket.io.js"></script>
+  <script type="module" src="/table.js"></script>
+</head>
+<body>
+  <header>
+    <a class="brand" href="/">凑一桌</a>
+    <span class="game-name">四季飞行棋</span>
+    <div id="summary" hidden>
+      <strong id="turn" aria-live="polite"></strong>
+      <span id="timer"></span>
+    </div>
+    <span id="tableNumber"></span>
+    <button class="text" id="rulesButton">玩法</button>
+  </header>
+  <div id="notice" role="status">正在连接…</div>
+  <main>
+    <form class="card" id="entry" hidden>
+      <h1 id="welcome"></h1>
+      <label for="name">你的昵称</label>
+      <input id="name" name="nickname" autocomplete="nickname" required maxlength="12" placeholder="输入昵称">
+      <button class="primary">入座</button>
+    </form>
+    <section id="waiting" hidden>
+      <div id="invite">
+        <h1>四季飞行棋</h1>
+        <p>在大厅输入同一个房号</p>
+        <strong id="number"></strong>
+        <p id="hint">同一局域网内打开大厅</p>
+        <a id="address"></a>
+        <select id="network" aria-label="切换大厅的局域网地址"></select>
+      </div>
+      <div class="roster">
+        <h2 id="count"></h2>
+        <ul id="seats"></ul>
+        <div id="waitingActions"></div>
+        <button class="text" id="leave">离开房间</button>
+      </div>
+    </section>
+    <section id="match" hidden>
+      <div id="paper">
+        <div class="teams" id="north"></div>
+        <canvas id="stage" aria-label="四季纸飞机棋盘"></canvas>
+        <div class="teams" id="south"></div>
+      </div>
+      <button id="tray" disabled aria-label="掷骰">
+        <canvas id="die" width="240" height="240" aria-hidden="true"></canvas>
+        <span id="points"></span>
+      </button>
+      <div id="choices" class="sr-only"></div>
+      <p id="offline"></p>
+      <div id="results" class="card" hidden>
+        <h2 id="winner"></h2>
+        <div id="actions"></div>
+      </div>
+    </section>
+  </main>
+  <dialog id="rules">
+    <h2>四季飞行棋</h2>
+    <p>每人 4 架纸飞机，先让 4 架全部到家就赢。到终点要刚好，超出的步数往回走。</p>
+    <p>点自己名字旁的骰子。掷出 6 可以起飞或移动，还能再掷。连续第三个 6 作废。</p>
+    <p>只有一种走法时自动走棋。有多种走法时，点棋盘上带编号的飞机。</p>
+    <p>落在同色格跳 4 格，进入航线直飞对面。每次落地都能把同格的对手撞回机场。</p>
+    <p>每次操作限时 30 秒，超时自动代走。用同一浏览器打开原房间即可接回座位。</p>
+    <form method="dialog"><button class="primary">知道了</button></form>
+  </dialog>
+</body>
+</html>

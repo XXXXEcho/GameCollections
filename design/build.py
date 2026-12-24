@@ -55,7 +55,7 @@ SK={
 'port':""".msg{max-width:178px;font-size:15px;padding:7px 12px}.desk{left:14px;top:584px;display:flex;gap:9px}.tool{width:84px;height:54px;font-size:16.5px}.tool small{font-size:13px}
 .picks{left:14px;right:14px;top:580px;display:flex;flex-direction:column;gap:8px}.got{font-size:18px}.opt{min-height:48px;padding:0 16px;font-size:16.5px;gap:14px}.opt b{font-size:21px}""",
 'tv':""".msg{max-width:200px;font-size:20px;padding:9px 15px}.leaf,.desk,.picks{display:none}.board{transform:scale(1.4)}"""}
-tpl=rd('Flying.tpl.html')
+tpl=rd('Flying.tpl.html').replace('/*PATH*/',rd('flight.mjs').replace('export function ', 'function '))
 for name,mode,w,h,title in [('FlyingChess','land',844,390,'飞行棋 横屏'),('FlyingPortrait','port',390,844,'飞行棋 竖屏'),('TvFlying','tv',1280,720,'飞行棋 大屏')]:
     s=tpl.replace('@@CSS@@',SKY+SK[mode]).replace('  /*FLY*/\n',rd('fly.js')).replace('  /*ISO*/\n',rd('iso.js')).replace('  /*SKY*/\n',rd('air.js')+rd('season.js'))
     s=s.replace('@@MODE@@',mode).replace('@@W@@',str(w)).replace('@@H@@',str(h)).replace('@@TITLE@@',title)
