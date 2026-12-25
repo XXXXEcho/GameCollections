@@ -24,10 +24,10 @@ function seatAt(k) {
 // 名牌是网页元素，大小固定；换算成桌上占多大一块，给它留出空位，不压牌。
 function labelSize() {
   const [x0, y0] = table.project(0, 0), [x1] = table.project(1, 0), [, y1] = table.project(0, 1);
-  return [124 / (x1 - x0), 50 / (y1 - y0)];
+  return [124 / (x1 - x0), 50 / (y1 - y0), 1 / (x1 - x0), 1 / (y1 - y0)];
 }
 const labels = [];
-function label(k, x, z, { name, note, count, active, speech, warn }) {
+function label(k, x, z, { name, note, count, active, speech, warn, badge, points, side }) {
   let node = labels[k];
   if (!node) {
     node = labels[k] = tag('div', 'seat');
@@ -35,10 +35,11 @@ function label(k, x, z, { name, note, count, active, speech, warn }) {
     face.src = pictures().faces[animals[k]];
     face.alt = '';
     node.append(face, tag('b'), tag('span'), tag('em'));
+    if (side) node.classList.add('side', side);
     el('labels').append(node);
   }
-  node.children[1].textContent = name;
-  node.children[2].textContent = [count, note].filter(Boolean).join(' · ');
+  node.children[1].replaceChildren(name, ...(badge ? [tag('i', '', badge)] : []), ...(points ? [tag('small', '', points)] : []));
+  node.children[2].textContent = [count, note].filter(Boolean).join(side ? '\n' : ' · ');
   node.children[3].textContent = speech || '';
   node.classList.toggle('active', !!active);
   node.classList.toggle('warn', !!warn);
@@ -72,13 +73,23 @@ function finish(over, again) {
     }));
     card.append(row);
   }
+  if (over.sum) {
+    const sum = tag('div', 'sum');
+    sum.append(...over.sum.map(([name, value, look]) => {
+      const item = tag('span', look, name);
+      item.append(tag('b', '', value));
+      return item;
+    }));
+    card.append(sum);
+  }
   if (over.tally) {
     const list = tag('ul');
-    over.tally.forEach(([k, name, value]) => {
+    over.tally.forEach(([k, name, value, total]) => {
       const row = tag('li'), face = tag('img');
       face.src = pictures().faces[animals[k]];
       face.alt = '';
-      row.append(face, tag('b', '', name), tag('span', '', value));
+      row.append(face, tag('b', '', name), tag('span', value[0] === '+' ? 'win' : '', value));
+      if (total) row.append(tag('small', '', total));
       list.append(row);
     });
     card.append(list);
@@ -92,28 +103,32 @@ function finish(over, again) {
 // ============ 麻将 ============
 const mahjong = {
   title: '福州麻将',
-  rules: ['先凑齐 5 组（三张连着或三张一样）加一对的人胡。', '每局翻一张金，金能当任何牌，但不能拿来吃碰。',
-    '上家打的可以吃，谁打的都可以碰。', '点一下手牌抬起，再点一下或往上划就打出。', '带“听”字的牌，打掉它就差一张胡。', '还没做的：杠、补花、抢金和算分。'],
+  rules: ['先凑齐 5 组（三张连着、三张一样或一杠）加一对的人胡。', '每局翻一张金，金能当任何牌，但不能拿来吃碰杠。',
+    '上家打的可以吃，谁打的都可以碰、杠。暗杠算 2 分，别的杠 1 分，杠完从牌尾补一张。', '东南西北中发白、春夏秋冬梅兰竹菊都是花，摸到就亮出来换一张，每张 1 分，凑齐一套四张算 6 分。',
+    '开金后，加上翻出的那张金就成牌，可以抢金。', '手里拿齐三张金，不成牌也能胡，叫三金倒。', '别人碰过又补杠，正好是你要的那张，可以抢杠胡。',
+    '手里只差配一张金、摸什么都能胡时，只能自摸；打出过金也只能自摸。',
+    '算分：底 5 加花、杠、金和连庄。谁胡了，另外三家都付一份，自摸翻倍。', '奖分只取最高一项，也翻倍：一张花 15，无花无杠、天胡、抢金 30，三金倒 40，金雀（两张金做将）60，金龙（三张金一组）120。',
+    '庄家胡了或流局就接着坐庄，否则轮到下家。', '点一下手牌抬起，再点一下或往上划就打出。带“听”字的牌，打掉它就差一张胡。'],
   create() {
     const g = new Mahjong({});
     g.deal();
     return g;
   },
-  shape(aspect) { return isTall() ? [8, Math.max(8.9, Math.min(10.6, 8.9 * aspect))] : [Math.max(11.4, Math.min(15, 8.6 / aspect / 1.05)), 8.6]; },
+  shape(aspect) { return isTall() ? [8, Math.max(8.9, Math.min(11, 8.6 * aspect))] : [Math.max(11.4, Math.min(15, 8.6 / aspect / 1.05)), 8.6]; },
   waitsOf(rest) {
     const key = rest.join();
     if (this.memo?.key !== key) this.memo = { key, list: game.waits(rest) };
     return this.memo.list;
   },
   ready(s) {
-    const key = s.hand.join() + s.phase;
+    const hand = s.hands[0], key = hand.join() + s.phase;
     if (this.readyKey !== key) {
       this.readyKey = key;
       this.readySet = new Set();
       if (s.phase === 'discard') {
-        for (const code of new Set(s.hand)) {
-          const i = s.hand.indexOf(code);
-          if (code !== game.GOLD && game.waits(s.hand.filter((_, k) => k !== i)).length) this.readySet.add(code);
+        for (const code of new Set(hand)) {
+          const i = hand.indexOf(code);
+          if (code !== game.GOLD && game.waits(hand.filter((_, k) => k !== i)).length) this.readySet.add(code);
         }
       }
     }
@@ -122,84 +137,98 @@ const mahjong = {
   render(s) {
     const [w, d] = table.shape, [tw, th] = [.77, 1.03], gold = game.GOLD;
     const tile = code => faces.mahjong(code, code === gold);
-    const list = [], picked = s.sel >= 0 ? s.hand[s.sel] : '';
-    const [labelW, labelH] = labelSize();
-    // 对家的名牌在他那排牌的左边；左右两家的名牌在各自牌的上方。
-    const wide = Math.min(9, Math.floor((w - .8) / tw)), upper = Math.min(9, Math.floor((w - labelW - .7) / tw));
-    const left = -(upper * tw + labelW + .2) / 2, top = -d / 2 + .75, names = top + th * 1.5 + labelH / 2 + .05;
-    const middle = names + labelH / 2 + th / 2, bottom = d / 2 - th * 1.5 - .1;
-    // 每家打出的牌都正着摆，不用歪头看；刚打出的那张放大、跳动。
-    // 左右两家地方窄，打得多了就整片缩小一点。
-    const river = (k, x0, z0, columns, room) => {
-      const tiles = s.last && s.from === k ? [...s.pools[k], s.last] : s.pools[k];
-      let zoom = 1;
-      if (room) {
-        columns = Math.floor(room / tw);
-        if (tiles.length > columns * 2) [zoom, columns] = [.74, Math.floor(room / tw / .74)];
-      }
-      tiles.forEach((code, i) => {
-        const fresh = s.last && s.from === k && i === tiles.length - 1;
-        list.push({
-          id: k + '-' + i, face: tile(code), gold: code === gold, x: x0 + (i % columns) * tw * zoom, z: z0 + Math.floor(i / columns) * th * zoom,
-          from: seatAt(k), glow: fresh && s.phase !== 'over' || code === picked, scale: (fresh ? 1.3 : 1) * zoom, y: fresh ? .25 : 0
-        });
+    const mine = s.hands[0], list = [], picked = s.sel >= 0 ? mine[s.sel] : '';
+    const [, , ux, uz] = labelSize();
+    // 四家各占一条桌边：名牌、立着的手牌、吃碰杠。中间一整块放打出的牌，正中是金。
+    const plate = 128 * ux, edge = Math.max(50 * uz + .22, 1.2), tallPlate = 92 * uz, side = Math.max(58 * ux, isTall() ? 1.28 : 1.75) + .12;
+    const inner = w - side * 2 - .2, room = d - edge * 2 - .1;
+    const signed = n => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n);
+    const dealer = s.over ? s.over.dealer : game.dealer, streak = s.over ? s.over.streak : game.streak;
+    const badge = k => k !== dealer ? '' : streak ? '庄 ' + (streak + 1) : '庄';
+
+    // 打出的牌：各在自己那一侧，全都正着摆。先试大的，摆不下再缩。
+    const counts = s.pools.map(pool => Math.max(8, pool.length)), hub = Math.max(1.25, 66 * ux);
+    const least = th * .8 + 46 * uz; // 正中的金和两行字至少要这么高
+    let zoom = 1.04, across, beside, lines, core;
+    do {
+      zoom -= .04;
+      across = Math.min(8, Math.floor(inner / tw / zoom));
+      beside = Math.min(5, Math.floor((inner - hub) / 2 / tw / zoom));
+      lines = [Math.ceil(counts[2] / across), Math.max(2, Math.ceil(Math.max(counts[1], counts[3]) / Math.max(1, beside))), Math.ceil(counts[0] / across)];
+      core = Math.max(least, lines[1] * th * zoom);
+    } while (zoom > .5 && (beside < 2 || (lines[0] + lines[2]) * th * zoom + core + .3 > room));
+    const px = tw * zoom, pz = th * zoom, height = (lines[0] + lines[2]) * pz + core + .3;
+    const top = -d / 2 + edge + (room + .1 - height) / 2, middle = top + lines[0] * pz + .15, bottom = middle + core + .15;
+    const river = (k, x0, z0, columns) => s.pools[k].forEach((code, i) => {
+      const fresh = s.last && !s.rob && s.from === k && i === s.pools[k].length - 1;
+      list.push({
+        id: k + '-' + i, face: tile(code), gold: code === gold, x: x0 + (i % columns + .5) * px, z: z0 + (Math.floor(i / columns) + .5) * pz,
+        from: seatAt(k), glow: fresh && s.phase !== 'over' || code === picked, scale: (fresh ? 1.16 : 1) * zoom, y: fresh ? .2 : 0
       });
-    };
-    river(2, left + labelW + .2 + tw / 2, top, upper);
-    river(3, -w / 2 + .6, middle, 0, w / 2 - .6);
-    river(1, .55, middle, 0, w / 2 - .6);
-    river(0, -(wide - 1) * tw / 2, bottom, wide);
-    // 别人吃碰的牌缩小摆在名字旁边
-    const melds = (k, x, z) => (s.sets?.[k] || []).flat().slice(0, 15).forEach((code, i) => list.push({
-      id: 'm' + k + '-' + i, face: tile(code), x: x + (i % 6) * .43 + Math.floor(i % 6 / 3) * .12, z: z + Math.floor(i / 6) * .58, scale: .55, from: seatAt(k)
-    }));
-    melds(2, left + .3, top + labelH / 2 + .2);
-    melds(3, -w / 2 + .5, middle + th * 2 - .12);
-    melds(1, .5, middle + th * 2 - .12);
-    table.place(list);
-
-    const tally = game.tally || [0, 0, 0, 0];
-    const who = (k, x, z) => label(k, x, z, {
-      name: game.NAME[k], count: s.rivals ? s.rivals[k].length + ' 张' : '', note: tally[k] ? '胜 ' + tally[k] : '',
-      active: s.turn === k && s.phase !== 'over', speech: s.note?.startsWith(game.NAME[k]) ? s.note.slice(game.NAME[k].length) : ''
     });
-    who(2, left + labelW / 2, top - .05);
-    who(3, -w / 2 + labelW / 2 + .2, names);
-    who(1, .2 + labelW / 2, names);
+    river(2, -across * px / 2, top, across);
+    river(0, -across * px / 2, bottom, across);
+    river(3, -hub / 2 - beside * px, middle, beside);
+    river(1, hub / 2, middle, beside);
 
-    const status = el('status');
-    status.replaceChildren('金');
-    const mark = tag('img', 'tile');
-    mark.src = faces.url(faces.mahjong(gold, true));
-    mark.alt = game.face(gold).name;
-    status.append(mark, '剩 ' + s.wall.length + ' 张');
+    // 吃碰杠：杠的第四张叠在中间那张上面，暗杠扣着
+    const set3 = (k, set, n, x, z, scale) => set.tiles.forEach((code, i) => list.push({
+      id: 'm' + k + '-' + n + '-' + i, face: tile(code), down: set.kind === 'hidden' && s.phase !== 'over' && (k > 0 || i !== 3), x: x + ((i === 3 ? 1 : i) + .5) * tw * scale, z, y: i === 3 ? .48 * scale : 0,
+      scale, from: seatAt(k), glow: s.rob && s.from === k && code === s.last && i === 3
+    }));
+    // 对家和自己：名牌在左，牌往右排
+    const start = -w / 2 + plate + .3, long = w / 2 - .2 - start;
+    const backs = Math.min(.5, long / 17 / tw);
+    s.hands[2].forEach((code, i) => list.push({ id: 'h2-' + i, face: faces.mahjongBack(), stand: true, x: start + (i + .5) * tw * backs, z: -d / 2 + .17, scale: backs, from: [0, 0] }));
+    const flat = (k, z, most) => {
+      const scale = Math.min(most, long / Math.max(3, s.sets[k].length) / (tw * 3 + .2));
+      s.sets[k].forEach((set, n) => set3(k, set, n, start + n * (tw * 3 + .2) * scale, z, scale));
+    };
+    flat(2, -d / 2 + edge - .4, .56);
+    flat(0, d / 2 - edge / 2 - .02, .86);
+    // 左右两家：名牌在上，手牌贴着桌边竖着排，吃碰杠在里侧
+    const column = -d / 2 + edge + tallPlate + .1, deep = d / 2 - edge - column, narrow = Math.min(.45, deep / 17 / tw), small = Math.min(.62, (side - .36) / tw / 3, deep / 5 / (th + .1));
+    for (const [k, sign] of [[3, -1], [1, 1]]) {
+      s.hands[k].forEach((code, i) => list.push({ id: 'h' + k + '-' + i, face: faces.mahjongBack(), stand: true, turn: -sign * Math.PI / 2, x: sign * (w / 2 - .16), z: column + (i + .5) * tw * narrow, scale: narrow, from: [0, 0] }));
+      s.sets[k].forEach((set, n) => set3(k, set, n, sign < 0 ? -w / 2 + .32 : w / 2 - .32 - tw * 3 * small, column + (n + .5) * (th + .1) * small, small));
+    }
 
-    const view = game.view({ mine: 0, side: 0, top: 0 });
-    const claiming = s.phase === 'claim';
-    el('say').textContent = s.phase === 'wait' && s.from >= 0 && s.last && !s.note ? game.NAME[s.from] + '打出' + game.face(s.last).name : view.ask === '再点一次也能打出' ? '打出' + game.face(s.hand[s.sel]).name + '？' : view.ask;
-    el('say').classList.toggle('call', claiming || s.phase === 'zimo');
-    buttons(s.phase === 'over' ? [] : view.acts.map((a, i, all) => ({ text: a.t, go: a.go, look: i === all.length - 1 || a.t === '胡' ? 'main' : a.t === '过' ? '' : 'second' })));
+    // 正中：翻出来的金，还有几张金没露面，牌还剩几张
+    const hubZ = middle + core / 2, textZ = hubZ + th * .4 + .04;
+    if (gold) list.push({ id: 'gold', face: tile(gold), gold: true, x: 0, z: s.opening ? hubZ : hubZ - 23 * uz, scale: s.opening ? 2.4 : .8, from: [0, hubZ] });
+    table.place(list);
+    const center = el('center') || el('labels').appendChild(Object.assign(tag('div'), { id: 'center' }));
+    center.hidden = !gold || !!s.opening;
+    if (gold) {
+      const shown = [...mine, ...s.pools.flat()].filter(code => code === gold).length;
+      center.replaceChildren(tag('b', '', '金余 ' + Math.max(0, 3 - shown)), tag('span', '', '牌剩 ' + game.left()));
+      const [left, y] = table.project(0, textZ);
+      center.style.left = left + 'px';
+      center.style.top = y + 'px';
+    }
+
+    const who = (k, x, z, side) => label(k, x, z, {
+      name: game.NAME[k], badge: badge(k), points: signed(game.points[k]), count: k ? s.hands[k].length + ' 张' : '', note: '花 ' + s.flowers[k].length,
+      active: s.turn === k && s.phase !== 'over', speech: k ? s.calls[k] : '', side
+    });
+    who(2, -w / 2 + plate / 2 + .1, -d / 2 + edge / 2 - .02);
+    who(0, -w / 2 + plate / 2 + .1, d / 2 - edge / 2 - .02);
+    who(3, -w / 2 + side / 2 + .02, -d / 2 + edge + tallPlate / 2, 'left');
+    who(1, w / 2 - side / 2 - .02, -d / 2 + edge + tallPlate / 2, 'right');
+    el('status').hidden = true;
+
+    const { ask, acts } = game.prompt(), claiming = s.phase === 'claim';
+    el('say').textContent = ask === '再点一次也能打出' ? '打出' + game.face(mine[s.sel]).name + '？' : ask;
+    el('say').classList.toggle('call', ['claim', 'offer', 'discard'].includes(s.phase));
+    buttons(s.phase === 'over' ? [] : acts.map((a, i, all) => ({ text: a.t, go: a.go, look: a.kind === 'dim' ? '' : i === all.length - 1 ? 'main' : 'second' })));
 
     const extra = el('extra');
     extra.replaceChildren();
-    if (s.melds.length) {
-      const mine = tag('div', 'melds');
-      mine.append(...s.melds.map(set => {
-        const group = tag('span');
-        group.append(...set.map(code => {
-          const image = tag('img', 'tile');
-          image.src = faces.url(tile(code));
-          image.alt = game.face(code).name;
-          return image;
-        }));
-        return group;
-      }));
-      extra.append(mine);
-    }
     if (s.phase === 'discard' && s.sel >= 0) {
-      const waits = this.waitsOf(s.hand.filter((_, i) => i !== s.sel));
+      const rest = mine.filter((_, i) => i !== s.sel), waits = this.waitsOf(rest);
       if (waits.length) {
-        const seen = [...s.hand, ...s.melds.flat(), ...(s.sets || []).flat(2), ...s.pools.flat()];
+        // 别家的暗杠看不到，不算进余张
+        const seen = [gold, ...mine, ...s.sets.flat().filter(set => set.kind !== 'hidden' || s.sets[0].includes(set)).flatMap(set => set.tiles), ...s.pools.flat()];
         const row = tag('div', 'waits');
         row.append(tag('b', '', '听'));
         waits.slice(0, 9).forEach(code => {
@@ -210,18 +239,15 @@ const mahjong = {
           row.append(one);
         });
         if (waits.length > 9) row.append(tag('b', '', '等 ' + waits.length + ' 种'));
+        if (picked === gold || s.goldOut[0] || game.idle(rest)) row.append(tag('b', 'only', '只能自摸'));
         extra.append(row);
       }
     }
 
     // 手牌
-    const order = s.hand.map((code, i) => ({ code, i }));
-    const rank = code => code === gold ? -1 : game.KIND.indexOf(code);
-    const fresh = s.drawn ? order.pop() : null;
-    order.sort((a, b) => rank(a.code) - rank(b.code));
-    if (fresh) order.push(fresh);
+    const order = mine.map((code, i) => ({ code, i })), fresh = s.drawn && !s.fresh ? order.at(-1) : null;
     const rows = isTall() && order.length > 9 ? 2 : 1, per = Math.ceil(order.length / rows);
-    const claims = claiming ? game.claims() : null;
+    const claims = claiming ? s.can : null;
     const useful = code => claims && (claims.peng && !s.chi ? code === s.last : claims.chi.some(p => p.includes(code)));
     const ready = this.ready(s);
     const hand = el('hand');
@@ -238,8 +264,8 @@ const mahjong = {
         let start;
         node.onpointerdown = event => { start = event.clientY; };
         node.onpointerup = event => {
-          if (!['discard', 'zimo'].includes(game.state.phase)) return;
-          if (start - event.clientY > 36) game.throwOut(i);
+          if (game.state.phase !== 'discard') return;
+          if (start - event.clientY > 36 && code !== gold) game.throwOut(i);
           else game.tap(i);
           start = undefined;
         };
@@ -249,10 +275,12 @@ const mahjong = {
       return row;
     }));
 
-    finish(s.phase === 'over' && {
-      good: s.over.who === 0, title: s.over.big, text: s.over.text,
-      cards: s.over.who == null ? null : [...(s.over.who ? s.sets[s.over.who] : s.melds).flat(), ...s.shown].map(tile),
-      tally: [0, 1, 2, 3].map(k => [k, game.NAME[k], '胜 ' + tally[k]])
+    const o = s.over;
+    finish(o && {
+      good: o.who === 0, title: o.big, text: o.text, cards: o.who == null ? null : [...s.sets[o.who].flatMap(set => set.tiles), ...o.hand].map(tile),
+      sum: o.who == null ? null : [['底', 5], ['花 ' + o.flowers + ' 张', o.flower], ['杠', o.kong], ['金', o.gold], ...(o.streak ? [[o.who === o.dealer ? '连庄' : '庄家多付', o.streak]] : [])]
+        .filter(([, value]) => value).map(([name, value], i) => [name, (i ? '+' : '') + value]).concat(o.times > 1 ? [['翻倍', '×2', 'more']] : [], o.bonus ? [[o.title, '+' + o.bonus, 'more']] : []),
+      tally: [0, 1, 2, 3].map(k => [k, game.NAME[k], signed(o.pays[k]) || '0', '累计 ' + (signed(game.points[k]) || '0')])
     }, () => game.deal());
   }
 };
@@ -261,7 +289,8 @@ const mahjong = {
 const guandan = {
   title: '掼蛋',
   rules: ['你和对家一伙，先出完牌的是头游。', '出牌要和上一手同类型、更大；炸弹能压任何普通牌。', '四张以上同点是炸弹，张数多的大。',
-    '红桃级牌是逢人配，能当除王以外的任何牌。', '头游的一方升级：对家二游升 3 级，三游升 2 级，末游升 1 级。打过 A 赢整场。', '点牌或按住滑过去选牌，不会出就点“提示”。', '还没做的：进贡和还贡。'],
+    '红桃级牌是逢人配，能当除王以外的任何牌。', '头游的一方升级：对家二游升 3 级，三游升 2 级，末游升 1 级。打 A 时拿头游、搭档又不是末游，就赢整场。',
+    '第二副起，上副末游把最大的牌进贡给头游（红桃级牌不用给），头游还一张 10 以下的。两人都没跑掉就各进贡一张。', '进贡的一方手里有两张大王就抗贡，不用给。', '点牌或按住滑过去选牌，不会出就点“提示”。'],
   create() {
     const g = new Guandan({});
     g.match();
@@ -292,6 +321,12 @@ const guandan = {
         y: i * .012, from: seatAt(k), wait: i * .12, scale, turn: (i % 3 - 1) * .02
       }));
     }
+    // 进贡、还贡的牌从一家飞到另一家面前，再收进手里
+    const gifts = s.tribute?.gifts || [], returned = s.tribute?.step === 'returned';
+    if (['gave', 'returned'].includes(s.tribute?.step)) gifts.forEach(gift => {
+      const from = returned ? gift.to : gift.from, to = returned ? gift.from : gift.to, code = returned ? gift.back : gift.card;
+      list.push({ id: 'gift' + from + to + returned, face: faces.poker(code, game.wild), x: spots[to][0], z: spots[to][1], scale: 1.4, from: seatAt(from), home: seatAt(to) });
+    });
     table.place(list, s.trick ? null : seatAt(this.leader || 0));
     if (s.trick) this.leader = s.trick.by;
 
@@ -306,9 +341,9 @@ const guandan = {
 
     const level = i => game.ORDER[game.levels[i]];
     el('status').textContent = '打 ' + game.lv + '　我们 ' + level(0) + '　他们 ' + level(1);
-    const view = game.view(0, false);
+    const view = game.view(0, false), choices = game.choices();
     el('say').textContent = view.said.replace(/出(?=\d)/, '出 ');
-    el('say').classList.toggle('call', s.turn === 0 && !s.over);
+    el('say').classList.toggle('call', (s.turn === 0 && !s.over) || !!choices);
     buttons(s.over ? [] : view.acts.map(a => a.bg === '#24488d' ? { text: a.t } : { text: a.t.replace(/^出/, '出 '), go: a.go, look: a.bg === '#c8232c' ? 'main' : 'second' }));
     el('extra').replaceChildren();
 
@@ -320,7 +355,7 @@ const guandan = {
         if (!groups.has(rank)) groups.set(rank, []);
         groups.get(rank).push(card);
       });
-    const columns = [...groups.values()];
+    const columns = [...groups.values()], fresh = s.hands[0].lastIndexOf(s.fresh);
     // 屏幕矮就收成一行、左右叠着放，把高度让给牌桌。
     const short = isTall() && innerHeight < 740;
     const rows = isTall() && !short && columns.length > 8 ? 2 : 1, per = Math.ceil(columns.length / rows);
@@ -336,7 +371,7 @@ const guandan = {
         const column = tag('div', 'column');
         column.style.setProperty('--n', cards.length);
         column.append(...cards.map(({ code, i }) => {
-          const node = tag('button', 'poker' + (s.sel.includes(i) ? ' up' : ''));
+          const node = tag('button', 'poker' + (s.sel.includes(i) ? ' up' : '') + (choices && !choices.includes(code) ? ' off' : '') + (i === fresh ? ' new' : ''));
           node.type = 'button';
           node.dataset.i = i;
           node.style.backgroundImage = 'url(' + faces.url(faces.poker(code, game.wild)) + ')';
@@ -461,8 +496,13 @@ function swipe() {
   let mode, seen;
   const hit = event => {
     const node = document.elementFromPoint(event.clientX, event.clientY)?.closest('#hand .poker');
-    if (!node || game.state.turn !== 0 || game.state.over) return;
-    const i = +node.dataset.i, { sel } = game.state;
+    if (!node) return;
+    const i = +node.dataset.i, { sel } = game.state, choices = game.choices();
+    if (choices) {
+      if (choices.includes(game.state.hands[0][i]) && !sel.includes(i)) game.setState({ sel: [i] });
+      return;
+    }
+    if (game.state.turn !== 0 || game.state.over) return;
     if (mode === undefined) mode = !sel.includes(i);
     if (seen.has(i)) return;
     seen.add(i);

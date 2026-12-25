@@ -1,6 +1,9 @@
   face(code) {
-    const n = +code[0], s = code[1];
+    const n = +(code || '')[0], s = (code || '')[1];
     const o = { fb: '', fr: '', fg: '', sb: '', sr: '', sg: '', a: '', b: '' };
+    if (!code) return { ...o, name: '' };
+    if (s === 'z') return { ...o, a: '东南西北中发白'[n - 1], name: ['东风', '南风', '西风', '北风', '红中', '发财', '白板'][n - 1] };
+    if (s === 'h') return { ...o, a: '春夏秋冬梅兰竹菊'[n - 1], name: '春夏秋冬梅兰竹菊'[n - 1] };
     if (s === 'w') { o.a = '一二三四五六七八九'[n - 1]; o.b = '萬'; o.name = o.a + '萬'; return o; }
     if (s === 't') {
       const P = { 1: [[24, 33, 'r']], 2: [[24, 18, 'b'], [24, 48, 'g']], 3: [[11, 13, 'b'], [24, 33, 'r'], [37, 53, 'g']],

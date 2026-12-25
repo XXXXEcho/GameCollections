@@ -151,6 +151,55 @@ const coins = {
 };
 const brush = '"STKaiti","KaiTi","楷体","Kaiti SC","Noto Serif SC",serif';
 
+// 花牌：字牌写一个大字，春夏秋冬梅兰竹菊画一枝花、角上写字。
+function flower(g, n, suit) {
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  if (suit === 'z') {
+    if (n === 7) {
+      g.strokeStyle = blue[1];
+      g.lineWidth = 9;
+      g.strokeRect(38, 48, 104, 144);
+      g.lineWidth = 3;
+      g.strokeRect(52, 62, 76, 116);
+      return;
+    }
+    g.fillStyle = n === 5 ? red[1] : n === 6 ? green[1] : '#17294f';
+    g.font = '900 148px ' + brush;
+    g.fillText('东南西北中發'[n - 1], 90, 126);
+    return;
+  }
+  const [petal, heart, count] = [['#f58aa5', '#ffd35c', 5], ['#ff9d5c', '#c9281f', 8], ['#e8b23a', '#8e5a10', 6], ['#8fc4ef', '#ffffff', 6], ['#e5484d', '#ffd35c', 5], ['#a98be0', '#ffe9b0', 5], ['#57c07a', '#0b5a2b', 4], ['#f5c531', '#b5651d', 12]][n - 1];
+  bamboo(g, 96, 186, 84, green, .18, 12);
+  const bloom = (x, y, r) => {
+    for (let i = 0; i < count; i++) {
+      const a = i / count * Math.PI * 2 - Math.PI / 2;
+      g.beginPath();
+      g.ellipse(x + Math.cos(a) * r * .55, y + Math.sin(a) * r * .55, r * .52, r * (count > 6 ? .2 : .34), a, 0, 7);
+      g.fillStyle = petal;
+      g.fill();
+      g.strokeStyle = '#0000001c';
+      g.lineWidth = 2;
+      g.stroke();
+    }
+    g.beginPath();
+    g.arc(x, y, r * .24, 0, 7);
+    g.fillStyle = heart;
+    g.fill();
+  };
+  bloom(104, 116, 52);
+  bloom(48, 178, 28);
+  g.fillStyle = n < 5 ? red[1] : blue[1];
+  g.font = '900 60px ' + brush;
+  g.fillText('春夏秋冬梅兰竹菊'[n - 1], 38, 42);
+}
+export const mahjongBack = () => draw('mb', 180, 240, (g, w, h) => {
+  const wash = g.createLinearGradient(0, 0, w, h);
+  ['#37ad80', '#1c7a58'].forEach((c, i) => wash.addColorStop(i, c));
+  g.fillStyle = wash;
+  g.fillRect(0, 0, w, h);
+});
+
 export function mahjong(code, gold = false) {
   return draw('m' + code + gold, 180, 240, (g, w, h) => {
     const ivory = g.createLinearGradient(0, 0, w, h);
@@ -162,6 +211,7 @@ export function mahjong(code, gold = false) {
       if (n === 1) bird(g);
       else for (const [x, y, size, color, tilt] of bamboos[n]) bamboo(g, x, y, size === 'l' ? stick.long : stick.short, color, tilt, n > 6 ? 19 : 22);
     } else if (suit === 't') coins[n].forEach(c => coin(g, ...c));
+    else if (suit === 'z' || suit === 'h') flower(g, n, suit);
     else {
       g.textAlign = 'center';
       g.textBaseline = 'middle';

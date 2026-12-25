@@ -155,14 +155,15 @@ export class Table {
     return node;
   }
 
-  // away：收走的牌滑向哪里（比如唬牌输的那家），不给就直接拿掉。
+  // stand：牌竖着立，背朝桌心。
+  // away：收走的牌滑向哪里（比如唬牌输的那家），不给就直接拿掉。单张牌可以用 home 指定自己的去处。
   place(list, away) {
     const keep = new Set();
     for (const item of list) {
       keep.add(item.id);
       const target = {
-        x: item.x, z: item.z, y: this.top + (item.y || 0) + (this.kind === 'mahjong' ? size.mahjong[2] * .48 : .03),
-        turn: item.turn || 0, flip: item.down ? Math.PI : 0, scale: item.scale || 1
+        x: item.x, z: item.z, y: this.top + (item.y || 0) + (this.kind === 'mahjong' ? size.mahjong[item.stand ? 1 : 2] * .5 * (item.scale || 1) : .03),
+        tilt: item.stand ? -Math.PI / 2 : 0, turn: item.turn || 0, flip: item.down ? Math.PI : 0, scale: item.scale || 1
       };
       let entry = this.items.get(item.id);
       if (entry && entry.face !== item.face) {
@@ -187,14 +188,16 @@ export class Table {
         entry.hop = Math.hypot(target.x - entry.now.x, target.z - entry.now.z) > 1.4 || old && old.flip !== target.flip ? .9 : .15;
       }
       entry.glow = item.glow;
+      entry.home = item.home;
     }
     for (const [id, entry] of this.items) {
       if (keep.has(id) || entry.leaving) continue;
-      if (away) {
+      const home = entry.home || away;
+      if (home) {
         entry.leaving = true;
         entry.glow = false;
         entry.from = { ...entry.now };
-        entry.to = { ...entry.now, x: away[0], z: away[1], scale: .4 };
+        entry.to = { ...entry.now, x: home[0], z: home[1], scale: .4 };
         entry.age = 0;
         entry.hop = .6;
         continue;
@@ -207,7 +210,7 @@ export class Table {
 
   pose({ node }, now) {
     node.position.set(now.x, now.y, now.z);
-    node.rotation.set(0, now.turn, now.flip);
+    node.rotation.set(now.tilt, now.turn, now.flip, 'YXZ');
     node.scale.setScalar(now.scale);
   }
 
