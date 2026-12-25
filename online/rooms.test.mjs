@@ -209,3 +209,76 @@ test('一名玩家和三个 AI 完成整局并再战', { timeout: 15000 }, async
   assert.equal(human.state.game.winner, null);
   assert.equal(human.state.game.last, null);
 });
+
+test('没有飞机在外面时，连续三次没掷到 6，第四次必定起飞', () => {
+  const game = newGame();
+  const seat = game.turn;
+  for (let i = 0; i < 3; i++) {
+    game.turn = seat;
+    roll(game, 1);
+  }
+  game.turn = seat;
+  roll(game);
+  assert.equal(game.last.dice, 6);
+  assert.ok(game.planes[seat].includes(0));
+  assert.equal(game.misses[seat], 0);
+});
+
+test('桌主补齐 AI 后可以直接开局', async t => {
+  const join = await setup(t);
+  const host = await join(1);
+  assert.ok((await host.action('start')).error);
+  assert.ok((await host.action('fillBots')).ok);
+  assert.ok((await host.action('start')).ok);
+});
+
+import { maps, flightPath, ringIndex, placer } from './maps.mjs';
+
+for (const map of Object.values(maps)) {
+  test(map.name + '地图：路线闭合，格子不重叠，航线都从自己颜色的格子出发', () => {
+    const { ring, at } = placer(map);
+    const total = map.quarter * 4;
+    assert.equal(ring.length, total);
+    ring.forEach(([x, y], i) => {
+      const [u, v] = ring[(i + 1) % total];
+      assert.equal(Math.abs(x - u) + Math.abs(y - v), 1);
+    });
+    const spots = new Set(ring.map(String));
+    assert.equal(spots.size, total);
+    for (let seat = 0; seat < 4; seat++) {
+      for (let p = map.entry + 1; p <= map.home; p++) spots.add(String(at(seat, p)));
+      const [x, y] = at(seat, map.entry), [u, v] = at(seat, map.entry + 1);
+      assert.equal(Math.abs(x - u) + Math.abs(y - v), 1);
+      for (const point of [at(seat, 0), ...[0, 1, 2, 3].map(n => at(seat, -1, n))]) {
+        for (const other of ring) assert.ok(Math.hypot(point[0] - other[0], point[1] - other[1]) > .8);
+      }
+      for (const end of map.jumps.flat()) assert.equal(ringIndex(map, seat, end) % 4, seat);
+    }
+    assert.equal(spots.size, total + 4 * (map.lane + 1));
+    assert.deepEqual(flightPath(map, map.jumps[0][0] - 5, 5), { stops: map.jumps[0], fly: true });
+  });
+
+  test(map.name + '地图能自动打完一局', () => {
+    for (let round = 0; round < 20; round++) {
+      const game = newGame(map.key);
+      let turns = 0;
+      while (game.winner === null && turns++ < 5000) autoMove(game);
+      assert.notEqual(game.winner, null);
+      assert.ok(game.planes[game.winner].every(p => p === map.home));
+    }
+  });
+}
+
+test('只有桌主能换地图，开局按选中的地图走', async t => {
+  const join = await setup(t);
+  const host = await join(1);
+  const guest = await join(2);
+  assert.ok((await guest.action('map', { map: 'night' })).error);
+  assert.ok((await host.action('map', { map: '__proto__' })).error);
+  assert.ok((await host.action('map', { map: 'candy' })).ok);
+  await guest.action('ready', { ready: true });
+  await host.action('fillBots');
+  assert.ok((await host.action('start')).ok);
+  assert.equal(host.state.game.map, 'candy');
+  assert.ok((await host.action('map', { map: 'night' })).error);
+});

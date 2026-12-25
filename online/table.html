@@ -3,19 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <title>四季飞行棋 · 凑一桌</title>
+  <title>飞行棋 · 凑一桌</title>
   <link rel="stylesheet" href="/table.css">
   <script defer src="/socket.io/socket.io.js"></script>
+  <script type="importmap">{"imports":{"three":"/three/build/three.module.min.js","three/addons/":"/three/examples/jsm/"}}</script>
   <script type="module" src="/table.js"></script>
 </head>
 <body>
   <header>
     <a class="brand" href="/">凑一桌</a>
-    <span class="game-name">四季飞行棋</span>
-    <div id="summary" hidden>
-      <strong id="turn" aria-live="polite"></strong>
-      <span id="timer"></span>
-    </div>
+    <span class="game-name">飞行棋</span>
     <span id="tableNumber"></span>
     <button class="text" id="rulesButton">玩法</button>
   </header>
@@ -29,14 +26,17 @@
     </form>
     <section id="waiting" hidden>
       <div id="invite">
-        <h1>四季飞行棋</h1>
+        <h1>飞行棋</h1>
         <p>在大厅输入同一个房号</p>
         <strong id="number"></strong>
         <p id="hint">同一局域网内打开大厅</p>
         <a id="address"></a>
         <select id="network" aria-label="切换大厅的局域网地址"></select>
+        <button id="copy" type="button">复制邀请链接</button>
       </div>
       <div class="roster">
+        <h2 id="mapTitle">地图</h2>
+        <div id="maps" role="radiogroup" aria-labelledby="mapTitle"></div>
         <h2 id="count"></h2>
         <ul id="seats"></ul>
         <div id="waitingActions"></div>
@@ -44,17 +44,24 @@
       </div>
     </section>
     <section id="match" hidden>
+      <canvas id="stage" aria-label="飞行棋棋盘"></canvas>
       <div id="paper">
-        <div class="teams" id="north"></div>
-        <canvas id="stage" aria-label="四季纸飞机棋盘"></canvas>
-        <div class="teams" id="south"></div>
+        <div id="board"></div>
+        <section id="dock" aria-label="操作区">
+          <div id="summary">
+            <strong id="turn" aria-live="polite"></strong>
+            <span id="timer"></span>
+          </div>
+          <div id="fuse"><i></i></div>
+          <button id="tray" disabled>
+            <canvas id="die" width="240" height="240" aria-hidden="true"></canvas>
+            <span id="points"></span>
+          </button>
+          <div id="choices"></div>
+          <p id="aside"></p>
+          <p id="offline"></p>
+        </section>
       </div>
-      <button id="tray" disabled aria-label="掷骰">
-        <canvas id="die" width="240" height="240" aria-hidden="true"></canvas>
-        <span id="points"></span>
-      </button>
-      <div id="choices" class="sr-only"></div>
-      <p id="offline"></p>
       <div id="results" class="card" hidden>
         <h2 id="winner"></h2>
         <div id="actions"></div>
@@ -62,12 +69,16 @@
     </section>
   </main>
   <dialog id="rules">
-    <h2>四季飞行棋</h2>
-    <p>每人 4 架纸飞机，先让 4 架全部到家就赢。到终点要刚好，超出的步数往回走。</p>
-    <p>点自己名字旁的骰子。掷出 6 可以起飞或移动，还能再掷。连续第三个 6 作废。</p>
-    <p>只有一种走法时自动走棋。有多种走法时，点棋盘上带编号的飞机。</p>
-    <p>落在同色格跳 4 格，进入航线直飞对面。每次落地都能把同格的对手撞回机场。</p>
-    <p>每次操作限时 30 秒，超时自动代走。用同一浏览器打开原房间即可接回座位。</p>
+    <h2>飞行棋</h2>
+    <dl>
+      <dt>怎么赢</dt><dd>4 架飞机先全部到家。到终点要刚好，多出的步数往回退。</dd>
+      <dt>起飞</dt><dd>掷到 6 才能起飞，还能再掷一次。连续第三个 6 作废。外面没有飞机时，连着 3 次没掷到 6，下一次必定是 6。</dd>
+      <dt>走棋</dt><dd>只有一种走法会自动走。有几种时，点下面的走法，或直接点棋盘上带编号的飞机。</dd>
+      <dt>跳和飞</dt><dd>落在自己颜色的格子再跳 4 格，落在带白色圆台的格子沿虚线直接飞过去。</dd>
+      <dt>地图</dt><dd>四张地图路线不同，由桌主在开局前或一局结束后选。</dd>
+      <dt>撞机</dt><dd>落到对手所在的格子，把他撞回机场。</dd>
+      <dt>掉线</dt><dd>每步限时 30 秒，超时自动代走。用同一浏览器打开原房间就能接回座位。</dd>
+    </dl>
     <form method="dialog"><button class="primary">知道了</button></form>
   </dialog>
 </body>

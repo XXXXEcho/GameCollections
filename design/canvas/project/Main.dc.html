@@ -85,7 +85,7 @@ a{color:#12332a}a:hover{color:#1d5443}
       <sc-if value="{{open.mj}}" hint-placeholder-val="{{true}}">
         <div style="position: absolute; left: 20px; right: 20px; bottom: 24px; display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; pointer-events: none">
           <p style="margin: 0; font-size: 16px; line-height: 1.5; max-width: 170px">十六张，先开金。<br>摸到金，什么都能当。</p>
-          <a class="go" href="Room.dc.html" style="pointer-events: auto; text-decoration: none; width: 116px; height: 50px; border-radius: 8px; display: grid; place-items: center; background: #f4c95a; color: #55101a; font-weight: 700; font-size: 18px; box-shadow: 0 6px 0 #a87417">铺这块</a>
+          <a class="go" href="{{mjLink}}" style="pointer-events: auto; text-decoration: none; width: 116px; height: 50px; border-radius: 8px; display: grid; place-items: center; background: #f4c95a; color: #55101a; font-weight: 700; font-size: 18px; box-shadow: 0 6px 0 #a87417">{{soloAction}}</a>
         </div>
       </sc-if>
     </section>
@@ -111,7 +111,7 @@ a{color:#12332a}a:hover{color:#1d5443}
       <sc-if value="{{open.fly}}" hint-placeholder-val="{{false}}">
         <div style="position: absolute; left: 20px; right: 20px; bottom: 24px; display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; pointer-events: none">
           <sc-if value="{{online}}">
-            <div class="fly-links"><a href="/table?screen=1">大屏开桌</a><a href="FlyingChess.dc.html">单机试玩</a></div>
+            <div class="fly-links"><a href="/table?screen=1">大屏开桌</a></div>
           </sc-if>
           <sc-if value="{{offline}}">
           <p style="margin: 0; font-size: 16px; line-height: 1.5; max-width: 190px; font-weight: 500">快到家了？<br>撞一下，从头飞。</p>
@@ -138,7 +138,7 @@ a{color:#12332a}a:hover{color:#1d5443}
       <sc-if value="{{open.gd}}" hint-placeholder-val="{{false}}">
         <div style="position: absolute; left: 20px; right: 20px; bottom: 24px; display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; pointer-events: none">
           <p style="margin: 0; font-size: 16px; line-height: 1.5; max-width: 160px">对家是自己人。<br>从 2 打到 A。</p>
-          <a class="go" href="Guandan.dc.html" style="pointer-events: auto; text-decoration: none; width: 116px; height: 50px; border-radius: 8px; display: grid; place-items: center; background: #f2f6ff; color: #1b3b7a; font-weight: 700; font-size: 18px; box-shadow: 0 6px 0 #8ea5d3">铺这块</a>
+          <a class="go" href="{{gdLink}}" style="pointer-events: auto; text-decoration: none; width: 116px; height: 50px; border-radius: 8px; display: grid; place-items: center; background: #f2f6ff; color: #1b3b7a; font-weight: 700; font-size: 18px; box-shadow: 0 6px 0 #8ea5d3">{{soloAction}}</a>
         </div>
       </sc-if>
     </section>
@@ -159,7 +159,7 @@ a{color:#12332a}a:hover{color:#1d5443}
       <sc-if value="{{open.rich}}" hint-placeholder-val="{{false}}">
         <div style="position: absolute; left: 20px; right: 20px; bottom: 24px; display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; pointer-events: none">
           <p style="margin: 0; font-size: 16px; line-height: 1.5; max-width: 180px; font-weight: 500">把老街一间间买下来，<br>等朋友路过交租。</p>
-          <a class="go" href="Tycoon.dc.html" style="pointer-events: auto; text-decoration: none; width: 116px; height: 50px; border-radius: 8px; display: grid; place-items: center; background: #3b1705; color: #fff0cf; font-weight: 700; font-size: 18px; box-shadow: 0 6px 0 #1b0901">铺这块</a>
+          <a class="go" href="Tycoon.dc.html" style="pointer-events: auto; text-decoration: none; width: 116px; height: 50px; border-radius: 8px; display: grid; place-items: center; background: #3b1705; color: #fff0cf; font-weight: 700; font-size: 18px; box-shadow: 0 6px 0 #1b0901">{{soloAction}}</a>
         </div>
       </sc-if>
     </section>
@@ -177,7 +177,7 @@ a{color:#12332a}a:hover{color:#1d5443}
       <sc-if value="{{open.bluff}}" hint-placeholder-val="{{false}}">
         <div style="position: absolute; left: 20px; right: 20px; bottom: 24px; display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; pointer-events: none">
           <p style="margin: 0; font-size: 16px; line-height: 1.5; max-width: 170px">牌扣着出，嘴上随便报。<br>谁敢说不信？</p>
-          <a class="go" href="Bluff.dc.html" style="pointer-events: auto; text-decoration: none; width: 116px; height: 50px; border-radius: 8px; display: grid; place-items: center; background: #ffe0cb; color: #2d1145; font-weight: 700; font-size: 18px; box-shadow: 0 6px 0 #b77d74">铺这块</a>
+          <a class="go" href="{{bluffLink}}" style="pointer-events: auto; text-decoration: none; width: 116px; height: 50px; border-radius: 8px; display: grid; place-items: center; background: #ffe0cb; color: #2d1145; font-weight: 700; font-size: 18px; box-shadow: 0 6px 0 #b77d74">{{soloAction}}</a>
         </div>
       </sc-if>
     </section>
@@ -240,6 +240,10 @@ class Component extends DCLogic {
       online: !!window.onlineTables,
       offline: !window.onlineTables,
       flyPlayers: window.onlineTables ? '4 人联机 · 每人 4 架' : '2 到 4 人',
+      soloAction: window.onlineTables ? '开始玩' : '铺这块',
+      mjLink: window.onlineTables ? '/play?game=mahjong' : 'Room.dc.html',
+      gdLink: window.onlineTables ? '/play?game=guandan' : 'Guandan.dc.html',
+      bluffLink: window.onlineTables ? '/play?game=bluff' : 'Bluff.dc.html',
       flyLink: window.onlineTables ? '/table' : 'FlyingChess.dc.html',
       flyAction: window.onlineTables ? '随机房号' : '铺这块',
       nicknameLabel: nickname ? `我的昵称，${nickname}，点击修改` : '设置昵称',

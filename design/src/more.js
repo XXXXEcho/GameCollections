@@ -1,25 +1,17 @@
   // ==== 出行 ====
-  // 走路 1 颗骰子；自行车 2 颗；小电驴 2 颗，有电就能只走一颗；小汽车 3 颗，可以丢掉一颗，每回合要油钱，路上的东西捡不着
-  rides() { return { foot: { name: '走路', dice: 1, price: 0, ms: 480 }, bike: { name: '自行车', dice: 2, price: 100, ms: 205, desc: '掷两颗骰子' }, scooter: { name: '小电驴', dice: 2, price: 220, ms: 175, desc: '两颗，有电可走单颗。送外卖赚 30' }, car: { name: '小汽车', dice: 3, price: 500, ms: 150, desc: '三颗，可丢一颗。捎客赚 50，油钱 10' } }; }
+  // 走路 1 颗骰子；自行车 2 颗；小电驴 2 颗，送外卖赚钱；小汽车 3 颗，每回合要油钱，路上的东西捡不着
+  rides() { return { foot: { name: '走路', dice: 1, price: 0, ms: 480 }, bike: { name: '自行车', dice: 2, price: 100, ms: 205, desc: '掷两颗骰子' }, scooter: { name: '小电驴', dice: 2, price: 220, ms: 175, desc: '两颗骰子。路过百货行赚 30' }, car: { name: '小汽车', dice: 3, price: 500, ms: 150, desc: '三颗骰子。捎客赚 50，油钱 10' } }; }
   mode(p) { return p.flat > 0 ? 'foot' : p.ride; }
   count(p) { const n = this.rides()[this.mode(p)].dice; return this.day.id === 'rain' && n > 1 ? n - 1 : n; }
-  // 骰子掷出来以后，有哪几种走法。最后一种是默认的
-  ways(p, v) {
-    const s = v.reduce((a, b) => a + b, 0), lo = Math.min(...v), hi = Math.max(...v), small = p.small; p.small = false; if (v.length === 1) return [s]; if (small) return [lo];
-    if (v.length === 3) return [...new Set([...[...v].sort((a, b) => b - a).map((x) => s - x), s])]; return !p.legs ? [s] : lo === hi ? [lo, s] : [lo, hi, s];
-  }
   trade2(p) { return p.ride === 'foot' ? 0 : Math.round(this.rides()[p.ride].price / 20) * 10; }
-  full3(p) { p.legs = Math.max(p.legs, p.ride === 'scooter' ? 3 : 1); }
   // 车坏两回合，只能走路。有保险单就赔一次
   async wreck(p, why) { if (this.mode(p) === 'foot') return false; const card = p.hand.indexOf('insure'); if (card >= 0) p.hand.splice(card, 1); if (card >= 0 || p.safe > 0) { if (card < 0) p.safe--; await this.say(why + '，好在' + p.name + '买了保险', 1100); return false; } p.flat = p.on ? 3 : 2; p.mood = 'sad'; this.E.burst(this.E.P(p.x, p.y, 0.4), 16, ['#6d6470', '#cfc2a4'], 0.6); await this.say(why + '，' + p.name + '要走两回合路', 1200); p.mood = ''; return true; }
   // 开局都是走路。出门带什么，三样里挑一样
   async outset() {
-    await this.event('morning', this.auto ? '新的一天' : '你是撑伞姑娘阿敏', this.ROUNDS + ' 轮定输赢', '身家最高的赢。现钱加铺子就是身家', 3600);
-    const pick = async (p, i) => { if (i === 0) { p.ride = 'bike'; this.full3(p); } else if (i === 1) { for (let k = 0; k < 2 && p.hand.length < p.cap; k++) { const all = Object.keys(this.kit()); p.hand.push(all[Math.floor(Math.random() * all.length)]); } } else p.money += 150; }, roll = () => { const x = Math.random(); return x < 0.6 ? 0 : x < 0.8 ? 1 : 2; };
-    let i = roll(); if (!this.auto) i = Math.max(0, await this.show('出门带什么？', [['自行车', '一次掷两颗'], ['两张牌', '随机两张'], ['150 块', '早点买铺']].map((x) => ({ k: x[0], t: '', s: x[1], v: 0, tile: -1 })))); const did = []; for (const p of this.P4) { const k = p.i ? roll() : i; await pick(p, k); did.push(p.name + ['骑自行车', '带两张牌', '带 150 块'][k]); } this.sync(); await this.say(did.join('，'), 2200);
+    await this.event('morning', this.auto ? '新的一天' : '你是撑伞姑娘阿敏', this.ROUNDS + ' 轮定输赢', '走到空铺可以买，走到自己的铺可以加盖，走到别人的铺要付租。身家最高的赢', 4200);
+    const pick = async (p, i) => { if (i === 0) { p.ride = 'bike'; } else if (i === 1) { for (let k = 0; k < 2 && p.hand.length < p.cap; k++) { const all = Object.keys(this.kit()); p.hand.push(all[Math.floor(Math.random() * all.length)]); } } else p.money += 150; }, roll = () => { const x = Math.random(); return x < 0.6 ? 0 : x < 0.8 ? 1 : 2; };
+    let i = roll(); if (!this.auto) i = Math.max(0, await this.show('出门带什么？', [['自行车', '一次掷两颗'], ['两张牌', '随机两张'], ['150 块', '早点买铺']].map((x) => ({ k: x[0], t: '', s: x[1], v: 0, tile: -1 })))); for (const p of this.P4) await pick(p, p.i ? roll() : i); this.sync(); await this.say('抽签：' + this.P4[this.first].name + '先走', 1400);
   }
-  // 路上第一家店在第几步。钱不够买东西就不问；桥头那边还没选路，也不问
-  halt(p, n) { if (p.money < 200 || this.C[p.pos].next.length > 1) return 0; const T = this.trace(p, n, 0); for (let k = 0; k < T.seen.length - 1; k++) { const c = this.C[T.seen[k]]; if (c.next.length > 1) return 0; if (c.type === 'shop' || c.type === 'garage' || (c.type === 'biz' && c.own < 0 && p.money >= c.price)) return k + 1; } return 0; }
   // 有多想换车
   itch(p) { const R = this.rides(), back = p.ride === 'foot' ? 0 : R[p.ride].price / 2, l = ['bike', 'scooter', 'car'].filter((r) => R[r].price > R[p.ride].price && p.money > R[r].price - back + 150); return l.length ? { bike: 80, scooter: 60, car: 75 }[l[l.length - 1]] : 0; }
   // 走一格：转身、迈步、镜头跟着
@@ -37,7 +29,7 @@
   }
   label(g) { const R = this.rides(); return g.ride ? this.face(g.id, { name: R[g.ride].name, desc: R[g.ride].desc }) : g.mend ? this.face('nail', { name: '补胎修车', desc: '马上能骑能开' }) : g.fuel ? this.face('car', { name: '加满油', desc: '到收市都不用付油钱' }) : g.bag ? this.face('shop', { name: '大口袋', desc: '手牌上限从 4 张加到 6 张' }) : this.face(g.id); }
   async buy(p, g) {
-    this.gain(p, -g.price); if (g.ride) { p.ride = g.ride; p.flat = 0; this.full3(p); this.push('ride', 0.08); this.tick(p, 'ride'); if (g.ride === 'car' && p.quest && p.quest.id === 'pick' && !p.quest.done) this.errand(p, false); this.E.burst(this.E.P(p.x, p.y, 0.6), 26, [p.bg, '#fff', '#eec257'], 0.9); } else if (g.mend) p.flat = 0; else if (g.fuel) p.tank = true; else if (g.bag) p.cap = 6; else if (g.card === 'insure' && p.hand.length >= p.cap) p.safe++; else p.hand.push(g.card); g.sold = true;
+    this.gain(p, -g.price); if (g.ride) { p.ride = g.ride; p.flat = 0; this.push('ride', 0.08); this.tick(p, 'ride'); if (g.ride === 'car' && p.quest && p.quest.id === 'pick' && !p.quest.done) this.errand(p, false); this.E.burst(this.E.P(p.x, p.y, 0.6), 26, [p.bg, '#fff', '#eec257'], 0.9); } else if (g.mend) p.flat = 0; else if (g.fuel) p.tank = true; else if (g.bag) p.cap = 6; else if (g.card === 'insure' && p.hand.length >= p.cap) p.safe++; else p.hand.push(g.card); g.sold = true;
   }
   // 买完以后东西留在原位，只改价钱和能不能买
   restock(p, kind, list) {
@@ -55,7 +47,7 @@
   trades() { return { inn: { name: '客栈', s: '每轮赚 20，来客按晚收钱' }, yard: { name: '车马行', s: '有车的人每回合给你 10' }, opera: { name: '戏园', s: '每轮每人给你 8 块' }, tea: { name: '茶楼', s: '每三轮一张牌，来客也给' } }; }
   // 点一下店面，用一句话说清它是谁的、做什么
   nameOf(c) { return c.biz ? this.trades()[c.biz].name : c.name; }
-  tell(c) { if (c.type !== 'biz') return { shop: '百货行：卖牌、卖车，路过就能进', garage: '车行：买车、换车、修车，路过就能进', stage: '戏台：找一个人划拳，赢的拿钱' }[c.type]; if (c.own < 0) return '大地皮：' + c.price + ' 买下，开客栈、车马行、戏园或茶楼'; return this.P4[c.own].name + '的' + this.trades()[c.biz].name + '：' + (c.biz === 'inn' ? '住一晚 ' + Math.round(40 * this.ACT[this.act].m * c.lv) : '进店付 ' + this.ask4(c)) + '。' + { inn: '每轮另赚 ' + 20 * c.lv, yard: '有车的人每回合给 ' + 10 * c.lv, opera: '每轮每人给 ' + 8 * c.lv, tea: '每三轮得 ' + c.lv + ' 张牌' }[c.biz]; }
+  tell(c) { if (c.type !== 'biz') return { shop: '百货行：卖牌、卖车，停在这里能进', garage: '车行：买车、换车、修车，停在这里能进', stage: '戏台：找一个人划拳，赢的拿钱' }[c.type]; if (c.own < 0) return '大地皮：' + c.price + ' 买下，开客栈、车马行、戏园或茶楼'; return this.P4[c.own].name + '的' + this.trades()[c.biz].name + '：' + (c.biz === 'inn' ? '住一晚 ' + Math.round(40 * this.ACT[this.act].m * c.lv) : '进店付 ' + this.ask4(c)) + '。' + { inn: '每轮另赚 ' + 20 * c.lv, yard: '有车的人每回合给 ' + 10 * c.lv, opera: '每轮每人给 ' + 8 * c.lv, tea: '每三轮得 ' + c.lv + ' 张牌' }[c.biz]; }
   // 每轮末尾：客栈有散客，戏园卖票，茶楼攒牌
   async takings() {
     for (const c of this.C.filter((q) => q.biz && q.own >= 0)) { const o = this.P4[c.own]; if (c.biz === 'inn') this.gain(o, 20 * c.lv); else if (c.biz === 'opera') { const v = 8 * c.lv; this.P4.forEach((q) => { if (q !== o) { q.money -= v; o.money += v; } }); this.pop(o, '+' + v * 3, '#1f8a5b'); await this.say(o.name + '的戏园开演，每人付 ' + v + ' 块戏票', 1200); } else if (c.biz === 'tea' && this.round % 3 === 0 && o.hand.length < o.cap) await this.deal(o, c.lv, '茶楼送来'); }
@@ -69,7 +61,7 @@
       if (p.money < c.price) { await this.say('大地皮要 ' + c.price + '，' + p.name + '钱不够', 1000); return; } const l = Object.keys(T).filter((id) => !this.C.some((q) => q.biz === id)).sort(() => Math.random() - 0.5).slice(0, 3).map((id) => ({ id, k: T[id].name, t: '', s: T[id].s, v: (p.money > c.price + 150 ? 40 : -40) + { inn: 9, yard: 8, opera: 10, tea: 8 }[id], tile: -1 })), i = await this.choose(p, '花 ' + c.price + ' 买下大地皮，开什么店？', l, '不买', 0); if (i < 0) return;
       this.gain(p, -c.price); c.own = p.i; c.biz = l[i].id; c.lv = 1; c.grow = 0; this.sync(); await E.tween(620, (k) => { c.grow = k; }, 'back'); c.grow = 1; E.burst(E.P(c.site[0], c.site[1], 0.6), 34, ['#eec257', '#fff', p.bg], 0.9); await this.say(p.name + '花 ' + c.price + ' 开了' + T[c.biz].name, 1300); return;
     }
-    if (c.own === p.i) { p.say = '生意不错'; await E.wait(700); p.say = ''; return; } const o = this.P4[c.own]; if (p.free) { await this.say(p.name + '这回合免租', 900); return; }
+    if (c.own === p.i) return this.raise(p, c, mine); const o = this.P4[c.own]; if (p.free) { await this.say(p.name + '这回合免租', 900); return; }
     let n = this.ask4(c), v = 0; if (c.biz === 'inn') { v = 1 + Math.floor(Math.random() * 6); this.dice = { k: 0, v: [v], a: 1 }; await E.tween(800, (k) => { this.dice.k = k; }, 'lin'); await E.wait(300); this.dice = null; n = v * 40 * this.ACT[this.act].m * c.lv; }
     this.tick(p, 'visit'); n = await this.soften(p, o, this.bill(p, n), o.name + '的' + T[c.biz].name); if (n) await this.pay(p, o, n, p.name + (v ? '住' + o.name + '的客栈 ' + v + ' 晚，付 ' : '进' + o.name + '的' + T[c.biz].name + '，付 ') + n); if (c.biz === 'tea') { this.push('tea', 0.05); await this.deal(o, 1, '茶楼来客'); }
   }
@@ -92,7 +84,7 @@
   async shove(p, q) { const n = this.npc.find((x) => x.host === p.i); if (!n || this.pals()[n.kind].good || this.npc.some((x) => x.host === q.i)) return; n.host = q.i; n.left = 3; const go = p.going; p.going = 0; await this.say(this.pals()[n.kind].name + '改跟' + q.name + '了', 1200); p.going = go; }
   async stroll() { const E = this.E; await Promise.all(this.npc.filter((n) => n.host < 0).map(async (n) => { const k = 2 + Math.floor(Math.random() * 3); for (let i = 0; i < k; i++) { const a = this.C[n.pos], t = a.next[a.next.length > 1 && Math.random() < 0.5 ? 1 : 0], b = this.C[t], h = Math.atan2(b.y - a.y, b.x - a.x); n.going = 1; let k0 = 0; await E.tween(400, (v) => { n.x = a.x + (b.x - a.x) * v; n.y = a.y + (b.y - a.y) * v; this.face2(n, h, 0.24); n.step = (n.step + (v - k0) / this.gait(n)) % 1; k0 = v; }, 'lin'); n.pos = t; } n.going = 0; })); }
   // ==== 委托 ====
-  quests() { return { visit: ['在别人店里停 2 次', 2, 250], build: ['加盖 3 层', 3, 250], cards: ['打出 2 张牌', 2, 150], pick: ['捡 3 样东西', 3, 200], river: ['过一次江心', 1, 200], lap: ['路过一次南门兜', 1, 150], earn: ['收租满 300', 300, 200], ride: ['换一辆新车', 1, 200], duel: ['划拳赢一次', 1, 200], whole: ['集齐一条街', 1, 400] }; }
+  quests() { return { visit: ['在别人店里停 2 次', 2, 250], build: ['买铺或加盖 3 次', 3, 250], cards: ['打出 2 张牌', 2, 150], pick: ['捡 3 样东西', 3, 200], river: ['过一次江心', 1, 200], lap: ['路过一次南门兜', 1, 150], earn: ['收租满 300', 300, 200], ride: ['换一辆新车', 1, 200], duel: ['划拳赢一次', 1, 200], whole: ['集齐一条街', 1, 400] }; }
   async errand(p, pick) { const Q = this.quests(), l = Object.keys(Q).filter((k) => !p.quest || p.quest.id !== k).filter((k) => !((k === 'ride' || k === 'pick') && p.ride === 'car')).sort(() => Math.random() - 0.5).slice(0, 3); let i = 0; if (pick && p.i === 0 && !this.auto) i = Math.max(0, await this.show('接一个委托，办成有赏', l.map((k) => ({ k: '赏 ' + Q[k][2], t: '', s: Q[k][0], v: 0, tile: -1 })))); p.quest = { id: l[i], n: 0 }; this.sync(); }
   tick(p, id, k) { const q = p.quest; if (!q || q.id !== id || q.done) return; const Q = this.quests()[id]; q.n += k || 1; if (q.n >= Q[1]) { q.done = true; this.owed3 = [...(this.owed3 || []), p]; } this.sync(); }
   // 办成的委托在回合里找空档发赏

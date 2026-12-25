@@ -36,7 +36,9 @@ a{color:#3b2a1e}a:hover{color:#6b2a08}
 
   <sc-if value="{{showQuest}}" hint-placeholder-val="{{true}}"><p class="quest"><b>委托</b>{{quest.t}}<i>{{quest.n}}</i></p></sc-if>
 
+  <p class="today">{{today}}</p>
   <div class="corner">
+    <sc-if value="{{hasMap}}" hint-placeholder-val="{{false}}"><button class="key mini" aria-pressed="{{mapOn}}" onClick="{{seeMap}}">地图</button></sc-if>
     <button class="key mini" onClick="{{openBook}}">街册</button>
     <button class="key mini" aria-label="快进" onClick="{{rate}}">{{fast}}</button>
   </div>
@@ -47,14 +49,14 @@ a{color:#3b2a1e}a:hover{color:#6b2a08}
   <sc-if value="{{showHand}}" hint-placeholder-val="{{true}}">
     <div class="hand rise">
       <sc-for list="{{cards}}" as="c" hint-placeholder-count="4">
-        <button class="key face" aria-label="{{c.name}}：{{c.desc}}" onClick="{{c.see}}" style="transform: {{c.turn}}; margin-top: {{c.drop}}"><strong class="fn" style="color: {{c.ink}}">{{c.name}}</strong><svg class="fa" aria-hidden="true" viewBox="0 0 200 200"><sc-for list="{{c.art}}" as="a" hint-placeholder-count="1"><path d="{{a.d}}" fill="{{a.f}}" stroke="{{a.s}}" stroke-width="{{a.w}}" opacity="{{a.o}}" transform="{{a.t}}" stroke-linecap="{{a.c}}" stroke-linejoin="round" fill-rule="{{a.r}}"></path></sc-for></svg></button>
+        <button class="key face" aria-label="{{c.name}}：{{c.desc}}" onClick="{{c.see}}" style="--k: {{c.ink}}; transform: {{c.turn}}; margin-top: {{c.drop}}"><strong class="fn" style="color: {{c.ink}}">{{c.name}}</strong><svg class="fa" aria-hidden="true" viewBox="0 0 200 200"><sc-for list="{{c.art}}" as="a" hint-placeholder-count="1"><path d="{{a.d}}" fill="{{a.f}}" stroke="{{a.s}}" stroke-width="{{a.w}}" opacity="{{a.o}}" transform="{{a.t}}" stroke-linecap="{{a.c}}" stroke-linejoin="round" fill-rule="{{a.r}}"></path></sc-for></svg></button>
       </sc-for>
     </div>
   </sc-if>
 
   <sc-if value="{{showLook}}" hint-placeholder-val="{{false}}">
     <div class="veil duo">
-      <section class="face big lift"><strong class="fn" style="color: {{look.ink}}">{{look.name}}</strong><svg class="fa" aria-hidden="true" viewBox="0 0 200 200"><sc-for list="{{look.art}}" as="a" hint-placeholder-count="1"><path d="{{a.d}}" fill="{{a.f}}" stroke="{{a.s}}" stroke-width="{{a.w}}" opacity="{{a.o}}" transform="{{a.t}}" stroke-linecap="{{a.c}}" stroke-linejoin="round" fill-rule="{{a.r}}"></path></sc-for></svg><p>{{look.desc}}</p><span class="kind" style="color: {{look.ink}}">{{look.kind}}</span></section>
+      <section class="face big lift" style="--k: {{look.ink}}"><strong class="fn" style="color: {{look.ink}}">{{look.name}}</strong><svg class="fa" aria-hidden="true" viewBox="0 0 200 200"><sc-for list="{{look.art}}" as="a" hint-placeholder-count="1"><path d="{{a.d}}" fill="{{a.f}}" stroke="{{a.s}}" stroke-width="{{a.w}}" opacity="{{a.o}}" transform="{{a.t}}" stroke-linecap="{{a.c}}" stroke-linejoin="round" fill-rule="{{a.r}}"></path></sc-for></svg><p>{{look.desc}}</p><span class="kind" style="color: {{look.ink}}">{{look.kind}}</span></section>
       <div class="acts">
         <sc-if value="{{canUse}}" hint-placeholder-val="{{true}}"><button class="key go" onClick="{{use}}">打出去</button></sc-if>
         <sc-if value="{{cannot}}" hint-placeholder-val="{{false}}"><p class="why">{{why}}</p></sc-if>
@@ -66,7 +68,7 @@ a{color:#3b2a1e}a:hover{color:#6b2a08}
   <sc-if value="{{showCard}}" hint-placeholder-val="{{false}}">
     <div class="veil solo" onClick="{{hurry}}"><div class="flip">
       <span class="by">{{show.by}}</span>
-      <section class="face big"><strong class="fn" style="color: {{show.ink}}">{{show.name}}</strong><svg class="fa" aria-hidden="true" viewBox="0 0 200 200"><sc-for list="{{show.art}}" as="a" hint-placeholder-count="1"><path d="{{a.d}}" fill="{{a.f}}" stroke="{{a.s}}" stroke-width="{{a.w}}" opacity="{{a.o}}" transform="{{a.t}}" stroke-linecap="{{a.c}}" stroke-linejoin="round" fill-rule="{{a.r}}"></path></sc-for></svg><p>{{show.desc}}</p><span class="kind" style="color: {{show.ink}}">{{show.kind}}</span></section>
+      <section class="face big" style="--k: {{show.ink}}"><strong class="fn" style="color: {{show.ink}}">{{show.name}}</strong><svg class="fa" aria-hidden="true" viewBox="0 0 200 200"><sc-for list="{{show.art}}" as="a" hint-placeholder-count="1"><path d="{{a.d}}" fill="{{a.f}}" stroke="{{a.s}}" stroke-width="{{a.w}}" opacity="{{a.o}}" transform="{{a.t}}" stroke-linecap="{{a.c}}" stroke-linejoin="round" fill-rule="{{a.r}}"></path></sc-for></svg><p>{{show.desc}}</p><span class="kind" style="color: {{show.ink}}">{{show.kind}}</span></section>
     </div></div>
   </sc-if>
 
@@ -74,8 +76,8 @@ a{color:#3b2a1e}a:hover{color:#6b2a08}
     <div class="opts rise">
       <div class="ask"><strong>{{title}}</strong><sc-if value="{{canSkip}}" hint-placeholder-val="{{false}}"><button class="key pass" onClick="{{pass}}">{{skip}}</button></sc-if><sc-if value="{{canMore}}" hint-placeholder-val="{{false}}"><button class="key pass" onClick="{{next3}}">{{more}}</button></sc-if></div>
       <sc-if value="{{timed}}" hint-placeholder-val="{{false}}"><span class="drain"><i style="animation-duration: {{drain}}"></i></span></sc-if>
-      <div class="trio {{solo}}">
-        <sc-for list="{{opts}}" as="q" hint-placeholder-count="3"><button class="key opt" onClick="{{q.go}}"><b>{{q.k}}</b><strong style="color: {{q.ink}}">{{q.t}}</strong><span>{{q.s}}</span></button></sc-for>
+      <div class="trio {{solo}} {{pics}}">
+        <sc-for list="{{opts}}" as="q" hint-placeholder-count="3"><button class="key opt" onClick="{{q.go}}"><sc-if value="{{q.pic}}" hint-placeholder-val="{{false}}"><img class="pic" alt="" src="{{q.pic}}"></sc-if><b>{{q.k}}</b><strong style="color: {{q.ink}}">{{q.t}}</strong><span>{{q.s}}</span></button></sc-for>
       </div>
     </div>
   </sc-if>
@@ -121,7 +123,7 @@ a{color:#3b2a1e}a:hover{color:#6b2a08}
   <sc-if value="{{showShelf}}" hint-placeholder-val="{{false}}">
     <div class="veil"><section class="shelf rise">
       <div class="top"><h1>{{shelf.name}}</h1><span>{{shelf.day}}</span><button class="key back" onClick="{{leave}}">走了</button></div>
-      <div class="wares"><sc-for list="{{shelf.goods}}" as="g" hint-placeholder-count="4"><button class="key item" onClick="{{g.go}}" style="opacity: {{g.op}}"><span class="face good"><strong class="fn" style="color: {{g.ink}}">{{g.name}}</strong><svg class="fa" aria-hidden="true" viewBox="0 0 200 200"><sc-for list="{{g.art}}" as="a" hint-placeholder-count="1"><path d="{{a.d}}" fill="{{a.f}}" stroke="{{a.s}}" stroke-width="{{a.w}}" opacity="{{a.o}}" transform="{{a.t}}" stroke-linecap="{{a.c}}" stroke-linejoin="round" fill-rule="{{a.r}}"></path></sc-for></svg><small>{{g.desc}}</small></span><em>{{g.price}}</em></button></sc-for></div>
+      <div class="wares"><sc-for list="{{shelf.goods}}" as="g" hint-placeholder-count="4"><button class="key item" onClick="{{g.go}}" style="opacity: {{g.op}}"><span class="face good" style="--k: {{g.ink}}"><strong class="fn" style="color: {{g.ink}}">{{g.name}}</strong><svg class="fa" aria-hidden="true" viewBox="0 0 200 200"><sc-for list="{{g.art}}" as="a" hint-placeholder-count="1"><path d="{{a.d}}" fill="{{a.f}}" stroke="{{a.s}}" stroke-width="{{a.w}}" opacity="{{a.o}}" transform="{{a.t}}" stroke-linecap="{{a.c}}" stroke-linejoin="round" fill-rule="{{a.r}}"></path></sc-for></svg><small>{{g.desc}}</small></span><em>{{g.price}}</em></button></sc-for></div>
     </section></div>
   </sc-if>
 
@@ -139,6 +141,7 @@ a{color:#3b2a1e}a:hover{color:#6b2a08}
   <sc-if value="{{showBook}}" hint-placeholder-val="{{false}}">
     <div class="veil"><section class="book rise">
       <div style="display: flex; justify-content: space-between; align-items: center"><h1 style="margin: 0; font: 400 28px/1.1 'WDXL Lubrifont SC', sans-serif">街册</h1><button class="key tab" onClick="{{tabB}}">看行情</button><button class="key mini" onClick="{{openBook}}">关上</button></div>
+      <p class="duty"><b>委托</b>{{quest.t}}<i>{{quest.n}}</i></p>
       <div class="rows">
         <sc-for list="{{book.streets}}" as="g" hint-placeholder-count="8"><div class="line"><b style="border-left: 6px solid {{g.c}}">{{g.name}}</b><div class="lots"><sc-for list="{{g.lots}}" as="l" hint-placeholder-count="3"><span style="background: {{l.bg}}; color: {{l.ink}}">{{l.n}}<br>{{l.t}}</span></sc-for></div><em>{{g.perk}}</em></div></sc-for>
       </div>

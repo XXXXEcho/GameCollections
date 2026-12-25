@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,viewport-fit=cover">
+  <title>凑一桌</title>
+  <link rel="stylesheet" href="/play.css">
+  <script type="importmap">{"imports":{"three":"/three/build/three.module.min.js","three/addons/":"/three/examples/jsm/"}}</script>
+  <script type="module" src="/play.js"></script>
+</head>
+<body>
+  <canvas id="stage" aria-hidden="true"></canvas>
+  <header>
+    <a id="home" href="/" aria-label="回大厅">‹</a>
+    <p id="status"></p>
+    <button id="help" type="button" aria-label="玩法">?</button>
+  </header>
+  <main>
+    <div id="table"></div>
+    <div id="labels"></div>
+    <p id="say" aria-live="polite"></p>
+    <div id="extra"></div>
+    <div id="acts"></div>
+    <div id="hand" role="group" aria-label="你的手牌"></div>
+  </main>
+  <section id="over" hidden></section>
+  <dialog id="rules">
+    <h2></h2>
+    <ul></ul>
+    <form method="dialog"><button>知道了</button></form>
+  </dialog>
+</body>
+</html>

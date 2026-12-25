@@ -1,15 +1,18 @@
 import { randomInt } from 'node:crypto';
 import { newGame, movePlane, roll, autoMove } from './game.mjs';
+import { maps, defaultMap } from './maps.mjs';
 
 const isPlaying = room => room.game && room.game.winner === null;
+// 桌主点开局就算准备好了，不用先点一次准备。
+const canStart = room => room.seats.every(p => p?.bot || (p?.socket && (p.ready || p === room.host)));
 const allReady = room => room.seats.every(p => p?.bot || (p?.socket && p.ready));
-const botNames = ['冬雪 AI', '夏荷 AI', '春燕 AI', '秋枫 AI'];
+const botNames = ['小蓝 AI', '小绿 AI', '小红 AI', '小黄 AI'];
 
 function botDelay(game, base) {
   const move = game.last?.move;
   if (!move) return base;
   // 让上一架飞机飞完航线、撞机或到家的动画。
-  const extra = (move.fly ? 0.7 : 0) + move.hits.length * 0.8 + (move.end === 56 ? 0.5 : 0);
+  const extra = (move.fly ? 0.7 : 0) + move.hits.length * 0.8 + (move.end === maps[game.map].home ? 0.5 : 0);
   return Math.round(base * (1 + extra));
 }
 
@@ -32,7 +35,7 @@ function changeBots(room, type, index) {
   });
 }
 
-export function connectRooms(io, addresses, { turnMs = 30000, reserveMs = 60000, botMs = 1350 } = {}) {
+export function connectRooms(io, addresses, { turnMs = 30000, reserveMs = 60000, botMs = 1800 } = {}) {
   const rooms = new Map();
 
   function broadcast(room) {
@@ -40,7 +43,7 @@ export function connectRooms(io, addresses, { turnMs = 30000, reserveMs = 60000,
       name: p.name, bot: !!p.bot, online: !!(p.bot || p.socket), ready: p.ready, host: p === room.host
     }));
     io.to(room.code).emit('state', {
-      code: room.code, seats, game: room.game, revision: room.revision,
+      code: room.code, seats, map: room.map, game: room.game, revision: room.revision,
       remaining: Math.max(0, room.deadline - Date.now())
     });
   }
@@ -105,7 +108,7 @@ export function connectRooms(io, addresses, { turnMs = 30000, reserveMs = 60000,
     if (!code) {
       do { code = String(randomInt(10000)).padStart(4, '0'); } while (rooms.has(code));
     }
-    const room = { code, seats: Array(4).fill(null), game: null, revision: 0, deadline: 0 };
+    const room = { code, seats: Array(4).fill(null), map: defaultMap, game: null, revision: 0, deadline: 0 };
     rooms.set(code, room);
     return room;
   }
@@ -164,6 +167,11 @@ export function connectRooms(io, addresses, { turnMs = 30000, reserveMs = 60000,
           room = player = null;
         } else if (revision !== room.revision) {
           throw new Error('桌面已更新，请按当前提示操作');
+        } else if (type === 'map' && !isPlaying(room)) {
+          if (player !== room.host) throw new Error('只有桌主能换地图');
+          if (!Object.hasOwn(maps, data.map)) throw new Error('没有这张地图');
+          room.map = data.map;
+          broadcast(room);
         } else if (!room.game) {
           if (type === 'ready') {
             player.ready = data.ready === true;
@@ -172,15 +180,15 @@ export function connectRooms(io, addresses, { turnMs = 30000, reserveMs = 60000,
             if (player !== room.host) throw new Error('只有桌主能调整 AI 座位');
             changeBots(room, type, index);
             broadcast(room);
-          } else if (type === 'start' && player === room.host && allReady(room)) {
-            room.game = newGame();
+          } else if (type === 'start' && player === room.host && canStart(room)) {
+            room.game = newGame(room.map);
             advance(room);
           } else throw new Error('请等四人准备好，由桌主开局');
         } else if (!isPlaying(room)) {
           if (type !== 'again') throw new Error('本局已结束');
           player.ready = true;
           if (allReady(room)) {
-            room.game = newGame();
+            room.game = newGame(room.map);
             advance(room);
           } else broadcast(room);
         } else {

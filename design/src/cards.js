@@ -10,7 +10,7 @@
       const big = code === 'BJ';
       return { rank: big ? '大' : '小', suit: '', small: '', mark: '王', ink: big ? '#c8232c' : '#17233f', bg: '#fff', name: big ? '大王' : '小王' };
     }
-    const s = code.slice(-1), r = code.slice(0, -1), wild = code === '8h';
+    const s = code.slice(-1), r = code.slice(0, -1), wild = code === (this.wild || '8h');
     return { rank: r, suit: S[s], small: wild ? '' : S[s], mark: wild ? '配' : '', ink: wild ? '#fff' : s === 'h' || s === 'd' ? '#c8232c' : '#17233f', bg: wild ? '#c8232c' : '#fff', name: (wild ? '逢人配，' : '') + N[s] + r };
   }
   medal(cx, cy, k) {

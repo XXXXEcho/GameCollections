@@ -16,7 +16,9 @@ a{color:#f3dcc0}a:hover{color:#fff}
 .key:active{transform:translateY(4px)}
 .st{fill:none;stroke-width:5.4;stroke-linecap:round}
 .wn{font-family:'Noto Serif SC',serif;font-weight:900;text-anchor:middle}
-.cut path{fill:#c9897c;fill-rule:evenodd}.cut .st{fill:none;stroke:#c9897c}.cut text{fill:#c9897c}
+.cut path{fill:#f0c9b6;fill-rule:evenodd}.cut .st{fill:none;stroke:#f0c9b6}.cut text{fill:#f0c9b6}
+.tile{transition:transform .14s ease-out}.over{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:#5e0f1eeb;padding-bottom:12%}.over b{font:400 128px/1 "WDXL Lubrifont SC","Noto Sans SC",sans-serif;color:#f4c95a}
+@media (prefers-reduced-motion: reduce){.tile{transition:none}}
 </style>
 </helmet>
 <div style="position: relative; width: 844px; height: 390px; box-sizing: border-box; overflow: hidden; background: #5e0f1e; color: #f3dcc0; font-family: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif">
@@ -25,7 +27,7 @@ a{color:#f3dcc0}a:hover{color:#fff}
     <span role="img" aria-label="这局的金是五筒" style="width: 34px; height: 47px; flex: none; border-radius: 5px; background: #f4c95a; box-shadow: 0 4px 0 #b57c1c">
       <svg aria-hidden="true" width="34" height="47" viewBox="0 0 48 66" style="display: block"><path d="{{gold.fb}}" fill="#6e1020" fill-rule="evenodd"></path><path d="{{gold.fr}}" fill="#6e1020" fill-rule="evenodd"></path><path d="{{gold.fg}}" fill="#6e1020" fill-rule="evenodd"></path></svg>
     </span>
-    <span style="font-size: 14px; line-height: 1.45">金<br>剩 44 张</span>
+    <span style="font-size: 14px; line-height: 1.45">金<br>剩 {{left}} 张</span>
   </div>
 
   <button class="key" aria-label="菜单" style="position: absolute; right: 40px; top: 12px; width: 48px; height: 48px; border: 0; background: transparent; display: grid; place-items: center; cursor: pointer">
@@ -33,40 +35,46 @@ a{color:#f3dcc0}a:hover{color:#fff}
   </button>
 
   <div style="position: absolute; left: 48px; top: 112px; display: flex; flex-direction: column; align-items: center; gap: 8px; width: 48px">
-    <span style="width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: #f4c95a; color: #55101a; font-weight: 700; font-size: 19px; box-shadow: 0 4px 0 #a87417">陈</span>
+    <span style="width: 44px; height: 44px; box-sizing: border-box; border-radius: 50%; display: grid; place-items: center; background: {{chen.bg}}; border: 2px solid {{chen.rim}}; color: {{chen.ink}}; font-weight: 700; font-size: 19px">陈</span>
     <span style="font-size: 13px; line-height: 1.35; text-align: center; white-space: nowrap">花 3</span>
   </div>
   <div style="position: absolute; right: 48px; top: 112px; display: flex; flex-direction: column; align-items: center; gap: 8px; width: 48px">
-    <span style="width: 44px; height: 44px; box-sizing: border-box; border-radius: 50%; display: grid; place-items: center; background: #4a0a17; border: 2px solid #8d4a49; color: #e3b8a6; font-weight: 700; font-size: 19px">林</span>
+    <span style="width: 44px; height: 44px; box-sizing: border-box; border-radius: 50%; display: grid; place-items: center; background: {{lin.bg}}; border: 2px solid {{lin.rim}}; color: {{lin.ink}}; font-weight: 700; font-size: 19px">林</span>
     <span style="font-size: 13px; line-height: 1.35; text-align: center; white-space: nowrap; color: #e3b8a6">花 2</span>
   </div>
   <div style="position: absolute; left: 234px; top: 34px; display: flex; align-items: center; gap: 9px">
     <span style="font-size: 13px; white-space: nowrap; color: #e3b8a6">花 1</span>
-    <span style="width: 44px; height: 44px; box-sizing: border-box; border-radius: 50%; display: grid; place-items: center; background: #4a0a17; border: 2px solid #8d4a49; color: #e3b8a6; font-weight: 700; font-size: 19px">伟</span>
+    <span style="width: 44px; height: 44px; box-sizing: border-box; border-radius: 50%; display: grid; place-items: center; background: {{wei.bg}}; border: 2px solid {{wei.rim}}; color: {{wei.ink}}; font-weight: 700; font-size: 19px">伟</span>
   </div>
 
-  <sc-for list="{{pools}}" as="p" hint-placeholder-count="4">
-    <div class="cut" role="img" aria-label="{{p.label}}" style="position: absolute; left: {{p.x}}; top: {{p.y}}; width: 206px; display: flex; flex-wrap: wrap; justify-content: {{p.side}}; gap: 4px 2px">
-      <sc-for list="{{p.tiles}}" as="t" hint-placeholder-count="7">
-        <span style="width: 24px; height: 33px; border-radius: 4px; background: #4a0a17">
-          <svg width="24" height="33" viewBox="-3 -3 54 72" style="display: block"><path d="{{t.fb}}"></path><path d="{{t.fr}}"></path><path d="{{t.fg}}"></path><path class="st" d="{{t.sb}}"></path><path class="st" d="{{t.sr}}"></path><path class="st" d="{{t.sg}}"></path><text class="wn" x="24" y="29" font-size="29">{{t.a}}</text><text class="wn" x="24" y="61" font-size="29">{{t.b}}</text></svg>
-        </span>
-      </sc-for>
-    </div>
-  </sc-for>
+  <div class="cut" role="img" aria-label="{{wei.label}}" style="position: absolute; left: 332px; top: 40px; width: 340px; display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 4px 2px">
+    <sc-for list="{{wei.tiles}}" as="t" hint-placeholder-count="7"><span style="width: 24px; height: 33px; border-radius: 4px; background: {{t.bg}}"><svg width="24" height="33" viewBox="-3 -3 54 72" style="display: block"><path d="{{t.fb}}"></path><path d="{{t.fr}}"></path><path d="{{t.fg}}"></path><path class="st" d="{{t.sb}}"></path><path class="st" d="{{t.sr}}"></path><path class="st" d="{{t.sg}}"></path><text class="wn" x="24" y="29" font-size="29">{{t.a}}</text><text class="wn" x="24" y="61" font-size="29">{{t.b}}</text></svg></span></sc-for>
+  </div>
+  <div class="cut" role="img" aria-label="{{chen.label}}" style="position: absolute; left: 112px; top: 118px; width: 208px; display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 4px 2px">
+    <sc-for list="{{chen.tiles}}" as="t" hint-placeholder-count="7"><span style="width: 24px; height: 33px; border-radius: 4px; background: {{t.bg}}"><svg width="24" height="33" viewBox="-3 -3 54 72" style="display: block"><path d="{{t.fb}}"></path><path d="{{t.fr}}"></path><path d="{{t.fg}}"></path><path class="st" d="{{t.sb}}"></path><path class="st" d="{{t.sr}}"></path><path class="st" d="{{t.sg}}"></path><text class="wn" x="24" y="29" font-size="29">{{t.a}}</text><text class="wn" x="24" y="61" font-size="29">{{t.b}}</text></svg></span></sc-for>
+  </div>
+  <div class="cut" role="img" aria-label="{{lin.label}}" style="position: absolute; left: 524px; top: 118px; width: 208px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 2px">
+    <sc-for list="{{lin.tiles}}" as="t" hint-placeholder-count="7"><span style="width: 24px; height: 33px; border-radius: 4px; background: {{t.bg}}"><svg width="24" height="33" viewBox="-3 -3 54 72" style="display: block"><path d="{{t.fb}}"></path><path d="{{t.fr}}"></path><path d="{{t.fg}}"></path><path class="st" d="{{t.sb}}"></path><path class="st" d="{{t.sr}}"></path><path class="st" d="{{t.sg}}"></path><text class="wn" x="24" y="29" font-size="29">{{t.a}}</text><text class="wn" x="24" y="61" font-size="29">{{t.b}}</text></svg></span></sc-for>
+  </div>
+  <div class="cut" role="img" aria-label="{{me.label}}" style="position: absolute; left: 332px; top: 226px; width: 240px; display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 4px 2px">
+    <sc-for list="{{me.tiles}}" as="t" hint-placeholder-count="7"><span style="width: 24px; height: 33px; border-radius: 4px; background: {{t.bg}}"><svg width="24" height="33" viewBox="-3 -3 54 72" style="display: block"><path d="{{t.fb}}"></path><path d="{{t.fr}}"></path><path d="{{t.fg}}"></path><path class="st" d="{{t.sb}}"></path><path class="st" d="{{t.sr}}"></path><path class="st" d="{{t.sg}}"></path><text class="wn" x="24" y="29" font-size="29">{{t.a}}</text><text class="wn" x="24" y="61" font-size="29">{{t.b}}</text></svg></span></sc-for>
+  </div>
 
+  <sc-if value="{{hasLast}}" hint-placeholder-val="{{true}}">
   <div style="position: absolute; left: 392px; top: 112px; width: 60px; height: 83px; border-radius: 9px; background: #fdf8e8; box-shadow: 0 5px 0 #d3c598, 0 10px 0 #1f6b4e, 0 0 0 12px #6f1829, 0 10px 0 12px #6f1829">
-    <svg role="img" aria-label="老陈打出六索" width="60" height="83" viewBox="0 0 48 66" style="display: block"><path class="st" d="{{last.sb}}" stroke="#1d3c78"></path><path class="st" d="{{last.sr}}" stroke="#b3202c"></path><path class="st" d="{{last.sg}}" stroke="#1f6b4e"></path></svg>
+    <svg role="img" aria-label="{{said}}" width="60" height="83" viewBox="0 0 48 66" style="display: block"><path d="{{last.fb}}" fill="#1d3c78" fill-rule="evenodd"></path><path d="{{last.fr}}" fill="#b3202c" fill-rule="evenodd"></path><path d="{{last.fg}}" fill="#1f6b4e" fill-rule="evenodd"></path><path class="st" d="{{last.sb}}" stroke="#1d3c78"></path><path class="st" d="{{last.sr}}" stroke="#b3202c"></path><path class="st" d="{{last.sg}}" stroke="#1f6b4e"></path><text class="wn" x="24" y="29" font-size="27" fill="#1d3c78">{{last.a}}</text><text class="wn" x="24" y="59" font-size="29" fill="#b3202c">{{last.b}}</text></svg>
   </div>
+  </sc-if>
 
+  <sc-if value="{{isOver}}" hint-placeholder-val="{{false}}"><div class="over"><b>{{over.big}}</b><strong style="font-size: 20px">{{over.text}}</strong></div></sc-if>
+
+  <p aria-live="polite" style="position: absolute; right: 48px; top: 188px; margin: 0; max-width: 300px; text-align: right; font-size: 15px; font-weight: 700">{{ask}}</p>
   <div style="position: absolute; right: 48px; top: 218px; display: flex; gap: 10px">
-    <button class="key" style="width: 60px; height: 56px; padding: 0; border: 0; border-radius: 9px; background: #7d2233; color: #fbe6cb; font: 400 32px 'WDXL Lubrifont SC', sans-serif; box-shadow: 0 6px 0 #3f0712; cursor: pointer">过</button>
-    <button class="key" style="width: 60px; height: 56px; padding: 0; border: 0; border-radius: 9px; background: #fdf8e8; color: #7a1224; font: 400 32px 'WDXL Lubrifont SC', sans-serif; box-shadow: 0 6px 0 #c4b487; cursor: pointer">吃</button>
-    <button class="key" style="width: 60px; height: 56px; padding: 0; border: 0; border-radius: 9px; background: #fdf8e8; color: #7a1224; font: 400 32px 'WDXL Lubrifont SC', sans-serif; box-shadow: 0 6px 0 #c4b487; cursor: pointer">碰</button>
+    <sc-for list="{{acts}}" as="q" hint-placeholder-count="3"><button class="key" onClick="{{q.go}}" style="min-width: 60px; height: 56px; padding: 0 {{pad}}; border: 0; border-radius: 9px; background: {{q.bg}}; color: {{q.ink}}; font: 400 {{size}} 'WDXL Lubrifont SC', 'Noto Sans SC', sans-serif; white-space: nowrap; box-shadow: 0 6px 0 {{q.edge}}; cursor: pointer">{{q.t}}</button></sc-for>
   </div>
 
   <div style="position: absolute; left: 48px; top: 226px; display: flex; align-items: center; gap: 10px">
-    <span style="width: 44px; height: 44px; box-sizing: border-box; border-radius: 50%; display: grid; place-items: center; background: #4a0a17; border: 2px solid #8d4a49; color: #e3b8a6; font-weight: 700; font-size: 19px">敏</span>
+    <span style="width: 44px; height: 44px; box-sizing: border-box; border-radius: 50%; display: grid; place-items: center; background: {{me.bg}}; border: 2px solid {{me.rim}}; color: {{me.ink}}; font-weight: 700; font-size: 19px">敏</span>
     <span style="font-size: 13px; line-height: 1.4; color: #e3b8a6">庄<br>花 2</span>
   </div>
 
@@ -75,17 +83,15 @@ a{color:#f3dcc0}a:hover{color:#fff}
       <sc-for list="{{groups}}" as="g" hint-placeholder-count="4">
         <div style="display: flex; gap: 1px">
           <sc-for list="{{g.tiles}}" as="t" hint-placeholder-count="3">
-            <button class="key" aria-label="{{t.name}}" style="width: 45px; height: 62px; padding: 0; border: 0; border-radius: 6px; background: {{t.bg}}; box-shadow: {{t.edge}}; transform: translateY({{t.up}}); cursor: pointer">
-              <svg aria-hidden="true" width="45" height="62" viewBox="0 0 48 66" style="display: block"><path d="{{t.fb}}" fill="{{t.cb}}" fill-rule="evenodd"></path><path d="{{t.fr}}" fill="{{t.cr}}" fill-rule="evenodd"></path><path d="{{t.fg}}" fill="{{t.cg}}" fill-rule="evenodd"></path><path class="st" d="{{t.sb}}" stroke="#1d3c78"></path><path class="st" d="{{t.sr}}" stroke="#b3202c"></path><path class="st" d="{{t.sg}}" stroke="#1f6b4e"></path><text class="wn" x="24" y="29" font-size="27" fill="#1d3c78">{{t.a}}</text><text class="wn" x="24" y="59" font-size="29" fill="#b3202c">{{t.b}}</text></svg>
+            <button class="key tile" aria-label="{{t.name}}" onClick="{{t.tap}}" style="width: {{tw}}; height: {{th}}; padding: 0; border: 0; border-radius: 6px; background: {{t.bg}}; box-shadow: {{t.edge}}; transform: translateY({{t.up}}); cursor: pointer">
+              <svg aria-hidden="true" viewBox="0 0 48 66" style="display: block; width: 100%; height: 100%"><path d="{{t.fb}}" fill="{{t.cb}}" fill-rule="evenodd"></path><path d="{{t.fr}}" fill="{{t.cr}}" fill-rule="evenodd"></path><path d="{{t.fg}}" fill="{{t.cg}}" fill-rule="evenodd"></path><path class="st" d="{{t.sb}}" stroke="#1d3c78"></path><path class="st" d="{{t.sr}}" stroke="#b3202c"></path><path class="st" d="{{t.sg}}" stroke="#1f6b4e"></path><text class="wn" x="24" y="29" font-size="27" fill="#1d3c78">{{t.a}}</text><text class="wn" x="24" y="59" font-size="29" fill="#b3202c">{{t.b}}</text></svg>
             </button>
           </sc-for>
         </div>
       </sc-for>
     </div>
-    <div class="cut" role="img" aria-label="已经碰了九萬" style="display: flex; gap: 2px">
-      <sc-for list="{{meld}}" as="t" hint-placeholder-count="3">
-        <span style="width: 29px; height: 40px; border-radius: 4px; background: #4a0a17"><svg width="29" height="40" viewBox="-3 -3 54 72" style="display: block"><text class="wn" x="24" y="29" font-size="29">{{t.a}}</text><text class="wn" x="24" y="61" font-size="29">{{t.b}}</text></svg></span>
-      </sc-for>
+    <div class="cut" style="display: flex; gap: 8px">
+      <sc-for list="{{melds}}" as="m" hint-placeholder-count="1"><div role="img" aria-label="{{m.label}}" style="display: flex; gap: 2px"><sc-for list="{{m.tiles}}" as="t" hint-placeholder-count="3"><span style="width: 26px; height: 36px; border-radius: 4px; background: #4a0a17"><svg width="26" height="36" viewBox="-3 -3 54 72" style="display: block"><path d="{{t.fb}}"></path><path d="{{t.fr}}"></path><path d="{{t.fg}}"></path><path class="st" d="{{t.sb}}"></path><path class="st" d="{{t.sr}}"></path><path class="st" d="{{t.sg}}"></path><text class="wn" x="24" y="29" font-size="29">{{t.a}}</text><text class="wn" x="24" y="61" font-size="29">{{t.b}}</text></svg></span></sc-for></div></sc-for>
     </div>
   </div>
 </div>
@@ -93,30 +99,8 @@ a{color:#f3dcc0}a:hover{color:#fff}
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":844,"height":390}}'>
 class Component extends DCLogic {
   /*FACE*/
-  renderVals() {
-    const f = (list) => list.split(' ').map((c) => this.face(c));
-    const own = (c) => {
-      const g = c === '5t';
-      return Object.assign(this.face(c), {
-        bg: g ? '#f4c95a' : '#fdf8e8',
-        edge: g ? '0 5px 0 #c98d24, 0 9px 0 #7a4c0a' : '0 5px 0 #d3c598, 0 9px 0 #1f6b4e',
-        up: c === '6s' ? '-10px' : '0px',
-        cb: g ? '#6e1020' : '#1d3c78', cr: g ? '#6e1020' : '#b3202c', cg: g ? '#6e1020' : '#1f6b4e'
-      });
-    };
-    return {
-      groups: ['5t', '2w 3w 4w 7w 8w', '3t 4t', '5s 6s 6s 7s 8s'].map((g) => ({ tiles: g.split(' ').map(own) })),
-      gold: this.face('5t'),
-      last: this.face('6s'),
-      meld: f('9w 9w 9w'),
-      pools: [
-        { label: '大伟打出的牌', x: '332px', y: '40px', side: 'flex-start', tiles: f('1t 9t 1w 2t 8t 9s 4s') },
-        { label: '老陈打出的牌', x: '112px', y: '118px', side: 'flex-start', tiles: f('9t 1w 7t 2s 5w 8t') },
-        { label: '小林打出的牌', x: '526px', y: '118px', side: 'flex-end', tiles: f('2t 8t 3s 4s 6w 1t') },
-        { label: '你打出的牌', x: '332px', y: '232px', side: 'flex-start', tiles: f('1w 9t 2s 9s 5w 7t 9s') }
-      ]
-    };
-  }
+  /*MJ*/
+  renderVals() { return this.view({ clear: true, mine: 18, side: 16, top: 24 }); }
 }
 </script>
 </body>

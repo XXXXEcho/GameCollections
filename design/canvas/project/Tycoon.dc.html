@@ -18,7 +18,7 @@ a{color:#3b2a1e}a:hover{color:#6b2a08}
 .drain i{animation:drain linear forwards}@keyframes drain{to{transform:scaleX(0)}}
 @media (prefers-reduced-motion: reduce){.rise,.flip,.lift{animation:none}}
 .who{display:flex;align-items:center;font-weight:900}.coin{position:relative;flex:none;border-radius:50%;display:grid;place-items:center;font-weight:900}.crown{position:absolute;width:62%;left:19%;top:-34%}.more{line-height:1.35}
-.corner{position:absolute;display:flex;gap:7px}.mini{height:44px;min-width:44px;padding:0 12px;border:0;border-radius:12px;background:rgba(250,244,229,.93);color:#3b2a1e;font-size:15px;font-weight:900;white-space:nowrap}
+.today,.duty{display:none}.corner{position:absolute;display:flex;gap:7px}.mini{height:44px;min-width:44px;padding:0 12px;border:0;border-radius:12px;background:rgba(250,244,229,.93);color:#3b2a1e;font-size:15px;font-weight:900;white-space:nowrap}
 .toast{position:absolute;margin:0;text-wrap:balance;background:rgba(59,42,30,.92);color:#fbf1dc;font-weight:700;border-radius:12px;line-height:1.3}
 .veil{position:absolute;inset:0;display:grid;place-items:center;background:rgba(38,27,24,.55)}.solo{background:rgba(38,27,24,.42)}.duo{display:flex;align-items:center;justify-content:center;gap:26px}
 .face{box-sizing:border-box;border:0;background:#f8edd6;color:#2b211d;display:flex;flex-direction:column;align-items:center;text-align:center;box-shadow:0 1px 0 #fff inset,0 6px 18px rgba(38,27,24,.34)}.fn{font:400 17px/1.15 'WDXL Lubrifont SC',sans-serif;white-space:nowrap}.fa{display:block;flex:none;border-radius:4px}
@@ -58,7 +58,9 @@ a{color:#3b2a1e}a:hover{color:#6b2a08}
 
   <sc-if value="{{showQuest}}" hint-placeholder-val="{{true}}"><p class="quest"><b>委托</b>{{quest.t}}<i>{{quest.n}}</i></p></sc-if>
 
+  <p class="today">{{today}}</p>
   <div class="corner">
+    <sc-if value="{{hasMap}}" hint-placeholder-val="{{false}}"><button class="key mini" aria-pressed="{{mapOn}}" onClick="{{seeMap}}">地图</button></sc-if>
     <button class="key mini" onClick="{{openBook}}">街册</button>
     <button class="key mini" aria-label="快进" onClick="{{rate}}">{{fast}}</button>
   </div>
@@ -69,14 +71,14 @@ a{color:#3b2a1e}a:hover{color:#6b2a08}
   <sc-if value="{{showHand}}" hint-placeholder-val="{{true}}">
     <div class="hand rise">
       <sc-for list="{{cards}}" as="c" hint-placeholder-count="4">
-        <button class="key face" aria-label="{{c.name}}：{{c.desc}}" onClick="{{c.see}}" style="transform: {{c.turn}}; margin-top: {{c.drop}}"><strong class="fn" style="color: {{c.ink}}">{{c.name}}</strong><svg class="fa" aria-hidden="true" viewBox="0 0 200 200"><sc-for list="{{c.art}}" as="a" hint-placeholder-count="1"><path d="{{a.d}}" fill="{{a.f}}" stroke="{{a.s}}" stroke-width="{{a.w}}" opacity="{{a.o}}" transform="{{a.t}}" stroke-linecap="{{a.c}}" stroke-linejoin="round" fill-rule="{{a.r}}"></path></sc-for></svg></button>
+        <button class="key face" aria-label="{{c.name}}：{{c.desc}}" onClick="{{c.see}}" style="--k: {{c.ink}}; transform: {{c.turn}}; margin-top: {{c.drop}}"><strong class="fn" style="color: {{c.ink}}">{{c.name}}</strong><svg class="fa" aria-hidden="true" viewBox="0 0 200 200"><sc-for list="{{c.art}}" as="a" hint-placeholder-count="1"><path d="{{a.d}}" fill="{{a.f}}" stroke="{{a.s}}" stroke-width="{{a.w}}" opacity="{{a.o}}" transform="{{a.t}}" stroke-linecap="{{a.c}}" stroke-linejoin="round" fill-rule="{{a.r}}"></path></sc-for></svg></button>
       </sc-for>
     </div>
   </sc-if>
 
   <sc-if value="{{showLook}}" hint-placeholder-val="{{false}}">
     <div class="veil duo">
-      <section class="face big lift"><strong class="fn" style="color: {{look.ink}}">{{look.name}}</strong><svg class="fa" aria-hidden="true" viewBox="0 0 200 200"><sc-for list="{{look.art}}" as="a" hint-placeholder-count="1"><path d="{{a.d}}" fill="{{a.f}}" stroke="{{a.s}}" stroke-width="{{a.w}}" opacity="{{a.o}}" transform="{{a.t}}" stroke-linecap="{{a.c}}" stroke-linejoin="round" fill-rule="{{a.r}}"></path></sc-for></svg><p>{{look.desc}}</p><span class="kind" style="color: {{look.ink}}">{{look.kind}}</span></section>
+      <section class="face big lift" style="--k: {{look.ink}}"><strong class="fn" style="color: {{look.ink}}">{{look.name}}</strong><svg class="fa" aria-hidden="true" viewBox="0 0 200 200"><sc-for list="{{look.art}}" as="a" hint-placeholder-count="1"><path d="{{a.d}}" fill="{{a.f}}" stroke="{{a.s}}" stroke-width="{{a.w}}" opacity="{{a.o}}" transform="{{a.t}}" stroke-linecap="{{a.c}}" stroke-linejoin="round" fill-rule="{{a.r}}"></path></sc-for></svg><p>{{look.desc}}</p><span class="kind" style="color: {{look.ink}}">{{look.kind}}</span></section>
       <div class="acts">
         <sc-if value="{{canUse}}" hint-placeholder-val="{{true}}"><button class="key go" onClick="{{use}}">打出去</button></sc-if>
         <sc-if value="{{cannot}}" hint-placeholder-val="{{false}}"><p class="why">{{why}}</p></sc-if>
@@ -88,7 +90,7 @@ a{color:#3b2a1e}a:hover{color:#6b2a08}
   <sc-if value="{{showCard}}" hint-placeholder-val="{{false}}">
     <div class="veil solo" onClick="{{hurry}}"><div class="flip">
       <span class="by">{{show.by}}</span>
-      <section class="face big"><strong class="fn" style="color: {{show.ink}}">{{show.name}}</strong><svg class="fa" aria-hidden="true" viewBox="0 0 200 200"><sc-for list="{{show.art}}" as="a" hint-placeholder-count="1"><path d="{{a.d}}" fill="{{a.f}}" stroke="{{a.s}}" stroke-width="{{a.w}}" opacity="{{a.o}}" transform="{{a.t}}" stroke-linecap="{{a.c}}" stroke-linejoin="round" fill-rule="{{a.r}}"></path></sc-for></svg><p>{{show.desc}}</p><span class="kind" style="color: {{show.ink}}">{{show.kind}}</span></section>
+      <section class="face big" style="--k: {{show.ink}}"><strong class="fn" style="color: {{show.ink}}">{{show.name}}</strong><svg class="fa" aria-hidden="true" viewBox="0 0 200 200"><sc-for list="{{show.art}}" as="a" hint-placeholder-count="1"><path d="{{a.d}}" fill="{{a.f}}" stroke="{{a.s}}" stroke-width="{{a.w}}" opacity="{{a.o}}" transform="{{a.t}}" stroke-linecap="{{a.c}}" stroke-linejoin="round" fill-rule="{{a.r}}"></path></sc-for></svg><p>{{show.desc}}</p><span class="kind" style="color: {{show.ink}}">{{show.kind}}</span></section>
     </div></div>
   </sc-if>
 
@@ -96,8 +98,8 @@ a{color:#3b2a1e}a:hover{color:#6b2a08}
     <div class="opts rise">
       <div class="ask"><strong>{{title}}</strong><sc-if value="{{canSkip}}" hint-placeholder-val="{{false}}"><button class="key pass" onClick="{{pass}}">{{skip}}</button></sc-if><sc-if value="{{canMore}}" hint-placeholder-val="{{false}}"><button class="key pass" onClick="{{next3}}">{{more}}</button></sc-if></div>
       <sc-if value="{{timed}}" hint-placeholder-val="{{false}}"><span class="drain"><i style="animation-duration: {{drain}}"></i></span></sc-if>
-      <div class="trio {{solo}}">
-        <sc-for list="{{opts}}" as="q" hint-placeholder-count="3"><button class="key opt" onClick="{{q.go}}"><b>{{q.k}}</b><strong style="color: {{q.ink}}">{{q.t}}</strong><span>{{q.s}}</span></button></sc-for>
+      <div class="trio {{solo}} {{pics}}">
+        <sc-for list="{{opts}}" as="q" hint-placeholder-count="3"><button class="key opt" onClick="{{q.go}}"><sc-if value="{{q.pic}}" hint-placeholder-val="{{false}}"><img class="pic" alt="" src="{{q.pic}}"></sc-if><b>{{q.k}}</b><strong style="color: {{q.ink}}">{{q.t}}</strong><span>{{q.s}}</span></button></sc-for>
       </div>
     </div>
   </sc-if>
@@ -143,7 +145,7 @@ a{color:#3b2a1e}a:hover{color:#6b2a08}
   <sc-if value="{{showShelf}}" hint-placeholder-val="{{false}}">
     <div class="veil"><section class="shelf rise">
       <div class="top"><h1>{{shelf.name}}</h1><span>{{shelf.day}}</span><button class="key back" onClick="{{leave}}">走了</button></div>
-      <div class="wares"><sc-for list="{{shelf.goods}}" as="g" hint-placeholder-count="4"><button class="key item" onClick="{{g.go}}" style="opacity: {{g.op}}"><span class="face good"><strong class="fn" style="color: {{g.ink}}">{{g.name}}</strong><svg class="fa" aria-hidden="true" viewBox="0 0 200 200"><sc-for list="{{g.art}}" as="a" hint-placeholder-count="1"><path d="{{a.d}}" fill="{{a.f}}" stroke="{{a.s}}" stroke-width="{{a.w}}" opacity="{{a.o}}" transform="{{a.t}}" stroke-linecap="{{a.c}}" stroke-linejoin="round" fill-rule="{{a.r}}"></path></sc-for></svg><small>{{g.desc}}</small></span><em>{{g.price}}</em></button></sc-for></div>
+      <div class="wares"><sc-for list="{{shelf.goods}}" as="g" hint-placeholder-count="4"><button class="key item" onClick="{{g.go}}" style="opacity: {{g.op}}"><span class="face good" style="--k: {{g.ink}}"><strong class="fn" style="color: {{g.ink}}">{{g.name}}</strong><svg class="fa" aria-hidden="true" viewBox="0 0 200 200"><sc-for list="{{g.art}}" as="a" hint-placeholder-count="1"><path d="{{a.d}}" fill="{{a.f}}" stroke="{{a.s}}" stroke-width="{{a.w}}" opacity="{{a.o}}" transform="{{a.t}}" stroke-linecap="{{a.c}}" stroke-linejoin="round" fill-rule="{{a.r}}"></path></sc-for></svg><small>{{g.desc}}</small></span><em>{{g.price}}</em></button></sc-for></div>
     </section></div>
   </sc-if>
 
@@ -161,6 +163,7 @@ a{color:#3b2a1e}a:hover{color:#6b2a08}
   <sc-if value="{{showBook}}" hint-placeholder-val="{{false}}">
     <div class="veil"><section class="book rise">
       <div style="display: flex; justify-content: space-between; align-items: center"><h1 style="margin: 0; font: 400 28px/1.1 'WDXL Lubrifont SC', sans-serif">街册</h1><button class="key tab" onClick="{{tabB}}">看行情</button><button class="key mini" onClick="{{openBook}}">关上</button></div>
+      <p class="duty"><b>委托</b>{{quest.t}}<i>{{quest.n}}</i></p>
       <div class="rows">
         <sc-for list="{{book.streets}}" as="g" hint-placeholder-count="8"><div class="line"><b style="border-left: 6px solid {{g.c}}">{{g.name}}</b><div class="lots"><sc-for list="{{g.lots}}" as="l" hint-placeholder-count="3"><span style="background: {{l.bg}}; color: {{l.ink}}">{{l.n}}<br>{{l.t}}</span></sc-for></div><em>{{g.perk}}</em></div></sc-for>
       </div>
@@ -192,27 +195,27 @@ class Component extends DCLogic {
     // 高机位跟着当前角色走，缩放固定。小地图在角落看全局
     const V = { land: { s: 43, at: [422, 214], map: [642, 10, 190, 150], safe: [150, 62, 476, 196] }, port: { s: 40, at: [195, 372], map: [226, 10, 154, 130], safe: [44, 240, 302, 330] }, tv: { s: 62, at: [640, 372], map: [1010, 22, 246, 196], safe: [430, 130, 520, 480] } }[MODE];
     E.view(40, 45); E.face = false; E.follow(V.s, V.at[0], V.at[1]); this.zoom = V.s; this.mapAt = V.map; this.safe = V.safe;
-this.G = { A: ['三坊', 'card', '状元楼'], B: ['北巷', 'cheap', '千伞廊'], C: ['南巷', 'toll', '漆光阁'], D: ['南街', 'safe', '鼓楼'], E: ['双杭', 'cheap', '望潮楼'], F: ['台江', 'card', '灯山'], G: ['船政', 'safe', '罗星塔'], H: ['马江', 'toll', '观海亭'], I: ['仓前', 'cheap', '钟楼'], J: ['烟台山', 'card', '梅花坞'], K: ['金山', 'safe', '荔香阁'], L: ['中洲岛', 'toll', '不夜城'] }; this.ROUNDS = 15;
+this.G = { A: ['三坊', 'card', '状元楼'], B: ['北巷', 'cheap', '千伞廊'], C: ['南巷', 'toll', '漆光阁'], D: ['南街', 'safe', '鼓楼'], E: ['双杭', 'cheap', '望潮楼'], F: ['台江', 'card', '灯山'], G: ['船政', 'safe', '罗星塔'], H: ['马江', 'toll', '观海亭'], I: ['仓前', 'cheap', '钟楼'], J: ['烟台山', 'card', '梅花坞'], K: ['金山', 'safe', '荔香阁'], L: ['中洲岛', 'toll', '不夜城'] }; this.SPAN = 10; this.ROUNDS = this.SPAN * 3;
     this.PERK = { card: '每轮多拿一张牌', cheap: '加盖打七折', toll: '路过也收 20', safe: '台风吹不动' };
-    this.ACT = [{ n: '早市', m: 1, t: '1', night: 0.04 }, { n: '茶市', m: 1.5, t: '1.5', night: 0.46 }, { n: '夜市', m: 2, t: '2', night: 1 }];
-    this.RULES = [['half', '强买八折', '想抢铺的趁现在'], ['street', '整街三倍', '集齐一条街，租金变三倍'], ['lamp', '花灯快走', '花灯队每轮走两条街'], ['boom', '串炮翻倍', '炸到的人请客翻倍'], ['go', '起点双份', '路过起点领双份'], ['guess', '猜中三倍', '猜落点的奖金变三倍']];
-    this.open(2); E.draw = () => this.paintCity(); E.start(); this.touch(el); this.run();
+    this.ACT = [{ n: '第一天', m: 1, t: '1' }, { n: '第二天', m: 1.5, t: '1.5' }, { n: '第三天', m: 2, t: '2' }];
+    this.RULES = [['half', '强买八折', '想抢铺的趁现在'], ['street', '整街三倍', '集齐一条街，租金变三倍'], ['lamp', '花灯快走', '花灯队每轮走两条街'], ['boom', '串炮翻倍', '炸到的人请客翻倍'], ['go', '起点双份', '路过起点领双份']];
+    this.open(1); E.draw = () => this.paintCity(); E.start(); this.touch(el); this.run();
   }
-  // 摆开一局。day 是从第几轮开始，样稿从第 2 轮的半局盘面开始
+  // 摆开一局。常规开局：四家都从南门兜出发，钱一样多，手里没有铺。day 大于 1 时摆一个半局盘面，只给截图用
   open(day) {
     const E = this.E; if (E.wash) E.wash(); this.C = this.city(); this.lamps = []; this.S0 = this.scenery(E); this.items = {}; this.veil = 0; this.pops = []; this.rain = 0; this.dice = null; this.hot = -1; this.pins = []; this.round = day; this.act = 0; this.rule = ''; this.fire = null; this.nails = {}; this.sky = null; this.pot = null; this.owed3 = []; this.day = { id: 'fine', n: '晴' }; this.mkt = {}; Object.keys(this.board()).forEach((k) => { this.mkt[k] = { p: 100, h: [100], push: 0 }; }); for (let i = 1; i < day * 3; i++) this.tradeDay(); this.npc = Object.keys(this.pals()).map((kind, i) => { const c = this.C[[20, 33, 56, 64][i]]; return { kind, i: 4 + i, pos: c.i, x: c.x, y: c.y, dir: 0, step: 0, going: 0, mv: 0, host: -1, left: 0, rest: 0 }; }); this.stalls = {}; this.shut = {}; this.race = null; this.para = 'D'; this.para2 = ''; this.pr = this.march(this.mid('D'), this.mid('D')); E.night = 0.04;
-    const mk = (i, ch, name, role, gift, bg, rim, soft, wear, trim, money, pos, off, hand, ride0) => ({ i, ch, name, role, gift, bg, rim, soft, wear, trim, money, pos, x: this.C[pos].x, y: this.C[pos].y, z: 0, sq: 0, off, hand, ride: ride0, flat: 0, cap: 4, safe: 0, tank: false, stk: { tea: 0, boat: 0, lamp: 0, ride: 0 }, quest: null, did: 0, dir: 0, step: 0, going: 0, mv: 0, mood: '', on: false, say: '', free: false, small: false, guard: true, streak: 0, legs: 1, got: 0, paid: 0, hits: 0, took: 0 });
-    const rich = day > 1; this.fresh = !rich; this.P4 = [
-      mk(0, this.auto ? '敏' : '你', this.auto ? '阿敏' : '你', '撑伞姑娘', '每幕挡掉一张整人的牌', '#1f8a5b', '#a9e3c4', '#d5f1dc', '#2ea36f', '#fff3da', rich ? 1380 : 1010, rich ? 10 : 0, [0.16, 0.14], rich ? ['walk', 'fire', 'tow', 'calm'] : ['walk', 'fire'], 'foot'), mk(1, '陈', '老陈', '茶行掌柜', '拿牌时多拿一张', '#2563c4', '#b4d0f7', '#d9e6fb', '#3a78d8', '#ffe08a', rich ? 1120 : 640, rich ? 7 : 0, [-0.18, 0.16], ['umbrella', 'stall'], rich ? 'bike' : 'foot'),
-      mk(2, '林', '小林', '漆器匠人', '加盖打八折', '#d99a00', '#ffe9a6', '#ffefc2', '#f7c23c', '#e2483d', rich ? 860 : 1120, rich ? 41 : 0, [0.18, -0.16], ['mom', 'nail'], rich ? 'scooter' : 'foot'), mk(3, '伟', '大伟', '摆渡依伯', '过起点多领 50', '#d8402f', '#ffc2b5', '#ffddd4', '#e8604c', '#fff3da', rich ? 1650 : 1310, rich ? 15 : 0, [-0.16, -0.16], ['storm', 'half'], rich ? 'car' : 'foot')];
-    (rich ? [[17, 0, 2], [1, 0, 1], [21, 0, 1], [36, 0, 2], [5, 1, 3], [6, 1, 2], [33, 1, 2], [51, 1, 1], [40, 2, 2], [43, 2, 1], [11, 2, 1], [65, 2, 1], [26, 3, 3], [28, 3, 1], [56, 3, 2], [3, 3, 1]] : [[1, 0], [19, 0], [6, 1], [36, 1], [11, 2], [45, 2], [22, 3], [55, 3]]).forEach(([i, o, l]) => { this.C[i].own = o; this.C[i].lv = l || 1; }); this.strew(); this.P4.forEach((p) => { const a = this.C[p.pos], b = this.C[a.next[0]]; p.dir = Math.atan2(b.y - a.y, b.x - a.x); this.full3(p); this.errand(p, false); }); if (rich) this.P4[0].quest = { id: 'ride', n: 0 }; const me = this.P4[0]; E.look(me.x, me.y); E.cut();
+    const mk = (i, ch, name, role, gift, bg, rim, soft, wear, trim, money, pos, off, hand, ride0) => ({ i, ch, name, role, gift, bg, rim, soft, wear, trim, money, pos, x: this.C[pos].x, y: this.C[pos].y, z: 0, sq: 0, off, hand, ride: ride0, flat: 0, cap: 4, safe: 0, tank: false, stk: { tea: 0, boat: 0, lamp: 0, ride: 0 }, quest: null, did: 0, dir: 0, step: 0, going: 0, mv: 0, mood: '', on: false, say: '', free: false, small: false, guard: true, got: 0, paid: 0, took: 0 });
+    const rich = day > 1; this.fresh = !rich; this.first = rich ? 0 : Math.floor(Math.random() * 4); this.P4 = [
+      mk(0, this.auto ? '敏' : '你', this.auto ? '阿敏' : '你', '撑伞姑娘', '每天挡掉一张整人的牌', '#1f8a5b', '#a9e3c4', '#d5f1dc', '#2ea36f', '#fff3da', rich ? 1380 : 1500, rich ? 10 : 0, [0.16, 0.14], rich ? ['walk', 'fire', 'tow', 'calm'] : ['walk', 'fire'], 'foot'), mk(1, '陈', '老陈', '茶行掌柜', '拿牌时多拿一张', '#2563c4', '#b4d0f7', '#d9e6fb', '#3a78d8', '#ffe08a', rich ? 1120 : 1500, rich ? 7 : 0, [-0.18, 0.16], ['umbrella', 'stall'], rich ? 'bike' : 'foot'),
+      mk(2, '林', '小林', '漆器匠人', '加盖打八折', '#d99a00', '#ffe9a6', '#ffefc2', '#f7c23c', '#e2483d', rich ? 860 : 1500, rich ? 41 : 0, [0.18, -0.16], ['mom', 'nail'], rich ? 'scooter' : 'foot'), mk(3, '伟', '大伟', '摆渡依伯', '过起点多领 50', '#d8402f', '#ffc2b5', '#ffddd4', '#e8604c', '#fff3da', rich ? 1650 : 1500, rich ? 15 : 0, [-0.16, -0.16], ['storm', 'half'], rich ? 'car' : 'foot')];
+    (rich ? [[17, 0, 2], [1, 0, 1], [21, 0, 1], [36, 0, 2], [5, 1, 3], [6, 1, 2], [33, 1, 2], [51, 1, 1], [40, 2, 2], [43, 2, 1], [11, 2, 1], [65, 2, 1], [26, 3, 3], [28, 3, 1], [56, 3, 2], [3, 3, 1]] : []).forEach(([i, o, l]) => { this.C[i].own = o; this.C[i].lv = l || 1; }); this.strew(); this.P4.forEach((p) => { const a = this.C[p.pos], b = this.C[a.next[0]]; p.dir = Math.atan2(b.y - a.y, b.x - a.x); this.errand(p, false); }); if (rich) this.P4[0].quest = { id: 'ride', n: 0 }; const me = this.P4[0]; E.look(me.x, me.y); E.cut();
     this.sync({ over: null });
   }
   mid(g) { const l = this.street(g); return l[1].i; }
   // 花灯队从 a 走到 b：前后各多留两格，好让五盏灯排开
   march(a, b) { const way = this.road(a, b), side = (n, not) => [...this.C[n].next, ...this.C.filter((c) => c.next.includes(n)).map((c) => c.i)].find((m) => m !== not), h1 = side(a, way[1]), h2 = side(h1, a), t1 = side(b, way.length > 1 ? way[way.length - 2] : h1), t2 = side(t1, b), l = [h2, h1, ...way, t1, t2]; return { pts: l.map((i) => [this.C[i].x, this.C[i].y]), at: 2, end: 2 + this.road(a, b).length - 1 }; }
   // 每轮往空路上撒几样能捡的
-  strew() { const free = this.C.filter((c) => !this.items[c.i] && c.type !== 'go' && !this.P4.some((p) => p.pos === c.i)); while (Object.keys(this.items).length < 9 && free.length) { const c = free.splice(Math.floor(Math.random() * free.length), 1)[0], q = Math.random(); this.items[c.i] = q < 0.55 ? 'coin' : q < 0.82 ? 'card' : 'bun'; } }
+  strew() { const free = this.C.filter((c) => !this.items[c.i] && c.type !== 'go' && !this.P4.some((p) => p.pos === c.i)); while (Object.keys(this.items).length < 9 && free.length) { const c = free.splice(Math.floor(Math.random() * free.length), 1)[0], q = Math.random(); this.items[c.i] = q < 0.66 ? 'coin' : 'card'; } }
   near(p) { this.E.aim.s = this.zoom; this.E.look(p.x, p.y + 0.2, 0.5); }
   // 选东西时取景：把能选的格子（和自己）装进没被面板挡住的那块画面，离得远就拉高一点
   frame4(list, p) {
@@ -252,7 +255,7 @@ this.G = { A: ['三坊', 'card', '状元楼'], B: ['北巷', 'cheap', '千伞廊
   sync(o) {
     const top = Math.max(...this.P4.map((p) => this.worth(p)));
     this.setState({
-      people: this.P4.map((p) => ({ ch: p.ch, name: p.name, money: this.rich ? '身家 ' + this.worth(p).toLocaleString('en-US') : p.money < 0 ? '欠 ' + -p.money : p.money.toLocaleString('en-US'), small: this.rich ? '13px' : '', box: p.on ? p.bg : 'rgba(250,244,229,.82)', ink: p.on ? '#fff' : '#3b2a1e', coin: p.on ? '#fff' : this.mix(p.bg, '#a99c84', 0.38), coinInk: p.on ? p.bg : '#fff', crown: this.worth(p) === top, sum: '身家 ' + this.worth(p).toLocaleString('en-US'), pal: this.pal(p) ? this.pals()[this.pal(p)].name + ' ' + this.npc.find((q) => q.host === p.i).left : p.flat > 0 ? '走路 ' + p.flat : '', pink: this.pal(p) ? (this.pals()[this.pal(p)].good ? '#87601a' : '#5b4a72') : '#6d6470', kit: this.rides()[p.ride].name + '，' + this.C.filter((c) => c.own === p.i).length + ' 间铺', go: this.mode(p) })),
+      people: this.P4.map((p) => ({ ch: p.ch, name: p.name, money: this.rich ? '身家 ' + this.worth(p).toLocaleString('en-US') : p.money < 0 ? '欠 ' + -p.money : p.money.toLocaleString('en-US'), small: this.rich ? '13px' : '', box: p.on ? p.bg : 'rgba(250,244,229,.82)', ink: p.on ? '#fff' : '#3b2a1e', coin: p.on ? '#fff' : this.mix(p.bg, '#a99c84', 0.38), coinInk: p.on ? p.bg : '#fff', crown: this.worth(p) === top && this.P4.filter((q) => this.worth(q) === top).length === 1, sum: '身家 ' + this.worth(p).toLocaleString('en-US'), pal: this.pal(p) ? this.pals()[this.pal(p)].name + ' ' + this.npc.find((q) => q.host === p.i).left : p.flat > 0 ? '走路 ' + p.flat : '', pink: this.pal(p) ? (this.pals()[this.pal(p)].good ? '#87601a' : '#5b4a72') : '#6d6470', kit: this.rides()[p.ride].name + '，' + this.C.filter((c) => c.own === p.i).length + ' 间铺', go: this.mode(p) })),
       quest: this.auto || !this.P4[0].quest ? null : { t: this.quests()[this.P4[0].quest.id][0], n: Math.min(this.P4[0].quest.n, this.quests()[this.P4[0].quest.id][1]) + '/' + this.quests()[this.P4[0].quest.id][1] },
       cards: this.P4[0].hand.map((id, n, all) => ({ ...this.face(id), turn: 'rotate(' + (n - (all.length - 1) / 2) * 5 + 'deg)', drop: Math.abs(n - (all.length - 1) / 2) * 5 + 'px', see: () => this.setState({ look: { ...this.face(id), id, n, can: this.kit()[id].now, ok: this.ready(this.P4[0], id) }, phase: 'roll', sheet: null }) })),
       ...(o || {})
@@ -271,7 +274,7 @@ this.G = { A: ['三坊', 'card', '状元楼'], B: ['北巷', 'cheap', '千伞廊
       fire: { name: '串炮', desc: '挂到别人身上，数 15 步就炸', now: true },
       fix: { name: '翻修石板', desc: '一条街收不了租，到你下回合', now: true },
       pool: { name: '凑份子', desc: '每人给你 40，最有钱的给 120', now: true },
-      mom: { name: '喊你吃饭', desc: '他下回合只能走小的那颗骰子', now: true },
+      mom: { name: '喊你吃饭', desc: '他下回合掷几颗都只走小的那颗', now: true },
       sweet: { name: '茉莉飘香', desc: '自己一间铺租金翻倍，到你下回合', now: true },
       nail: { name: '撒钉子', desc: '扎在前面路上，骑车开车的压上就爆胎', now: true },
       tow: { name: '拖车', desc: '把一个人的车拖走两回合', now: true },
@@ -287,11 +290,11 @@ this.G = { A: ['三坊', 'card', '状元楼'], B: ['北巷', 'cheap', '千伞廊
   // 亮一张牌给全桌看：翻出来，停一下，收走
   async reveal(id, o, ms) { this.fastCard = false; this.sync({ show: this.face(id, o), toast: '', book: null }); for (let t = 0; t < (ms || 1700) && !this.fastCard && !this.E.dead; t += 100) await this.E.wait(100); this.sync({ show: null }); await this.E.wait(120); }
   deed(c, mode) {
-    const p = this.P4[0], own = c.own >= 0 ? this.P4[c.own] : null, names = ['空地', '平房', '木楼', '洋楼', '地标'], next = mode === 'buy' ? 1 : c.lv, G = this.G[c.g];
+    const p = this.P4[0], own = c.own >= 0 ? this.P4[c.own] : null, names = ['空地', '平房', '木楼', '洋楼', '地标'], up = mode === 'up', next = mode === 'buy' ? 1 : up ? c.lv + 1 : c.lv, G = this.G[c.g];
     return {
       ...this.beside(c), tile: c, next, name: c.name, c: c.c, who: own ? own.name + '的' + (c.lv === 4 ? G[2] : names[c.lv]) : '卖 ' + c.price, rows: names.slice(1).map((n, i) => ({ n, v: this.fare(c, i + 1), ink: i + 1 === next ? '#a63822' : '#8a7460', w: i + 1 === next ? 900 : 500 })),
-      note: mode === 'buy' && this.street(c.g).every((q) => q === c || q.own === p.i) ? '买下就集齐' + G[0] + '：租金翻倍，' + this.PERK[G[1]] + '，还能盖' + G[2] + '。' : '集齐' + G[0] + '（' + this.street(c.g).map((q) => q.name).join('、') + '）：租金翻倍，' + this.PERK[G[1]] + '。',
-      price: c.price, ask: mode === 'buy' && !this.auto, info: mode === 'info', yes: '花 ' + c.price + ' 买下', no: '竞价'
+      note: up ? '你走到了自己的铺，可以加盖一层：' + names[c.lv] + '变' + (next === 4 ? G[2] : names[next]) + '，租金 ' + this.fare(c, c.lv) + ' 涨到 ' + this.fare(c, next, true) + '。' : mode === 'buy' && this.street(c.g).every((q) => q === c || q.own === p.i) ? '买下就集齐' + G[0] + '：租金翻倍，' + this.PERK[G[1]] + '，还能盖' + G[2] + '。' : '集齐' + G[0] + '（' + this.street(c.g).map((q) => q.name).join('、') + '）：租金翻倍，' + this.PERK[G[1]] + '。',
+      price: c.price, ask: (mode === 'buy' || up) && !this.auto, info: mode === 'info', yes: up ? '花 ' + this.cost(this.P4[c.own], c) + ' 加盖' : '花 ' + c.price + ' 买下', no: up ? '不盖' : '不买'
     };
   }
   // 面板放在格子的另一侧，不盖住正在说的那间铺
@@ -319,7 +322,7 @@ this.G = { A: ['三坊', 'card', '状元楼'], B: ['北巷', 'cheap', '千伞廊
     // 几块牌子写的字一样，就改写 1、2、3，卡片上写同一个号
     const same = opts.length > 1 && opts.some((q, i) => q.tile >= 0 && opts.some((z, j) => j !== i && z.pin === q.pin && z.tile >= 0)); this.pre = -1;
     this.pins = opts.map((q, i) => ({ i, tile: q.tile, k: same ? i + 1 : q.pin, t: q.t, tone: q.tone, pay: q.pay, name: q.k })).filter((q) => q.tile >= 0); opts.forEach((q, i) => { if (q.also) this.pins.push({ i, tile: q.also.tile, k: q.also.k, t: '', tone: 'good', pay: q.pay, name: q.k }); }); const E = this.E, now = this.P4.find((p) => p.on); if (this.pins.length && now) this.frame4(this.pins.map((q) => this.C[q.tile]), opts[0].n != null ? now : null);
-    const v = await new Promise((ok) => { this.reply = ok; this.sync({ book: null, phase: 'choose', title, skip: skip || '', more: more || '', ms: ms || 0, sheet: null, solo: opts.length === 1 ? 'solo' : '', opts: opts.map((q, i) => ({ k: (same ? i + 1 + ' ' : '') + q.k, t: q.t, s: q.s, ink: q.tone === 'bad' ? '#c5302a' : q.tone === 'good' ? '#17784a' : '#3b1705', go: () => this.answer(i) })) }); if (ms) (async () => { for (let t = 0; t < ms && this.reply === ok; t += 100) await E.wait(100 * (E.rate || 1) * (E.still() ? 2 : 1)); if (this.reply === ok) this.answer(-1); })(); });
+    const v = await new Promise((ok) => { this.reply = ok; this.sync({ book: null, phase: 'choose', title, pics: this.picture && opts.some((q) => this.picture(q)) ? 'pics' : '', skip: skip || '', more: more || '', ms: ms || 0, sheet: null, solo: opts.length === 1 ? 'solo' : '', opts: opts.map((q, i) => ({ k: (same ? i + 1 + ' ' : '') + q.k, pic: this.picture ? this.picture(q) : '', t: q.t, s: q.s, ink: q.tone === 'bad' ? '#c5302a' : q.tone === 'good' ? '#17784a' : '#3b1705', go: () => this.answer(i) })) }); if (ms) (async () => { for (let t = 0; t < ms && this.reply === ok; t += 100) await E.wait(100 * (E.rate || 1) * (E.still() ? 2 : 1)); if (this.reply === ok) this.answer(-1); })(); });
     this.pins = []; if (now) this.near(now); this.sync({ phase: 'busy', opts: [], title: '', skip: '', more: '', ms: 0 }); return v;
   }
   // 自己就弹选项，电脑就挑分最高的
@@ -339,12 +342,12 @@ this.G = { A: ['三坊', 'card', '状元楼'], B: ['北巷', 'cheap', '千伞廊
     const E = this.E; await E.wait(900);
     while (!E.dead) {
       if (this.fresh) { this.fresh = false; await this.outset(); }
-      for (let i = 0; i < 4 && !E.dead; i++) await this.turn(this.P4[i]);
+      for (let i = 0; i < 4 && !E.dead; i++) await this.turn(this.P4[(this.first + i) % 4]);
       await this.takings(); this.tradeDay(); this.push('lamp', this.ACT[this.act].m * 0.01);
-      await Promise.all([this.parade(), this.stroll()]); await this.settle(); this.round++; this.strew(); this.sync();
+      await Promise.all([this.parade(), this.stroll()]); await this.settle(); this.round++; this.strew(); this.sync(); if (this.round <= this.ROUNDS) this.dusk();
       if (this.round > this.ROUNDS) { await this.close(); continue; }
-      if (this.round % 5 === 3) { if (this.act === 0) await this.lanterns(); else if (this.act === 1) { this.push('boat', 0.12); await this.dragon(); } else await this.fishball(); }
-      if (this.round % 5 === 1) await this.nextAct(); await this.today();
+      if (this.round % this.SPAN === 6) { if (this.act === 0) await this.lanterns(); else if (this.act === 1) { this.push('boat', 0.12); await this.dragon(); } else await this.fishball(); }
+      if (this.round % this.SPAN === 1) await this.nextAct(); await this.today();
     }
   }
   async parade(to) {
@@ -352,11 +355,14 @@ this.G = { A: ['三坊', 'card', '状元楼'], B: ['北巷', 'cheap', '千伞廊
     await E.tween(Math.min(2400, 1000 + n * 90), (k) => { this.pr.at = 2 + n * k; const p = this.along(this.pr.at); E.look(p[0], p[1], 0.4); }); this.para = g; this.pr = this.march(b, b); this.street(g).forEach((c) => E.burst(E.P(c.x, c.y, 0.5), 8, ['#ffd257', '#ff8a5c', '#fff'], 0.5)); await this.say('花灯队到了' + this.G[g][0] + '，租金翻倍', 1000);
   }
   async nextAct() {
-    const E = this.E, n0 = E.night; this.act++; const A = this.ACT[this.act]; this.rule = ''; this.P4.forEach((p) => { p.guard = true; this.full3(p); }); this.C.forEach((c) => { c.sold = false; }); E.tween(3000, (k) => { E.night = n0 + (A.night - n0) * k; });
-    await this.event(this.act === 2 ? 'night' : 'tea', '第' + (this.act === 2 ? '三' : '二') + '幕', A.n + '开张', '租金 ' + A.t + ' 倍。' + (this.act === 2 ? '最后一幕，收市比身家' : '街上更热闹了'), 2100);
+    const E = this.E; this.act++; const A = this.ACT[this.act]; this.rule = ''; this.P4.forEach((p) => { p.guard = true; }); this.C.forEach((c) => { c.sold = false; });
+    await this.event(this.act === 2 ? 'night' : 'tea', '天亮了', A.n, '租金 ' + A.t + ' 倍。' + (this.act === 2 ? '最后一天，收市比身家' : '街上更热闹了'), 2100);
     // 身家最低的人给全桌挑一条规则
-    const p = this.last(), pool = [...this.RULES].sort(() => Math.random() - 0.5).slice(0, 3), r = await this.choose(p, '你身家最低，给这一幕挑条规则', pool.map((q) => ({ k: q[1], t: '', s: q[2], v: 10, tile: -1 }))); this.rule = pool[r][0]; await this.event('seal', p.name + '挑的新规则', pool[r][1], pool[r][2]); await this.market(); await this.reward(); for (const q of this.P4) await this.errand(q, true);
+    const p = this.last(), pool = [...this.RULES].sort(() => Math.random() - 0.5).slice(0, 3), r = await this.choose(p, '你身家最低，给今天挑条规则', pool.map((q) => ({ k: q[1], t: '', s: q[2], v: 10, tile: -1 }))); this.rule = pool[r][0]; await this.event('seal', p.name + '挑的新规则', pool[r][1], pool[r][2]); await this.market(); await this.reward(); for (const q of this.P4) await this.errand(q, true);
   }
+  // 一局三天，每天前半是白天，后半是夜里。换的那一刻慢慢过渡，不停下来等
+  isNight(round) { return (round - 1) % this.SPAN >= this.SPAN / 2; }
+  dusk() { const E = this.E, a = E.night, b = this.isNight(this.round) ? 1 : 0.04; if (Math.abs(a - b) < 0.01) return; E.tween(3400, (k) => { E.night = a + (b - a) * k; }); this.say(b > 0.5 ? '天黑了，华灯初上' : '天亮了，开门做生意', 1500); }
   // 集市：找一组能让双方都更接近整条街的换铺
   async market() {
     const lack = (p, g) => this.street(g).filter((c) => c.own !== p.i), near = (p) => Object.keys(this.G).filter((g) => this.street(g).some((c) => c.own === p.i) && lack(p, g).length === 1).map((g) => lack(p, g)[0]).filter((c) => c.own >= 0);
@@ -367,7 +373,7 @@ this.G = { A: ['三坊', 'card', '状元楼'], B: ['北巷', 'cheap', '千伞廊
     }
   }
   async close() {
-    const E = this.E, rank = [...this.P4].sort((a, b) => this.worth(b) - this.worth(a)), most = (k) => [...this.P4].sort((a, b) => b[k] - a[k])[0], tag = new Map(); [['got', '收租大王'], ['paid', '全街恩人'], ['hits', '神算子'], ['took', '强买专家']].forEach(([k, t]) => { const p = most(k); if (p[k] > 0 && !tag.has(p)) tag.set(p, t); });
+    const E = this.E, rank = [...this.P4].sort((a, b) => this.worth(b) - this.worth(a)), most = (k) => [...this.P4].sort((a, b) => b[k] - a[k])[0], tag = new Map(); [['got', '收租大王'], ['paid', '全街恩人'], ['took', '强买专家']].forEach(([k, t]) => { const p = most(k); if (p[k] > 0 && !tag.has(p)) tag.set(p, t); });
     for (let i = 0; i < 6; i++) { E.burst([E.W * (0.2 + i * 0.12), E.H * 0.35], 34, ['#f7c842', '#fff', rank[0].bg], 1.2); await E.wait(150); }
     const over = { who: rank[0].name, bg: rank[0].bg, list: rank.map((p, i) => ({ n: i + 1, ch: p.ch, name: p.name, bg: p.bg, sum: this.worth(p).toLocaleString('en-US'), t: tag.get(p) || '逛街高手' })) };
     if (this.auto) { this.sync({ over }); await E.wait(6500); } else await this.ask({ over, book: null, phase: 'over' }); this.open(1); this.sync({ phase: 'busy', over: null }); 
@@ -387,8 +393,8 @@ this.G = { A: ['三坊', 'card', '状元楼'], B: ['北巷', 'cheap', '千伞廊
   peek(p, n, way) {
     const T = this.trace(p, n, way), i = T.i, k = T.k, over = T.over > 0, fee = T.fee;
     const c = this.C[i], go = this.bonus(p), F = this.fire && this.fire.who === p.i ? this.fire : null, gap = (q) => T.seen.indexOf(q.pos) + 1, met = F ? this.P4.filter((q) => q !== p && gap(q) > 0 && gap(q) < F.n).sort((a, b) => gap(a) - gap(b))[0] : null, bang = F && !met && F.n <= k, ride = this.mode(p), more = T.over + T.job - fee + 50 * (this.day.id === 'harvest' ? 2 : 1) * (ride === 'foot' ? 2 : 1) * T.seen.filter((q) => this.items[q] === 'coin' && (ride !== 'car' || q === i)).length - (bang ? this.share(p) * 3 : 0); let t = '', v = 0, tone = '';
-    if (c.type === 'land') { if (c.own < 0) { const f = this.street(c.g).filter((q) => q.own === p.i).length; t = p.money + more < c.price ? '竞价' : f === this.street(c.g).length - 1 ? '集齐 ' + c.price : '可买 ' + c.price; v = p.money + more >= c.price ? 55 + f * 30 : 5; tone = 'good'; } else if (c.own === p.i) { t = '自己的铺'; v = 8; } else { const r = p.free ? 0 : this.rent(c, p, more, T.pal); t = r ? '付 ' + (r + fee) : '免租'; v = -r * 0.4; tone = r ? 'bad' : 'good'; } } else { t = { event: '翻街闻', card: '拿一张牌', ride: '搭车换站', spa: '脚力加 1', shop: '进店看看', garage: p.ride === 'car' ? (p.flat ? '修车' : '加油买保险') : '买车修车', stage: '上台划拳', go: '领 ' + go, gate: '领 100', fork: '歇在桥头', road: '歇在桥上' }[c.type]; v = { event: 28, card: 34, ride: 24, spa: 30, shop: 12 + this.itch(p), garage: 6 + this.itch(p) + (p.flat ? 30 : 0), stage: 22, go: 60, gate: 30, fork: 6, road: 4 }[c.type]; if (c.type === 'go') tone = 'good'; }
-    if (c.type === 'biz') { if (c.own < 0) { const ok = p.money + more >= c.price; t = ok ? '可买 ' + c.price : '钱不够 ' + c.price; v = p.money > c.price + 150 ? 90 : 6; tone = ok ? 'good' : ''; } else if (c.own === p.i) { t = '自己的店'; v = 10; } else { const m = this.ACT[this.act].m * c.lv; t = p.free ? '免租' : c.biz === 'inn' ? '住店 ' + 40 * m + ' 起' : '付 ' + (this.bill(p, this.ask4(c), more, T.pal) + fee); v = -this.ask4(c) * 0.4; tone = p.free ? 'good' : 'bad'; } }
+    if (c.type === 'land') { if (c.own < 0) { const f = this.street(c.g).filter((q) => q.own === p.i).length; t = p.money + more < c.price ? '钱不够 ' + c.price : f === this.street(c.g).length - 1 ? '集齐 ' + c.price : '可买 ' + c.price; v = p.money + more >= c.price ? 55 + f * 30 : 5; tone = 'good'; } else if (c.own === p.i) { const up = this.canUp(p, c) && p.money + more >= this.cost(p, c); t = up ? '加盖 ' + this.cost(p, c) : '自己的铺'; v = up ? 60 : 8; tone = 'good'; } else { const r = p.free ? 0 : this.rent(c, p, more, T.pal); t = r ? '付 ' + (r + fee) : '免租'; v = -r * 0.4; tone = r ? 'bad' : 'good'; } } else { t = { event: '翻街闻', card: '拿一张牌', ride: '搭车换站', spa: '泡汤拿牌', shop: '进店看看', garage: p.ride === 'car' ? (p.flat ? '修车' : '加油买保险') : '买车修车', stage: '上台划拳', go: '领 ' + go, gate: '领 100', fork: '歇在桥头', road: '歇在桥上' }[c.type]; v = { event: 28, card: 34, ride: 24, spa: 30, shop: 12 + this.itch(p), garage: 6 + this.itch(p) + (p.flat ? 30 : 0), stage: 22, go: 60, gate: 30, fork: 6, road: 4 }[c.type]; if (c.type === 'go') tone = 'good'; }
+    if (c.type === 'biz') { if (c.own < 0) { const ok = p.money + more >= c.price; t = ok ? '可买 ' + c.price : '钱不够 ' + c.price; v = p.money > c.price + 150 ? 90 : 6; tone = ok ? 'good' : ''; } else if (c.own === p.i) { const up = this.canUp(p, c) && p.money + more >= this.cost(p, c); t = up ? '扩建 ' + this.cost(p, c) : '自己的店'; v = up ? 70 : 10; tone = 'good'; } else { const m = this.ACT[this.act].m * c.lv; t = p.free ? '免租' : c.biz === 'inn' ? '住店 ' + 40 * m + ' 起' : '付 ' + (this.bill(p, this.ask4(c), more, T.pal) + fee); v = -this.ask4(c) * 0.4; tone = p.free ? 'good' : 'bad'; } }
     if (this.para && this.para === c.g) v += 20; if (over && c.type !== 'go') v += 40; v += T.seen.filter((q) => this.items[q]).length * 16; const says = []; let where = c.biz ? this.trades()[c.biz].name : c.name; if (T.nail) { says.push('压到钉子停下'); v -= 40; tone = 'bad'; } if (met) { says.push('炮甩给' + met.name); v += 60; if (tone !== 'bad') tone = 'good'; } if (bang) { says.push('炮会炸'); v -= 50; tone = 'bad'; } if (says.length) where += '，' + says.join('，'); if (fee && !t.startsWith('付')) where += '，过路 ' + fee; if (T.fork && way == null) where += '，或过江'; return { fork: T.fork, name: c.biz ? this.trades()[c.biz].name : c.name, met: !!met, bang: !!bang, k: k + ' 步', pin: k, t, s: where, v, tone, tile: i, n };
   }
   async turn(p) {
@@ -397,32 +403,24 @@ this.G = { A: ['三坊', 'card', '状元楼'], B: ['北巷', 'cheap', '千伞廊
     let want = 0; if (mine) { const r = await this.ask({ phase: 'roll', sheet: null, look: null }); want = r.pick || 0; } else { this.sync({ phase: 'busy', sheet: null, look: null }); await E.wait(560); this.dabble(p); want = await this.think(p); } this.hot = -1; this.sync({ phase: 'busy', sheet: null, look: null });
     let n = want;
     if (!want) {
-      const first = this.turnNo === 1 && this.count(p) === 1, v = first ? [this.round > 1 ? 4 : 2] : Array.from({ length: this.count(p) }, () => 1 + Math.floor(Math.random() * 6)); this.dice = { k: 0, v, a: 1 }; await E.tween(850, (k) => { this.dice.k = k; }, 'lin'); await E.wait(300); E.tween(240, (k) => { if (this.dice) this.dice.a = 1 - k; }).then(() => { this.dice = null; });
-      const hungry = p.small, steps = this.ways(p, v); if (hungry) await this.say(p.name + '要回家吃饭，走小的', 900);
-      const halt = this.halt(p, Math.max(...steps)); if (halt && !steps.includes(halt)) steps.unshift(halt); let opts = steps.map((s) => this.peek(p, s)); opts = opts.filter((q, i) => q.fork || !opts.slice(i + 1).some((z) => z.tile === q.tile));
-      while (opts.length > 3) { const x = opts.slice(0, -1).filter((q) => q.n !== halt).sort((a, b) => a.v - b.v)[0]; opts = opts.filter((q) => q !== x); }
-      const sum = opts.length - 1, others = this.P4.filter((q) => q !== p), car = v.length === 3, free = (i) => i === sum || car || opts[i].n === halt, only = opts.every((q, i) => i === sum || q.n === halt); let pick = 0;
-      const big = 90 * this.ACT[this.act].m, tense = opts.some((q) => q.met || q.bang || /^集齐/.test(q.t) || (/^付/.test(q.t) && +q.t.slice(2) >= big)), fun = opts.length > 1 && !mine && tense && this.asked !== this.round, prize = Math.round((this.rule === 'guess' ? 60 : 20) * this.ACT[this.act].m); if (fun) this.asked = this.round;
-      if (opts.length > 1) {
-        // 走法要紧的时候，全桌一起猜他选哪个。一轮最多猜一次
-        const best = opts.map((q, i) => [q.v + Math.random() * 30 - (free(i) ? 0 : 22), i]).sort((a, b) => b[0] - a[0])[0][1], bets = !fun ? [] : others.map((q) => ({ q, b: Math.random() < 0.3 ? best : Math.floor(Math.random() * opts.length) }));
-        if (mine) pick = await this.show(only ? '路过' + opts[0].name + '，要停下吗？' : car ? '小汽车可以丢掉一颗骰子' : p.ride === 'scooter' && !p.flat ? '小电驴能只走一颗，还有 ' + p.legs + ' 格电' : '只走一颗要花 1 点脚力，剩 ' + p.legs, opts); else if (!fun) { pick = best; if (this.auto) await this.E.wait(300); } else if (this.auto) { this.pins = opts.map((q, i) => ({ i, tile: q.tile, k: q.pin, t: q.t, tone: q.tone })); this.frame4(opts.map((q) => this.C[q.tile]), p); await this.say('猜猜' + p.name + (only ? '会不会停下' : '走哪一步'), 1700); this.pins = []; pick = best; } else { pick = best; const g = await this.show('猜' + p.name + '走哪一步，猜中得 ' + prize + (this.P4[0].streak ? '，连中 ' + this.P4[0].streak + ' 次了' : ''), opts, '', 4200); bets.find((x) => x.q.i === 0).b = g; }
-        n = opts[pick].n; if (!free(pick)) p.legs--; const ok = bets.filter((x) => x.b === pick); ok.forEach(({ q }) => { q.hits++; q.streak++; this.gain(q, prize); }); bets.filter((x) => x.b !== pick).forEach(({ q }) => { q.streak = 0; }); if (!fun) { } else if (!ok.length) { this.gain(p, 40); this.sync({ toast: mine ? '大家都没猜中你走哪，得 40' : '没人猜中，' + p.name + '得 40' }); } else if (!this.auto && !mine) this.sync({ toast: ok.some((x) => x.q.i === 0) ? '你猜中了' : '这次没猜中' });
-        for (const { q } of ok) if (q.streak >= 3) { q.streak = 0; await this.deal(q, 1, q.name + '连中三次'); }
-      } else n = opts[0].n;
-      this.near(p); await this.move(p, n); this.sync({ toast: '' }); await this.land(p, mine); if (v.length > 1 && v.every((x) => x === v[0])) { if (car) { this.gain(p, -100); await this.wreck(p, '三颗一样，开太快撞了'); } else await this.deal(p, 1, '掷出对子'); }
+      const v = Array.from({ length: this.count(p) }, () => 1 + Math.floor(Math.random() * 6)); this.dice = { k: 0, v, a: 1 }; await E.tween(850, (k) => { this.dice.k = k; }, 'lin'); await E.wait(300); E.tween(240, (k) => { if (this.dice) this.dice.a = 1 - k; }).then(() => { this.dice = null; });
+      // 掷到几就走几。只有被人“喊你吃饭”时改走小的那颗
+      const hungry = p.small && v.length > 1; p.small = false; n = hungry ? Math.min(...v) : v.reduce((a, b) => a + b, 0); if (hungry) await this.say(p.name + '要回家吃饭，走小的', 900);
+      this.near(p); await this.move(p, n); this.sync({ toast: '' }); await this.land(p, mine); if (v.length > 1 && v.every((x) => x === v[0])) { if (v.length === 3) { this.gain(p, -100); await this.wreck(p, '三颗一样，开太快撞了'); } else await this.deal(p, 1, '掷出对子'); }
     } else { p.small = false; this.near(p); await this.move(p, n); await this.land(p, mine); }
-    await this.settle(); await this.grow(p, mine); await this.reward();
+    await this.settle(); await this.reward();
     if (p.flat > 0) p.flat--; const pal = this.npc.find((q) => q.host === p.i); if (pal && --pal.left <= 0) { this.leave(pal, p); await this.say(this.pals()[pal.kind].name + '走了', 700); } this.sync({ phase: 'busy', toast: '' });
   }
   // 每回合开头的固定花销：油钱、车马行的份子、扒手
   async dues(p) {
     const r = this.mode(p), l = []; let n = 0; if (r === 'car' && !p.tank) { l.push('油钱 10'); n += 10; } if (r === 'car' || r === 'scooter') this.C.filter((c) => c.biz === 'yard' && c.own !== p.i).forEach((c) => { const v = 10 * c.lv; l.push(this.P4[c.own].name + '的车马行 ' + v); n += v; this.gain(this.P4[c.own], v); }); if (this.pal(p) === 'thief' && p.money - n > 0) { const v = Math.min(40, p.money - n); l.push('扒手偷走 ' + v); n += v; } if (!n) return; this.gain(p, -n); if (l.length > 1 || n > 10) await this.say(p.name + '：' + l.join('，'), 1300);
   }
-  // 每回合可以给自己任意一间铺加盖一层
-  async grow(p, mine) {
-    const all = this.C.filter((c) => this.canUp(p, c) && p.money >= this.cost(p, c) + (mine ? 0 : 250)).map((c) => ({ c, k: c.biz ? this.trades()[c.biz].name : c.name, pin: '+', pay: true, t: '花 ' + this.cost(p, c), s: c.type === 'biz' ? '进账翻倍' : '租金涨到 ' + this.fare(c, c.lv + 1, true) + (this.para === c.g ? '，花灯在时翻倍' : ''), v: c.type === 'biz' ? 130 : this.fare(c, c.lv + 1, true) - this.fare(c, c.lv, true), tile: c.i, tone: '' })).sort((a, b) => b.v - a.v); if (!all.length) return;
-    for (let at = 0; ; at = at + 3 < all.length ? at + 3 : 0) { const l = all.slice(at, at + 3), i = mine ? await this.show('收工前加盖一间？', l, '不盖', 0, all.length > 3 ? '看别的铺' : '') : await this.choose(p, '', l, '不盖'); if (i === -2) continue; if (i >= 0) await this.build(p, l[i].c, this.cost(p, l[i].c)); return; }
+  // 走到自己的铺或店，可以加盖一层，一次只盖一层
+  async raise(p, c, mine) {
+    const E = this.E, cost = this.cost(p, c), biz = c.type === 'biz', name = biz ? this.trades()[c.biz].name : c.name; if (!this.canUp(p, c)) { await this.say(name + (c.lv > 3 || biz ? '已经盖到顶了' : '盖到洋楼了，集齐整条街才能盖地标'), 1000); return; }
+    if (p.money < cost) { await this.say('加盖' + name + '要 ' + cost + '，' + p.name + '钱不够', 1000); return; }
+    this.hot = c.i; let yes; if (biz) yes = (await this.choose(p, '回到自己的' + name + '，扩建吗？', [{ k: '扩建', t: '花 ' + cost, s: '进账翻倍', v: p.money > cost + 150 ? 60 : -60, tile: c.i, pin: '+', pay: true, tone: 'good' }], '不扩建', 0)) === 0; else if (mine) yes = (await this.ask({ book: null, phase: 'sheet', sheet: this.deed(c, 'up') })).ok; else { yes = p.money > cost + 150; if (this.auto && yes) { this.sync({ sheet: this.deed(c, 'up') }); await E.wait(1100); } else await E.wait(300); }
+    this.hot = -1; this.sync({ sheet: null, phase: 'busy' }); if (yes) await this.build(p, c, cost);
   }
   async move(p, n) { for (let s = 0; s < n && !this.E.dead; s++) { if (this.C[p.pos].next.length > 1) await this.fork(p, n - s); if (await this.hop(p, s === n - 1)) break; } p.way = 0; p.going = 0; }
   // 走到桥头：走江心近路，还是绕台江、马尾的大圈
@@ -430,8 +428,8 @@ this.G = { A: ['三坊', 'card', '状元楼'], B: ['北巷', 'cheap', '千伞廊
   async hop(p, end) {
     const E = this.E, a = this.C[p.pos], b = this.C[a.next[a.next.length > 1 && p.way ? 1 : 0]], r = this.mode(p); await this.stride(p, a, b, this.rides()[r].ms * (end ? 1.15 : 1) * (r === 'foot' ? [1, 1.25, 0.95, 1][p.i] : 1));
     p.pos = b.i; if (end) E.tween(200, (k) => { b.dip = k < 1 ? Math.sin(k * Math.PI) : 0; }); if (b.i === 65) this.tick(p, 'river');
-    if (b.i === 0) { this.gain(p, this.bonus(p)); this.tick(p, 'lap'); E.burst(E.P(p.x, p.y, 1), 22, ['#f7c842', '#fff', '#e2483d'], 0.8); } if (b.type === 'gate') { this.gain(p, 100); this.full3(p); } const job = r === 'car' && b.type === 'ride' ? ['捎客', 50] : r === 'scooter' && b.type === 'shop' ? ['送外卖', 30] : null; if (job) { p.money += job[1]; this.pop(p, job[0] + ' +' + job[1], '#1f8a5b'); this.sync(); }
-    const it = this.items[b.i], twice = (this.day.id === 'harvest' ? 2 : 1) * (r === 'foot' ? 2 : 1); if (it && (r !== 'car' || end) && !(it === 'card' && p.hand.length >= p.cap)) { delete this.items[b.i]; this.tick(p, 'pick'); E.burst(E.P(b.x + 0.2, b.y, 0.6), 10, ['#eec257', '#fff'], 0.5); if (it === 'coin') this.gain(p, 50 * twice); else if (it === 'bun') { p.legs += twice; this.pop(p, '脚力 +' + twice, '#3f6b9a'); } else { const all = Object.keys(this.kit()); for (let i = 0; i < twice && p.hand.length < p.cap; i++) p.hand.push(all[Math.floor(Math.random() * all.length)]); this.pop(p, '+' + twice + ' 张牌', '#1f6f78'); this.sync(); } }
+    if (b.i === 0) { this.gain(p, this.bonus(p)); this.tick(p, 'lap'); E.burst(E.P(p.x, p.y, 1), 22, ['#f7c842', '#fff', '#e2483d'], 0.8); } if (b.type === 'gate') { this.gain(p, 100); } const job = r === 'car' && b.type === 'ride' ? ['捎客', 50] : r === 'scooter' && b.type === 'shop' ? ['送外卖', 30] : null; if (job) { p.money += job[1]; this.pop(p, job[0] + ' +' + job[1], '#1f8a5b'); this.sync(); }
+    const it = this.items[b.i], twice = (this.day.id === 'harvest' ? 2 : 1) * (r === 'foot' ? 2 : 1); if (it && (r !== 'car' || end) && !(it === 'card' && p.hand.length >= p.cap)) { delete this.items[b.i]; this.tick(p, 'pick'); E.burst(E.P(b.x + 0.2, b.y, 0.6), 10, ['#eec257', '#fff'], 0.5); if (it === 'coin') this.gain(p, 50 * twice); else { const all = Object.keys(this.kit()); for (let i = 0; i < twice && p.hand.length < p.cap; i++) p.hand.push(all[Math.floor(Math.random() * all.length)]); this.pop(p, '+' + twice + ' 张牌', '#1f6f78'); this.sync(); } }
     await this.meet(p); const near = this.P4.find((q) => q !== p && q.pos === p.pos); if (near) await this.shove(p, near);
     if (this.toll(b, p)) { this.gain(p, -20); this.gain(this.P4[b.own], 20); }
     if (this.fire && this.fire.who === p.i) { const F = this.fire, q = this.P4.find((x) => x !== p && x.pos === p.pos); F.n--; if (F.n <= 0) await this.boom(); else if (q) { F.who = q.i; q.say = '别给我！'; E.wait(900).then(() => { q.say = ''; }); } }
@@ -468,9 +466,9 @@ this.G = { A: ['三坊', 'card', '状元楼'], B: ['北巷', 'cheap', '千伞廊
     if (c.type === 'land') {
       if (this.para === c.g || this.para2 === c.g) await this.deal(p, 1, '赶上花灯队');
       if (c.own < 0) {
-        this.hot = c.i; let yes = p.money >= c.price; if (mine) yes = yes && (await this.ask({ book: null, phase: 'sheet', sheet: this.deed(c, 'buy') })).ok; else { yes = p.money > c.price + 100; if (this.auto) { this.sync({ sheet: this.deed(c, 'buy') }); await W(1100); } else await W(260); } this.hot = -1; this.sync({ sheet: null, phase: 'busy' }); if (yes) await this.build(p, c, c.price); else await this.auction(c, 0.5);
-      } else if (c.own === p.i) { p.say = '回家看看'; await W(600); p.say = ''; } else await this.visit(p, c);
-    } else if (c.type === 'shop' || c.type === 'garage') await this.shop(p, c.type); else if (c.type === 'biz') await this.plaza(p, c, mine); else if (c.type === 'stage') await this.duel(p); else if (c.type === 'event') await this.news(p); else if (c.type === 'card') { if (c.name === '茶亭') this.push('tea', 0.04); await this.deal(p, 1, c.name); } else if (c.type === 'spa') { this.push('tea', 0.04); if (this.fire && this.fire.who === p.i) this.fire = null; p.small = false; p.legs++; await this.deal(p, 1, '泡汤，脚力加 1'); } else if (c.type === 'ride') {
+        this.hot = c.i; let yes = p.money >= c.price; if (!yes) await this.say(c.name + '要 ' + c.price + '，' + p.name + '钱不够', 900); if (mine) yes = yes && (await this.ask({ book: null, phase: 'sheet', sheet: this.deed(c, 'buy') })).ok; else { yes = p.money > c.price + 100; if (this.auto && yes) { this.sync({ sheet: this.deed(c, 'buy') }); await W(1100); } else await W(260); } this.hot = -1; this.sync({ sheet: null, phase: 'busy' }); if (yes) await this.build(p, c, c.price);
+      } else if (c.own === p.i) await this.raise(p, c, mine); else await this.visit(p, c);
+    } else if (c.type === 'shop' || c.type === 'garage') await this.shop(p, c.type); else if (c.type === 'biz') await this.plaza(p, c, mine); else if (c.type === 'stage') await this.duel(p); else if (c.type === 'event') await this.news(p); else if (c.type === 'card') { if (c.name === '茶亭') this.push('tea', 0.04); await this.deal(p, 1, c.name); } else if (c.type === 'spa') { this.push('tea', 0.04); if (this.fire && this.fire.who === p.i) this.fire = null; p.small = false; await this.deal(p, 1, '泡汤解乏'); } else if (c.type === 'ride') {
       const to = this.C.filter((q) => q.type === 'ride' && q !== c), i = await this.choose(p, '搭车去哪一站？', to.map((q) => ({ k: q.name, pin: '去', t: '', s: this.ahead(q), v: 10, tile: -1 })), '不搭', 6); if (i >= 0) { const a = [p.x, p.y], q = to[i]; p.say = '搭一程！'; this.push('boat', 0.06); await E.tween(1000, (k) => { p.x = a[0] + (q.x - a[0]) * k; p.y = a[1] + (q.y - a[1]) * k; p.z = Math.sin(k * Math.PI) * 1.5; E.look(p.x, p.y, 0.35); }); p.pos = q.i; p.z = 0; p.say = ''; await W(200); }
     } else await W(250);
   }
@@ -480,7 +478,7 @@ this.G = { A: ['三坊', 'card', '状元楼'], B: ['北巷', 'cheap', '千伞廊
     n = await this.soften(p, o, n, c.name); if (!n) return; await this.pay(p, o, n, p.name + '在' + c.name + '付给' + o.name + ' ' + n); await this.settle();
     const cost = Math.round((this.value(c) * (c.lv > 2 ? 2 : 1.5) * (this.rule === 'half' ? 0.8 : 1)) / 10) * 10; if (c.lv < 4 && !c.sold && p.money >= cost) { const f = this.street(c.g).every((q) => q === c || q.own === p.i), r = await this.choose(p, '付完可以强买' + c.name, [{ k: '强买', t: '花 ' + cost, s: '原主人收钱走人', v: f ? 90 : p.money > cost * 2 ? 26 : 0, tile: c.i, pin: '抢', pay: true, tone: '' }], '算了', 30); if (r === 0) { c.sold = true; p.took++; await this.pay(p, o, cost, p.name + '花 ' + cost + ' 强买' + c.name, 'take'); c.own = p.i; this.E.burst(this.E.P(c.plot[0], c.plot[1], 0.9), 34, ['#fff', p.bg, '#f7c842']); await this.say(p.name + '强买了' + c.name, 1200); this.street(c.g).forEach((q) => { q.told = false; }); await this.whole(c); } }
   }
-  // 全桌竞价：价高者得，三次没人加就落槌
+  // 全桌竞价：只在翻到街闻“空铺急招”时出现。价高者得，三次没人加就落槌
   async auction(c, k) {
     const E = this.E, base = Math.round((c.price * k) / 10) * 10, me = !this.auto, cap = this.P4.map((p) => Math.min(p.money * 0.7, c.price * (0.6 + Math.random() * 0.7) * (this.street(c.g).every((q) => q === c || q.own === p.i) ? 1.5 : 1))); if (!this.P4.some((p) => p.money >= base)) return; let high = base - 20, who = -1, quiet = 0; const bids = [0, 0, 0, 0]; this.hot = c.i; if (Math.hypot(c.x - E.cam.x, c.y - E.cam.y) > 1.6) { E.look(c.x, c.y + 0.2, 0.5); await E.wait(700); }
     const tall = E.H > E.W ? 78 : 122, show = () => this.sync({ book: null, phase: 'bid', bid: { hh: tall + 'px', ...this.beside(c), name: c.name, c: c.c, call: quiet ? ['', '第一次', '第二次', '成交'][quiet] : who < 0 ? '起拍 ' + base : this.P4[who].name + '出 ' + high, bars: this.P4.map((p, i) => ({ ch: p.ch, bg: p.bg, v: bids[i] || '', h: Math.round(8 + Math.min(1, bids[i] / (c.price * 1.6)) * (tall - 34)) + 'px', op: who === i ? 1 : 0.5 })), can: me && who !== 0 && this.P4[0].money >= high + 20, a: '出 ' + (high + 20), b: '出 ' + (high + 60), canB: me && who !== 0 && this.P4[0].money >= high + 60 } });
@@ -541,7 +539,7 @@ this.G = { A: ['三坊', 'card', '状元楼'], B: ['北巷', 'cheap', '千伞廊
     const s = this.state, ph = s.phase, E = this.E, L = s.look, canBook = ph !== 'race' && ph !== 'over' && ph !== 'catch' && ph !== 'shop', openBook = !!s.book && canBook;
     return {
       hold: this.hold, people: s.people, cards: s.cards, show: s.show || { art: [] }, showCard: !!s.show, hud: s.hud, sheet: s.sheet || { rows: [] }, toast: s.toast, title: s.title, opts: s.opts, skip: s.skip, drain: s.ms + 'ms', bid: s.bid || { bars: [] }, book: openBook ? this.ledger() : { streets: [], folk: [], tea: [] }, over: s.over || { list: [] }, look: L || { art: [] }, deedAt: (el) => { this.deedCv = el; if (el) this.drawDeed(); }, fast: E && E.rate === 2 ? '1×' : '2×',
-      canRoll: ph === 'roll' && !L, showHand: ph === 'roll' && !L, showLook: ph === 'roll' && !!L, showSheet: !!s.sheet, showToast: !!s.toast && ph !== 'choose' && ph !== 'bid', picking: ph === 'pick', choosing: ph === 'choose', timed: s.ms > 0, canSkip: !!s.skip, canMore: !!s.more, solo: s.solo || '', more: s.more, next3: () => this.answer(-2), wealth: () => { if (this.auto || this.rich) return; this.rich = true; this.sync(); E.wait(2600 * (E.rate || 1)).then(() => { this.rich = false; this.sync(); }); }, hurry: () => { this.fastCard = true; }, toastAt: ph === 'roll' && !L && !this.auto ? 'up' : 'low', showBid: ph === 'bid' && !!s.bid, racing: ph === 'race', showBook: openBook && s.tab !== 'tea', showTea: openBook && s.tab === 'tea', tabA: () => this.setState({ tab: 'street' }), tabB: () => this.setState({ tab: 'tea' }), shelf: s.shelf || { goods: [] }, showShelf: ph === 'shop' && !!s.shelf, leave: () => this.answer(true), quest: s.quest || {}, showQuest: !!s.quest && s.hud, showOver: !!s.over, canAgain: ph === 'over',
+      canRoll: ph === 'roll' && !L, showHand: ph === 'roll' && !L, showLook: ph === 'roll' && !!L, showSheet: !!s.sheet, showToast: !!s.toast && ph !== 'choose' && ph !== 'bid', picking: ph === 'pick', choosing: ph === 'choose', timed: s.ms > 0, canSkip: !!s.skip, canMore: !!s.more, solo: s.solo || '', pics: s.pics || '', hasMap: !!this.city3d, mapOn: String(!!this.mapOpen), seeMap: () => { this.mapOpen = !this.mapOpen; this.setState({}); }, today: this.ACT ? this.ACT[this.act].n + (this.isNight(this.round) ? ' 夜里' : ' 白天') + '，' + Math.min(this.ROUNDS, this.round) + '/' + this.ROUNDS + ' 轮' : '', more: s.more, next3: () => this.answer(-2), wealth: () => { if (this.auto || this.rich) return; this.rich = true; this.sync(); E.wait(2600 * (E.rate || 1)).then(() => { this.rich = false; this.sync(); }); }, hurry: () => { this.fastCard = true; }, toastAt: ph === 'roll' && !L && !this.auto ? 'up' : 'low', showBid: ph === 'bid' && !!s.bid, racing: ph === 'race', showBook: openBook && s.tab !== 'tea', showTea: openBook && s.tab === 'tea', tabA: () => this.setState({ tab: 'street' }), tabB: () => this.setState({ tab: 'tea' }), shelf: s.shelf || { goods: [] }, showShelf: ph === 'shop' && !!s.shelf, leave: () => this.answer(true), quest: s.quest || {}, showQuest: !!s.quest && s.hud, showOver: !!s.over, canAgain: ph === 'over',
       canUse: !!(L && L.can && L.ok && this.used !== this.turnNo), cannot: !!L && !(L.can && L.ok && this.used !== this.turnNo), why: !L ? '' : L.id === 'umbrella' || L.id === 'insure' ? '会自动生效，不用点' : !L.can ? '付租时会问你用不用' : this.used === this.turnNo ? '每回合只能用一张' : L.id === 'fire' ? '街上已经有一挂了' : '现在没有能用的地方',
       roll: () => { this.setState({ sheet: null }); this.answer({}); }, yes: () => this.answer({ ok: true }), no: () => this.answer({ ok: false }), shut: () => { this.hot = -1; this.setState({ phase: 'roll', sheet: null }); }, pass: () => this.answer(-1), again: () => this.answer(true), row: () => this.row(),
       use: () => this.use(L), unlook: () => this.setState({ look: null }), bidA: () => this.offer && this.offer(20), bidB: () => this.offer && this.offer(60), openBook: () => { if (s.book || canBook) this.setState({ book: s.book ? null : true }); }, rate: () => { E.rate = E.rate === 2 ? 1 : 2; this.setState({}); },
@@ -549,27 +547,19 @@ this.G = { A: ['三坊', 'card', '状元楼'], B: ['北巷', 'cheap', '千伞廊
     };
   }
   // ==== 出行 ====
-  // 走路 1 颗骰子；自行车 2 颗；小电驴 2 颗，有电就能只走一颗；小汽车 3 颗，可以丢掉一颗，每回合要油钱，路上的东西捡不着
-  rides() { return { foot: { name: '走路', dice: 1, price: 0, ms: 480 }, bike: { name: '自行车', dice: 2, price: 100, ms: 205, desc: '掷两颗骰子' }, scooter: { name: '小电驴', dice: 2, price: 220, ms: 175, desc: '两颗，有电可走单颗。送外卖赚 30' }, car: { name: '小汽车', dice: 3, price: 500, ms: 150, desc: '三颗，可丢一颗。捎客赚 50，油钱 10' } }; }
+  // 走路 1 颗骰子；自行车 2 颗；小电驴 2 颗，送外卖赚钱；小汽车 3 颗，每回合要油钱，路上的东西捡不着
+  rides() { return { foot: { name: '走路', dice: 1, price: 0, ms: 480 }, bike: { name: '自行车', dice: 2, price: 100, ms: 205, desc: '掷两颗骰子' }, scooter: { name: '小电驴', dice: 2, price: 220, ms: 175, desc: '两颗骰子。路过百货行赚 30' }, car: { name: '小汽车', dice: 3, price: 500, ms: 150, desc: '三颗骰子。捎客赚 50，油钱 10' } }; }
   mode(p) { return p.flat > 0 ? 'foot' : p.ride; }
   count(p) { const n = this.rides()[this.mode(p)].dice; return this.day.id === 'rain' && n > 1 ? n - 1 : n; }
-  // 骰子掷出来以后，有哪几种走法。最后一种是默认的
-  ways(p, v) {
-    const s = v.reduce((a, b) => a + b, 0), lo = Math.min(...v), hi = Math.max(...v), small = p.small; p.small = false; if (v.length === 1) return [s]; if (small) return [lo];
-    if (v.length === 3) return [...new Set([...[...v].sort((a, b) => b - a).map((x) => s - x), s])]; return !p.legs ? [s] : lo === hi ? [lo, s] : [lo, hi, s];
-  }
   trade2(p) { return p.ride === 'foot' ? 0 : Math.round(this.rides()[p.ride].price / 20) * 10; }
-  full3(p) { p.legs = Math.max(p.legs, p.ride === 'scooter' ? 3 : 1); }
   // 车坏两回合，只能走路。有保险单就赔一次
   async wreck(p, why) { if (this.mode(p) === 'foot') return false; const card = p.hand.indexOf('insure'); if (card >= 0) p.hand.splice(card, 1); if (card >= 0 || p.safe > 0) { if (card < 0) p.safe--; await this.say(why + '，好在' + p.name + '买了保险', 1100); return false; } p.flat = p.on ? 3 : 2; p.mood = 'sad'; this.E.burst(this.E.P(p.x, p.y, 0.4), 16, ['#6d6470', '#cfc2a4'], 0.6); await this.say(why + '，' + p.name + '要走两回合路', 1200); p.mood = ''; return true; }
   // 开局都是走路。出门带什么，三样里挑一样
   async outset() {
-    await this.event('morning', this.auto ? '新的一天' : '你是撑伞姑娘阿敏', this.ROUNDS + ' 轮定输赢', '身家最高的赢。现钱加铺子就是身家', 3600);
-    const pick = async (p, i) => { if (i === 0) { p.ride = 'bike'; this.full3(p); } else if (i === 1) { for (let k = 0; k < 2 && p.hand.length < p.cap; k++) { const all = Object.keys(this.kit()); p.hand.push(all[Math.floor(Math.random() * all.length)]); } } else p.money += 150; }, roll = () => { const x = Math.random(); return x < 0.6 ? 0 : x < 0.8 ? 1 : 2; };
-    let i = roll(); if (!this.auto) i = Math.max(0, await this.show('出门带什么？', [['自行车', '一次掷两颗'], ['两张牌', '随机两张'], ['150 块', '早点买铺']].map((x) => ({ k: x[0], t: '', s: x[1], v: 0, tile: -1 })))); const did = []; for (const p of this.P4) { const k = p.i ? roll() : i; await pick(p, k); did.push(p.name + ['骑自行车', '带两张牌', '带 150 块'][k]); } this.sync(); await this.say(did.join('，'), 2200);
+    await this.event('morning', this.auto ? '新的一天' : '你是撑伞姑娘阿敏', this.ROUNDS + ' 轮定输赢', '走到空铺可以买，走到自己的铺可以加盖，走到别人的铺要付租。身家最高的赢', 4200);
+    const pick = async (p, i) => { if (i === 0) { p.ride = 'bike'; } else if (i === 1) { for (let k = 0; k < 2 && p.hand.length < p.cap; k++) { const all = Object.keys(this.kit()); p.hand.push(all[Math.floor(Math.random() * all.length)]); } } else p.money += 150; }, roll = () => { const x = Math.random(); return x < 0.6 ? 0 : x < 0.8 ? 1 : 2; };
+    let i = roll(); if (!this.auto) i = Math.max(0, await this.show('出门带什么？', [['自行车', '一次掷两颗'], ['两张牌', '随机两张'], ['150 块', '早点买铺']].map((x) => ({ k: x[0], t: '', s: x[1], v: 0, tile: -1 })))); for (const p of this.P4) await pick(p, p.i ? roll() : i); this.sync(); await this.say('抽签：' + this.P4[this.first].name + '先走', 1400);
   }
-  // 路上第一家店在第几步。钱不够买东西就不问；桥头那边还没选路，也不问
-  halt(p, n) { if (p.money < 200 || this.C[p.pos].next.length > 1) return 0; const T = this.trace(p, n, 0); for (let k = 0; k < T.seen.length - 1; k++) { const c = this.C[T.seen[k]]; if (c.next.length > 1) return 0; if (c.type === 'shop' || c.type === 'garage' || (c.type === 'biz' && c.own < 0 && p.money >= c.price)) return k + 1; } return 0; }
   // 有多想换车
   itch(p) { const R = this.rides(), back = p.ride === 'foot' ? 0 : R[p.ride].price / 2, l = ['bike', 'scooter', 'car'].filter((r) => R[r].price > R[p.ride].price && p.money > R[r].price - back + 150); return l.length ? { bike: 80, scooter: 60, car: 75 }[l[l.length - 1]] : 0; }
   // 走一格：转身、迈步、镜头跟着
@@ -587,7 +577,7 @@ this.G = { A: ['三坊', 'card', '状元楼'], B: ['北巷', 'cheap', '千伞廊
   }
   label(g) { const R = this.rides(); return g.ride ? this.face(g.id, { name: R[g.ride].name, desc: R[g.ride].desc }) : g.mend ? this.face('nail', { name: '补胎修车', desc: '马上能骑能开' }) : g.fuel ? this.face('car', { name: '加满油', desc: '到收市都不用付油钱' }) : g.bag ? this.face('shop', { name: '大口袋', desc: '手牌上限从 4 张加到 6 张' }) : this.face(g.id); }
   async buy(p, g) {
-    this.gain(p, -g.price); if (g.ride) { p.ride = g.ride; p.flat = 0; this.full3(p); this.push('ride', 0.08); this.tick(p, 'ride'); if (g.ride === 'car' && p.quest && p.quest.id === 'pick' && !p.quest.done) this.errand(p, false); this.E.burst(this.E.P(p.x, p.y, 0.6), 26, [p.bg, '#fff', '#eec257'], 0.9); } else if (g.mend) p.flat = 0; else if (g.fuel) p.tank = true; else if (g.bag) p.cap = 6; else if (g.card === 'insure' && p.hand.length >= p.cap) p.safe++; else p.hand.push(g.card); g.sold = true;
+    this.gain(p, -g.price); if (g.ride) { p.ride = g.ride; p.flat = 0; this.push('ride', 0.08); this.tick(p, 'ride'); if (g.ride === 'car' && p.quest && p.quest.id === 'pick' && !p.quest.done) this.errand(p, false); this.E.burst(this.E.P(p.x, p.y, 0.6), 26, [p.bg, '#fff', '#eec257'], 0.9); } else if (g.mend) p.flat = 0; else if (g.fuel) p.tank = true; else if (g.bag) p.cap = 6; else if (g.card === 'insure' && p.hand.length >= p.cap) p.safe++; else p.hand.push(g.card); g.sold = true;
   }
   // 买完以后东西留在原位，只改价钱和能不能买
   restock(p, kind, list) {
@@ -605,7 +595,7 @@ this.G = { A: ['三坊', 'card', '状元楼'], B: ['北巷', 'cheap', '千伞廊
   trades() { return { inn: { name: '客栈', s: '每轮赚 20，来客按晚收钱' }, yard: { name: '车马行', s: '有车的人每回合给你 10' }, opera: { name: '戏园', s: '每轮每人给你 8 块' }, tea: { name: '茶楼', s: '每三轮一张牌，来客也给' } }; }
   // 点一下店面，用一句话说清它是谁的、做什么
   nameOf(c) { return c.biz ? this.trades()[c.biz].name : c.name; }
-  tell(c) { if (c.type !== 'biz') return { shop: '百货行：卖牌、卖车，路过就能进', garage: '车行：买车、换车、修车，路过就能进', stage: '戏台：找一个人划拳，赢的拿钱' }[c.type]; if (c.own < 0) return '大地皮：' + c.price + ' 买下，开客栈、车马行、戏园或茶楼'; return this.P4[c.own].name + '的' + this.trades()[c.biz].name + '：' + (c.biz === 'inn' ? '住一晚 ' + Math.round(40 * this.ACT[this.act].m * c.lv) : '进店付 ' + this.ask4(c)) + '。' + { inn: '每轮另赚 ' + 20 * c.lv, yard: '有车的人每回合给 ' + 10 * c.lv, opera: '每轮每人给 ' + 8 * c.lv, tea: '每三轮得 ' + c.lv + ' 张牌' }[c.biz]; }
+  tell(c) { if (c.type !== 'biz') return { shop: '百货行：卖牌、卖车，停在这里能进', garage: '车行：买车、换车、修车，停在这里能进', stage: '戏台：找一个人划拳，赢的拿钱' }[c.type]; if (c.own < 0) return '大地皮：' + c.price + ' 买下，开客栈、车马行、戏园或茶楼'; return this.P4[c.own].name + '的' + this.trades()[c.biz].name + '：' + (c.biz === 'inn' ? '住一晚 ' + Math.round(40 * this.ACT[this.act].m * c.lv) : '进店付 ' + this.ask4(c)) + '。' + { inn: '每轮另赚 ' + 20 * c.lv, yard: '有车的人每回合给 ' + 10 * c.lv, opera: '每轮每人给 ' + 8 * c.lv, tea: '每三轮得 ' + c.lv + ' 张牌' }[c.biz]; }
   // 每轮末尾：客栈有散客，戏园卖票，茶楼攒牌
   async takings() {
     for (const c of this.C.filter((q) => q.biz && q.own >= 0)) { const o = this.P4[c.own]; if (c.biz === 'inn') this.gain(o, 20 * c.lv); else if (c.biz === 'opera') { const v = 8 * c.lv; this.P4.forEach((q) => { if (q !== o) { q.money -= v; o.money += v; } }); this.pop(o, '+' + v * 3, '#1f8a5b'); await this.say(o.name + '的戏园开演，每人付 ' + v + ' 块戏票', 1200); } else if (c.biz === 'tea' && this.round % 3 === 0 && o.hand.length < o.cap) await this.deal(o, c.lv, '茶楼送来'); }
@@ -619,7 +609,7 @@ this.G = { A: ['三坊', 'card', '状元楼'], B: ['北巷', 'cheap', '千伞廊
       if (p.money < c.price) { await this.say('大地皮要 ' + c.price + '，' + p.name + '钱不够', 1000); return; } const l = Object.keys(T).filter((id) => !this.C.some((q) => q.biz === id)).sort(() => Math.random() - 0.5).slice(0, 3).map((id) => ({ id, k: T[id].name, t: '', s: T[id].s, v: (p.money > c.price + 150 ? 40 : -40) + { inn: 9, yard: 8, opera: 10, tea: 8 }[id], tile: -1 })), i = await this.choose(p, '花 ' + c.price + ' 买下大地皮，开什么店？', l, '不买', 0); if (i < 0) return;
       this.gain(p, -c.price); c.own = p.i; c.biz = l[i].id; c.lv = 1; c.grow = 0; this.sync(); await E.tween(620, (k) => { c.grow = k; }, 'back'); c.grow = 1; E.burst(E.P(c.site[0], c.site[1], 0.6), 34, ['#eec257', '#fff', p.bg], 0.9); await this.say(p.name + '花 ' + c.price + ' 开了' + T[c.biz].name, 1300); return;
     }
-    if (c.own === p.i) { p.say = '生意不错'; await E.wait(700); p.say = ''; return; } const o = this.P4[c.own]; if (p.free) { await this.say(p.name + '这回合免租', 900); return; }
+    if (c.own === p.i) return this.raise(p, c, mine); const o = this.P4[c.own]; if (p.free) { await this.say(p.name + '这回合免租', 900); return; }
     let n = this.ask4(c), v = 0; if (c.biz === 'inn') { v = 1 + Math.floor(Math.random() * 6); this.dice = { k: 0, v: [v], a: 1 }; await E.tween(800, (k) => { this.dice.k = k; }, 'lin'); await E.wait(300); this.dice = null; n = v * 40 * this.ACT[this.act].m * c.lv; }
     this.tick(p, 'visit'); n = await this.soften(p, o, this.bill(p, n), o.name + '的' + T[c.biz].name); if (n) await this.pay(p, o, n, p.name + (v ? '住' + o.name + '的客栈 ' + v + ' 晚，付 ' : '进' + o.name + '的' + T[c.biz].name + '，付 ') + n); if (c.biz === 'tea') { this.push('tea', 0.05); await this.deal(o, 1, '茶楼来客'); }
   }
@@ -642,7 +632,7 @@ this.G = { A: ['三坊', 'card', '状元楼'], B: ['北巷', 'cheap', '千伞廊
   async shove(p, q) { const n = this.npc.find((x) => x.host === p.i); if (!n || this.pals()[n.kind].good || this.npc.some((x) => x.host === q.i)) return; n.host = q.i; n.left = 3; const go = p.going; p.going = 0; await this.say(this.pals()[n.kind].name + '改跟' + q.name + '了', 1200); p.going = go; }
   async stroll() { const E = this.E; await Promise.all(this.npc.filter((n) => n.host < 0).map(async (n) => { const k = 2 + Math.floor(Math.random() * 3); for (let i = 0; i < k; i++) { const a = this.C[n.pos], t = a.next[a.next.length > 1 && Math.random() < 0.5 ? 1 : 0], b = this.C[t], h = Math.atan2(b.y - a.y, b.x - a.x); n.going = 1; let k0 = 0; await E.tween(400, (v) => { n.x = a.x + (b.x - a.x) * v; n.y = a.y + (b.y - a.y) * v; this.face2(n, h, 0.24); n.step = (n.step + (v - k0) / this.gait(n)) % 1; k0 = v; }, 'lin'); n.pos = t; } n.going = 0; })); }
   // ==== 委托 ====
-  quests() { return { visit: ['在别人店里停 2 次', 2, 250], build: ['加盖 3 层', 3, 250], cards: ['打出 2 张牌', 2, 150], pick: ['捡 3 样东西', 3, 200], river: ['过一次江心', 1, 200], lap: ['路过一次南门兜', 1, 150], earn: ['收租满 300', 300, 200], ride: ['换一辆新车', 1, 200], duel: ['划拳赢一次', 1, 200], whole: ['集齐一条街', 1, 400] }; }
+  quests() { return { visit: ['在别人店里停 2 次', 2, 250], build: ['买铺或加盖 3 次', 3, 250], cards: ['打出 2 张牌', 2, 150], pick: ['捡 3 样东西', 3, 200], river: ['过一次江心', 1, 200], lap: ['路过一次南门兜', 1, 150], earn: ['收租满 300', 300, 200], ride: ['换一辆新车', 1, 200], duel: ['划拳赢一次', 1, 200], whole: ['集齐一条街', 1, 400] }; }
   async errand(p, pick) { const Q = this.quests(), l = Object.keys(Q).filter((k) => !p.quest || p.quest.id !== k).filter((k) => !((k === 'ride' || k === 'pick') && p.ride === 'car')).sort(() => Math.random() - 0.5).slice(0, 3); let i = 0; if (pick && p.i === 0 && !this.auto) i = Math.max(0, await this.show('接一个委托，办成有赏', l.map((k) => ({ k: '赏 ' + Q[k][2], t: '', s: Q[k][0], v: 0, tile: -1 })))); p.quest = { id: l[i], n: 0 }; this.sync(); }
   tick(p, id, k) { const q = p.quest; if (!q || q.id !== id || q.done) return; const Q = this.quests()[id]; q.n += k || 1; if (q.n >= Q[1]) { q.done = true; this.owed3 = [...(this.owed3 || []), p]; } this.sync(); }
   // 办成的委托在回合里找空档发赏
@@ -922,7 +912,7 @@ this.G = { A: ['三坊', 'card', '状元楼'], B: ['北巷', 'cheap', '千伞廊
   bubble(E, p, x, y) {
     const g = E.g, k = E.S, b = E.P(x, y, (this.fire && this.fire.who === p.i ? 2.62 : 2.02) + (p.z || 0)); if (p.say) { g.font = '700 ' + Math.max(13, k * 0.23) + "px 'Noto Sans SC',sans-serif"; const w = g.measureText(p.say).width + 20, h = Math.max(26, k * 0.4), yy = b[1] - h - 4; g.fillStyle = '#fffaf0'; g.beginPath(); g.roundRect(b[0] - w / 2, yy, w, h, 9); g.fill(); g.beginPath(); g.moveTo(b[0] - 6, yy + h - 1); g.lineTo(b[0] + 6, yy + h - 1); g.lineTo(b[0], yy + h + 7); g.fill(); g.fillStyle = '#3b2a1e'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(p.say, b[0], yy + h / 2 + 0.5); } else if (p.on) { const yy = b[1] + Math.sin(E.t * 4) * k * 0.04; g.fillStyle = '#fff'; g.beginPath(); g.moveTo(b[0] - k * 0.17, yy - k * 0.2); g.lineTo(b[0] + k * 0.17, yy - k * 0.2); g.lineTo(b[0], yy + k * 0.05); g.fill(); g.fillStyle = p.bg; g.beginPath(); g.moveTo(b[0] - k * 0.115, yy - k * 0.165); g.lineTo(b[0] + k * 0.115, yy - k * 0.165); g.lineTo(b[0], yy + k * 0.005); g.fill(); }
   }
-  // 路上能捡的东西：钱袋、牌、锅边（补脚力）
+  // 路上能捡的东西：钱袋、牌
   loot(E, c, k) { const S = E.S, b = Math.sin(E.t * 2 + c.i) * 0.03, p = E.P(c.x + 0.24, c.y + 0.02, 0.42 + b); E.shadow(c.x + 0.24, c.y + 0.02, 0.09, 0.2, 0.13); if (k === 'coin') { E.oval([p[0], p[1] + S * 0.02], S * 0.15, S * 0.15, '#a87a1c'); E.oval(p, S * 0.15, S * 0.15, '#eec257'); E.g.fillStyle = '#a87a1c'; E.g.fillRect(p[0] - S * 0.04, p[1] - S * 0.04, S * 0.08, S * 0.08); } else if (k === 'card') { E.g.save(); E.g.translate(p[0], p[1]); E.g.rotate(0.14); E.g.fillStyle = '#fbf4e2'; E.g.strokeStyle = '#8f7650'; E.g.lineWidth = 1.2; E.g.beginPath(); E.g.roundRect(-S * 0.11, -S * 0.16, S * 0.22, S * 0.32, S * 0.03); E.g.fill(); E.g.stroke(); E.g.fillStyle = '#5b8f88'; E.g.fillRect(-S * 0.07, -S * 0.12, S * 0.14, S * 0.16); E.g.restore(); } else { E.oval([p[0], p[1] + S * 0.06], S * 0.17, S * 0.09, '#5b7ca0'); E.oval([p[0], p[1] + S * 0.01], S * 0.17, S * 0.07, '#f7f0df'); E.oval([p[0] - S * 0.04, p[1]], S * 0.05, S * 0.03, '#cfe0b8'); } }
   // ---- 地面：两岸、江、海 ----
   bank(n) { return n ? [[-40, 4.5], [-2, 4.5], [0, 4.45], [3, 4.0], [5.6, 3.1], [8, 2.62], [10.4, 3.0], [13, 3.7], [16, 4.45], [18.4, 4.3]] : [[18.4, 6.7], [16, 6.45], [12, 6.35], [10.5, 6.45], [9.4, 7.05], [8, 7.42], [6.6, 7.0], [5.5, 6.42], [3, 6.4], [0, 6.5], [-2, 6.55], [-40, 6.6]]; }
@@ -984,7 +974,7 @@ this.G = { A: ['三坊', 'card', '状元楼'], B: ['北巷', 'cheap', '千伞廊
     const [x, y, w, h] = this.mapAt, g = E.g, cap = this.auto ? 60 : 43, k = Math.min((w - 14) / 17.4, (h - cap - 8) / 11.4), P = (a, b) => [x + w / 2 + (a - 8) * k, y + (h - cap) / 2 + 3 + (b - 5) * k]; g.fillStyle = 'rgba(250,244,229,.93)'; g.beginPath(); g.roundRect(x, y, w, h, 12); g.fill(); g.save(); g.clip();
     g.strokeStyle = '#b9d5d3'; g.lineWidth = k * 1.9; g.beginPath(); [[-3, 5.5], [0, 5.5], [5, 5.1], [8, 5], [11, 5.1], [16, 5.5], [20, 5.6]].forEach((p, i) => { const q = P(p[0], p[1]); i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); }); g.stroke(); g.restore();
     const step = Math.max(2, k * 0.84); this.C.forEach((c) => { const p = P(c.x, c.y), pl = c.own >= 0 && !this.dark ? this.P4[c.own] : null; g.fillStyle = pl ? pl.bg : c.type === 'land' ? '#d9c9a4' : '#c3b38e'; g.fillRect(p[0] - step / 2, p[1] - step / 2, step, step); }); if (this.para) { const p = this.along(this.pr.at), q = P(p[0], p[1]); E.oval(q, k * 0.95, k * 0.95, 'rgba(240,170,50,.45)'); E.oval(q, k * 0.5, k * 0.5, '#e59a1f'); }
-    { const A = this.ACT[this.act], f = this.auto ? 17 : 12.5, ty = y + h - (this.auto ? 44 : 31), tb = y + h - (this.auto ? 17 : 12), fest = this.para && this.G[this.para]; g.textBaseline = 'middle'; g.fillStyle = '#4b3626'; g.textAlign = 'left'; g.font = '400 ' + f * 1.4 + "px 'WDXL Lubrifont SC','Noto Sans SC',sans-serif"; g.fillText(A.n, x + 11, ty); g.font = '700 ' + f + "px 'Noto Sans SC',sans-serif"; g.textAlign = 'center'; g.fillText((w < 160 ? '租 ' : '租金 ') + A.t + ' 倍', x + w * 0.52, ty); g.textAlign = 'right'; g.fillText(Math.min(this.ROUNDS, this.round) + '/' + this.ROUNDS, x + w - 11, ty); g.textAlign = 'left'; g.fillStyle = this.day.t ? '#a63822' : '#87601a'; g.fillText(this.day.t ? this.day.n + '：' + this.day.t : fest ? '花灯在' + fest[0] + '，租金翻倍' : '', x + 11, tb); }
+    { const A = this.ACT[this.act], f = this.auto ? 17 : 12.5, ty = y + h - (this.auto ? 44 : 31), tb = y + h - (this.auto ? 17 : 12), fest = this.para && this.G[this.para]; g.textBaseline = 'middle'; g.fillStyle = '#4b3626'; g.textAlign = 'left'; g.font = '400 ' + f * 1.2 + "px 'WDXL Lubrifont SC','Noto Sans SC',sans-serif"; g.fillText(w < 240 ? A.n : A.n + (this.isNight(this.round) ? ' 夜里' : ' 白天'), x + 11, ty); g.font = '700 ' + f + "px 'Noto Sans SC',sans-serif"; g.textAlign = 'center'; g.fillText((w < 160 ? '租 ' : '租金 ') + A.t + ' 倍', x + w * 0.58, ty); g.textAlign = 'right'; g.fillText(Math.min(this.ROUNDS, this.round) + '/' + this.ROUNDS, x + w - 11, ty); g.textAlign = 'left'; g.fillStyle = this.day.t ? '#a63822' : '#87601a'; g.fillText(this.day.t ? this.day.n + '：' + this.day.t : fest ? '花灯在' + fest[0] + '，租金翻倍' : '', x + 11, tb); }
     this.pins.forEach((n) => { const c = this.C[n.tile], q = P(c.x, c.y), r = Math.max(5.5, k * 0.95), col = n.tone === 'bad' ? '#c5302a' : n.tone === 'good' ? '#17784a' : '#3b1705'; E.oval(q, r + 1.4, r + 1.4, '#fff'); E.oval(q, r, r, col); g.fillStyle = '#fff'; g.font = '900 ' + r * (String(n.k).length > 1 ? 1.05 : 1.35) + "px 'Noto Sans SC',sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n.k, q[0], q[1] + 0.5); });
     [...this.P4].sort((a, b) => a.on - b.on).forEach((p) => { const q = P(p.x + p.off[0] * 2, p.y + p.off[1] * 2), r = p.on ? Math.max(6, k * 1.05) : Math.max(3.6, k * 0.62); E.oval(q, r + 1.6, r + 1.6, '#fff'); E.oval(q, r, r, p.bg); if (p.on) { g.fillStyle = '#fff'; g.font = '900 ' + r * 1.3 + "px 'Noto Sans SC',sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(p.ch, q[0], q[1] + 0.5); } });
   }

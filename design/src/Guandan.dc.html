@@ -14,6 +14,8 @@ body{margin:0}
 a{color:#dfe8fb}a:hover{color:#fff}
 .key:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .key:active{transform:translateY(4px)}
+.card{transition:margin .14s ease-out}.col{transition:transform .14s ease-out}.small{zoom:.72}
+@media (prefers-reduced-motion: reduce){.card,.col{transition:none}}
 </style>
 </helmet>
 <div style="position: relative; width: 844px; height: 390px; box-sizing: border-box; overflow: hidden; background: #1b3b7a; color: #dfe8fb; font-family: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif">
@@ -29,38 +31,39 @@ a{color:#dfe8fb}a:hover{color:#fff}
   </button>
 
   <div style="position: absolute; left: 372px; top: 14px; display: flex; align-items: center; gap: 10px">
-    <span style="width: 44px; height: 44px; box-sizing: border-box; border-radius: 50%; display: grid; place-items: center; background: #122a5c; border: 2px solid #fff; color: #fff; font-weight: 700; font-size: 19px">伟</span>
-    <span style="font-size: 13px; line-height: 1.4; white-space: nowrap">对家<br>剩 11 张</span>
+    <span style="width: 44px; height: 44px; flex: none; box-sizing: border-box; border-radius: 50%; display: grid; place-items: center; background: {{wei.bg}}; border: 2px solid {{wei.rim}}; color: {{wei.ink}}; font-weight: 700; font-size: 19px">伟</span>
+      <span style="font-size: 13px; line-height: 1.4; white-space: nowrap">{{wei.a}}<br>{{wei.b}}</span>
   </div>
   <div style="position: absolute; left: 48px; top: 88px; display: flex; align-items: center; gap: 10px">
-    <span style="width: 44px; height: 44px; box-sizing: border-box; border-radius: 50%; display: grid; place-items: center; background: #122a5c; border: 2px solid #5f80c4; color: #c4d3f3; font-weight: 700; font-size: 19px">陈</span>
-    <span style="font-size: 13px; line-height: 1.4; white-space: nowrap; color: #c4d3f3">不要<br>剩 14 张</span>
+    <span style="width: 44px; height: 44px; flex: none; box-sizing: border-box; border-radius: 50%; display: grid; place-items: center; background: {{chen.bg}}; border: 2px solid {{chen.rim}}; color: {{chen.ink}}; font-weight: 700; font-size: 19px">陈</span>
+      <span style="font-size: 13px; line-height: 1.4; white-space: nowrap">{{chen.a}}<br>{{chen.b}}</span>
   </div>
   <div style="position: absolute; right: 48px; top: 88px; display: flex; flex-direction: row-reverse; align-items: center; gap: 10px">
-    <span style="width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: #fff; color: #1b3b7a; font-weight: 700; font-size: 19px; box-shadow: 0 4px 0 #8ea5d3">林</span>
-    <span style="font-size: 13px; line-height: 1.4; white-space: nowrap; text-align: right">三带二<br>剩 9 张</span>
+    <span style="width: 44px; height: 44px; flex: none; box-sizing: border-box; border-radius: 50%; display: grid; place-items: center; background: {{lin.bg}}; border: 2px solid {{lin.rim}}; color: {{lin.ink}}; font-weight: 700; font-size: 19px">林</span>
+      <span style="font-size: 13px; line-height: 1.4; white-space: nowrap; text-align: right">{{lin.a}}<br>{{lin.b}}</span>
   </div>
 
-  <div role="img" aria-label="小林出了三个 9 带一对 4" style="position: absolute; left: 294px; top: 76px; display: flex; gap: 4px">
+  <div role="img" aria-label="{{said}}" class="{{pw}}" style="position: absolute; left: 0; right: 0; top: 76px; display: flex; justify-content: center; gap: 4px">
     <sc-for list="{{played}}" as="c" hint-placeholder-count="5">
-      <span style="position: relative; width: 48px; height: 68px; border-radius: 6px; background: #fff; color: {{c.ink}}; box-shadow: 0 3px 0 #8ea5d3">
+      <span style="position: relative; width: 48px; height: 68px; border-radius: 6px; background: {{c.bg}}; color: {{c.ink}}; box-shadow: 0 3px 0 #8ea5d3">
         <span style="position: absolute; left: 6px; top: 3px; font: 900 21px/1.1 'Noto Serif SC', serif">{{c.rank}}</span>
-        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 14 14" style="position: absolute; right: 6px; bottom: 7px"><path d="{{c.suit}}" fill="{{c.ink}}"></path></svg>
+        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 14 14" style="position: absolute; right: 6px; bottom: 7px"><path d="{{c.small}}" fill="{{c.ink}}"></path></svg><span style="position: absolute; right: 6px; bottom: 6px; font: 400 24px/1 'WDXL Lubrifont SC', sans-serif">{{c.mark2}}</span>
       </span>
     </sc-for>
   </div>
 
+  <sc-if value="{{isOver}}" hint-placeholder-val="{{false}}"><div style="position: absolute; left: 0; right: 0; top: 74px; text-align: center"><b style="display: block; font: 400 64px/1.1 'WDXL Lubrifont SC', 'Noto Sans SC', sans-serif; color: #fff">{{over.big}}</b><strong style="font-size: 18px">{{over.text}}</strong></div></sc-if>
+  <p aria-live="polite" style="position: absolute; left: 48px; top: 176px; margin: 0; font-size: 15px; font-weight: 700">{{said}}</p>
   <div style="position: absolute; right: 48px; top: 162px; display: flex; gap: 10px">
-    <button class="key" style="height: 48px; padding: 0 18px; border: 0; border-radius: 9px; background: #2c5099; color: #eaf0fd; font: 700 17px 'Noto Sans SC', sans-serif; box-shadow: 0 6px 0 #0f2450; cursor: pointer">不要</button>
-    <button class="key" style="height: 48px; padding: 0 20px; border: 0; border-radius: 9px; background: #c8232c; color: #fff; font: 700 17px 'Noto Sans SC', sans-serif; box-shadow: 0 6px 0 #74101a; cursor: pointer">炸，四个 10</button>
+    <sc-for list="{{acts}}" as="q" hint-placeholder-count="2"><button class="key" onClick="{{q.go}}" style="height: 48px; padding: 0 16px; border: 0; border-radius: 9px; background: {{q.bg}}; color: {{q.ink}}; font: 700 17px 'Noto Sans SC', sans-serif; white-space: nowrap; box-shadow: 0 6px 0 {{q.edge}}; cursor: pointer">{{q.t}}</button></sc-for>
   </div>
 
-  <div style="position: absolute; left: 48px; right: 48px; bottom: 18px; height: 150px; display: flex; justify-content: space-between; align-items: flex-end">
+  <div style="position: absolute; left: 48px; right: 48px; bottom: 18px; height: 120px; display: flex; justify-content: center; gap: 3px; align-items: flex-end">
     <sc-for list="{{cols}}" as="col" hint-placeholder-count="14">
-      <div style="width: 50px; display: flex; flex-direction: column; transform: translateY({{col.up}})">
+      <div class="col" style="width: 47px; flex: none; display: flex; flex-direction: column; transform: translateY({{col.up}})">
         <sc-for list="{{col.cards}}" as="c" hint-placeholder-count="2">
-          <button class="key" aria-label="{{c.name}}" style="position: relative; width: 50px; height: 72px; margin: 0 0 {{c.tuck}}; padding: 0; border: 0; border-radius: 6px; background: {{c.bg}}; color: {{c.ink}}; box-shadow: 0 0 0 1px #b9c7e4, 0 3px 0 #8ea5d3; cursor: pointer">
-            <span style="position: absolute; left: 6px; top: 2px; font: 900 19px/1.15 'Noto Serif SC', serif">{{c.rank}}</span>
+          <button class="key card" aria-label="{{c.name}}" aria-pressed="{{c.on}}" onClick="{{c.tap}}" style="position: relative; width: 47px; height: 72px; margin: 0 0 {{c.tuck}}; padding: 0; border: 0; border-radius: 6px; background: {{c.bg}}; color: {{c.ink}}; box-shadow: 0 0 0 1px {{c.ring}}, 0 3px 0 #8ea5d3; cursor: pointer">
+            <span style="position: absolute; left: 5px; top: 2px; letter-spacing: -1.5px; font: 900 19px/1.15 'Noto Serif SC', serif">{{c.rank}}</span>
             <svg aria-hidden="true" width="12" height="12" viewBox="0 0 14 14" style="position: absolute; right: 6px; top: 7px"><path d="{{c.small}}" fill="{{c.ink}}"></path></svg>
             <span style="position: absolute; right: 6px; bottom: 5px; font: 400 26px/1 'WDXL Lubrifont SC', sans-serif">{{c.mark}}</span>
             <svg aria-hidden="true" width="22" height="22" viewBox="0 0 14 14" style="position: absolute; right: 6px; bottom: 7px"><path d="{{c.foot}}" fill="{{c.ink}}"></path></svg>
@@ -74,16 +77,8 @@ a{color:#dfe8fb}a:hover{color:#fff}
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":844,"height":390}}'>
 class Component extends DCLogic {
   /*CARDS*/
-  renderVals() {
-    const cols = ['BJ', 'SJ', '8s 8h', 'As Ad', 'Kh Ks Kc', 'Qd', 'Js Jh', '10s 10h 10c 10d', '9c 9d', '7h 7s 7d', '6c', '5s 5h', '4d 4c', '3s'].map((g) => {
-      const list = g.split(' ').map((c) => this.card(c));
-      return {
-        up: g[0] === '1' ? '-12px' : '0px',
-        cards: list.map((c, i) => ({ ...c, foot: c.mark ? '' : c.suit, tuck: i < list.length - 1 ? '-48px' : '0px' }))
-      };
-    });
-    return { cols, played: ['9h', '9s', '9c', '4s', '4h'].map((c) => this.card(c)), medal: this.medal(422, 150, 1.05) };
-  }
+  /*GD*/
+  renderVals() { return { ...this.view(-48, false), medal: this.medal(422, 150, 1.05) }; }
 }
 </script>
 </body>

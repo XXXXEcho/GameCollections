@@ -18,6 +18,7 @@ a{color:#ffe0cb}a:hover{color:#fff}
 @keyframes flip{from{transform:rotateY(180deg) scale(1.06)}}
 .stamp{animation:stamp .34s .95s cubic-bezier(.2,1.4,.4,1) both}
 @keyframes stamp{from{transform:rotate(-24deg) scale(2.4);opacity:0}}
+.held:focus-visible{outline:3px solid #e02a52}
 @media (prefers-reduced-motion: reduce){.flip,.stamp{animation:none}}
 </style>
 </helmet>
@@ -34,7 +35,7 @@ a{color:#ffe0cb}a:hover{color:#fff}
     <div style="display: flex; gap: 10px">
       <sc-for list="{{others}}" as="p" hint-placeholder-count="3">
         <div style="display: flex; align-items: center; gap: 7px">
-          <span style="width: 36px; height: 36px; box-sizing: border-box; border-radius: 50%; display: grid; place-items: center; background: #1f0a32; border: 2px solid #6d4a86; color: #d9b8c8; font-weight: 700; font-size: 16px">{{p.ch}}</span>
+          <span style="width: 36px; height: 36px; box-sizing: border-box; border-radius: 50%; display: grid; place-items: center; background: {{p.bg}}; border: 2px solid {{p.rim}}; color: {{p.ink}}; font-weight: 700; font-size: 16px">{{p.ch}}</span>
           <span style="font-size: 13px; color: #d9b8c8">{{p.n}} 张</span>
         </div>
       </sc-for>
@@ -43,21 +44,21 @@ a{color:#ffe0cb}a:hover{color:#fff}
   </div>
 
   <div style="position: absolute; left: 0; width: 390px; top: 92px; display: flex; flex-direction: column; align-items: center; gap: 16px">
-    <span style="width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center; background: #ffe0cb; color: #2d1145; font-weight: 700; font-size: 32px; box-shadow: inset 0 0 0 6px #ffe0cb, inset 0 0 0 8px #b77d74, 0 7px 0 #b77d74">陈</span>
-    <p style="margin: 0; font-size: 17px; font-weight: 500">{{said}}</p>
-    <h1 style="margin: 0; font: 400 104px/1 'WDXL Lubrifont SC', sans-serif; white-space: nowrap; color: #fff3ea">{{big}}</h1>
+    <span style="width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center; background: #ffe0cb; color: #2d1145; font-weight: 700; font-size: 32px; box-shadow: inset 0 0 0 6px #ffe0cb, inset 0 0 0 8px #b77d74, 0 7px 0 #b77d74">{{face}}</span>
+    <p aria-live="polite" style="margin: 0; font-size: 17px; font-weight: 500">{{said}}</p>
+    <h1 style="margin: 0; font: 400 {{bs}}/1 'WDXL Lubrifont SC', sans-serif; white-space: nowrap; color: #fff3ea">{{big}}</h1>
   </div>
 
   <div style="position: absolute; left: 0; width: 390px; top: 354px; height: 130px; perspective: 900px">
     <sc-if value="{{asking}}" hint-placeholder-val="{{true}}">
-      <div role="img" aria-label="三张扣着的牌" style="position: absolute; left: 72px; top: 0; display: flex; gap: 9px">
+      <div role="img" aria-label="扣着的牌" style="position: absolute; left: {{left}}; top: 0; display: flex; gap: 9px">
         <sc-for list="{{backs}}" as="b" hint-placeholder-count="3">
           <span style="width: 76px; height: 108px; box-sizing: border-box; border-radius: 9px; background: #c42146; border: 5px solid #fff3ea; box-shadow: 0 6px 0 #a86a5b; transform: rotate({{b.r}}); display: grid; place-items: center"><svg aria-hidden="true" width="44" height="60" viewBox="0 0 44 60"><path d="M22 2L42 30 22 58 2 30z" fill="none" stroke="#fff3ea" stroke-width="2.500"></path><path d="M22 16L32 30 22 44 12 30z" fill="#fff3ea"></path></svg></span>
         </sc-for>
       </div>
     </sc-if>
     <sc-if value="{{caught}}" hint-placeholder-val="{{false}}">
-      <div role="img" aria-label="翻开是红桃 K、黑桃 K 和梅花 7" style="position: absolute; left: 72px; top: 0; display: flex; gap: 9px">
+      <div role="img" aria-label="翻开的牌" style="position: absolute; left: {{left}}; top: 0; display: flex; gap: 9px">
         <sc-for list="{{fronts}}" as="c" hint-placeholder-count="3">
           <span style="display: block; transform: rotate({{c.r}})">
             <span class="flip" style="position: relative; display: block; width: 76px; height: 108px; border-radius: 9px; background: {{c.bg}}; color: {{c.ink}}; box-shadow: 0 6px 0 {{c.edge}}; animation-delay: {{c.wait}}">
@@ -67,38 +68,33 @@ a{color:#ffe0cb}a:hover{color:#fff}
           </span>
         </sc-for>
       </div>
-      <span class="stamp" style="position: absolute; left: 266px; top: -22px; padding: 5px 12px 7px; border-radius: 7px; background: #fff3ea; color: #c42146; font: 400 28px/1 'WDXL Lubrifont SC', sans-serif; transform: rotate(9deg); box-shadow: 0 4px 0 #a86a5b">假的</span>
+      <span class="stamp" style="position: absolute; left: 266px; top: -22px; padding: 5px 12px 7px; border-radius: 7px; background: #fff3ea; color: #c42146; font: 400 28px/1 'WDXL Lubrifont SC', sans-serif; transform: rotate(9deg); box-shadow: 0 4px 0 #a86a5b">{{stamp}}</span>
+    </sc-if>
+    <sc-if value="{{choosing}}" hint-placeholder-val="{{false}}">
+      <div role="group" aria-label="报哪个点数" style="position: absolute; left: 22px; width: 346px; top: 6px; display: flex; flex-wrap: wrap; justify-content: center; gap: 7px">
+        <sc-for list="{{ranks}}" as="k" hint-placeholder-count="13"><button class="key" onClick="{{k.go}}" style="width: 43px; height: 46px; padding: 0; border: 0; border-radius: 9px; background: {{k.bg}}; color: {{k.ink}}; font: 900 20px 'Noto Serif SC', serif; cursor: pointer">{{k.r}}</button></sc-for>
+      </div>
     </sc-if>
   </div>
 
   <p style="position: absolute; left: 0; width: 390px; top: 508px; margin: 0; text-align: center; font-size: 16px; line-height: 1.5; font-weight: 500">{{note}}</p>
 
   <div style="position: absolute; left: 18px; right: 18px; top: 558px; display: flex; gap: 12px">
-    <sc-if value="{{asking}}" hint-placeholder-val="{{true}}">
-      <button class="key" style="width: 128px; height: 72px; border: 0; border-radius: 12px; background: #512a6d; color: #ffe0cb; font: 700 20px 'Noto Sans SC', sans-serif; box-shadow: 0 8px 0 #1b0a2b; cursor: pointer">先信了</button>
-      <button class="key" onClick="{{call}}" style="flex: 1; height: 72px; border: 0; border-radius: 12px; background: #e02a52; color: #fff; font: 400 42px/1 'WDXL Lubrifont SC', sans-serif; box-shadow: 0 8px 0 #861331; cursor: pointer">我不信！</button>
-    </sc-if>
-    <sc-if value="{{caught}}" hint-placeholder-val="{{false}}">
-      <button class="key" onClick="{{again}}" style="flex: 1; height: 72px; border: 0; border-radius: 12px; background: #ffe0cb; color: #2d1145; font: 700 21px 'Noto Sans SC', sans-serif; box-shadow: 0 8px 0 #b77d74; cursor: pointer">轮到你出牌</button>
-    </sc-if>
+    <sc-for list="{{acts}}" as="q" hint-placeholder-count="2"><button class="key" onClick="{{q.go}}" style="flex: {{q.flex}}; height: 66px; padding: 0; border: 0; border-radius: 12px; background: {{q.bg}}; color: {{q.ink}}; font: {{q.f}}; white-space: nowrap; box-shadow: 0 8px 0 {{q.edge}}; cursor: pointer">{{q.t}}</button></sc-for>
   </div>
 
-  <div role="img" aria-label="你的手牌，九张" style="position: absolute; left: 0; width: 390px; bottom: -34px; height: 180px">
+  <div role="group" aria-label="你的手牌" style="position: absolute; left: 0; width: 390px; bottom: -34px; height: 180px">
     <sc-for list="{{hand}}" as="c" hint-placeholder-count="9">
-      <span style="position: absolute; left: {{c.x}}; top: {{c.y}}; width: 78px; height: 112px; border-radius: 9px; background: #fff3ea; color: {{c.ink}}; box-shadow: -2px 0 0 #d9b3a6; transform: rotate({{c.r}}); transform-origin: 50% 100%">
+      <button class="held" aria-label="{{c.name}}" aria-pressed="{{c.on}}" onClick="{{c.tap}}" style="padding: 0; border: 0; cursor: pointer; position: absolute; left: {{c.x}}; top: {{c.y}}; width: 78px; height: 112px; border-radius: 9px; background: {{c.bg}}; color: {{c.ink}}; box-shadow: -2px 0 0 #d9b3a6; transform: rotate({{c.r}}); transform-origin: 50% 100%">
         <span style="position: absolute; left: 7px; top: 3px; font: 900 24px/1.1 'Noto Serif SC', serif">{{c.rank}}</span>
         <svg aria-hidden="true" width="17" height="17" viewBox="0 0 14 14" style="position: absolute; left: 8px; top: 33px"><path d="{{c.suit}}" fill="{{c.ink}}"></path></svg>
-      </span>
+      </button>
     </sc-for>
   </div>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
-  constructor(props) {
-    super(props);
-    this.state = { open: false };
-  }
   card(code) {
     const S = {
       h: 'M7 13C1 8.500 0 6 0 3.800A3.600 3.600 0 0 1 7 2.600 3.600 3.600 0 0 1 14 3.800C14 6 13 8.500 7 13z',
@@ -111,7 +107,7 @@ class Component extends DCLogic {
       const big = code === 'BJ';
       return { rank: big ? '大' : '小', suit: '', small: '', mark: '王', ink: big ? '#c8232c' : '#17233f', bg: '#fff', name: big ? '大王' : '小王' };
     }
-    const s = code.slice(-1), r = code.slice(0, -1), wild = code === '8h';
+    const s = code.slice(-1), r = code.slice(0, -1), wild = code === (this.wild || '8h');
     return { rank: r, suit: S[s], small: wild ? '' : S[s], mark: wild ? '配' : '', ink: wild ? '#fff' : s === 'h' || s === 'd' ? '#c8232c' : '#17233f', bg: wild ? '#c8232c' : '#fff', name: (wild ? '逢人配，' : '') + N[s] + r };
   }
   medal(cx, cy, k) {
@@ -128,28 +124,81 @@ class Component extends DCLogic {
     });
     return d;
   }
+  // 唬牌单机练习：一副牌四个人，整轮跟同一个点数，掀错的人收走整堆，先出完的赢。
+  // 顺序：0 你，1 小林，2 大伟，3 老陈
+  constructor(props) {
+    super(props);
+    const list = (s) => s.split(' '), hand = list('3s 4h 5d 7h 9c Js Jd Kd Ac'), laid = list('Kh Ks 7c'), rest = this.deck().filter((c) => ![...hand, ...laid].includes(c));
+    this.RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K']; this.NAME = ['你', '小林', '大伟', '老陈']; this.CN = ['', '一', '两', '三', '四'];
+    this.state = { phase: 'ask', hands: [hand, rest.splice(0, 7), rest.splice(0, 12), rest.splice(0, 13)], pile: [...rest, ...laid], laid, by: 3, rank: 'K', turn: 0, sel: [], passes: 0, note: '', loser: -1, over: null };
+  }
+  componentWillUnmount() { clearTimeout(this.timer); }
+  later(ms, fn) { clearTimeout(this.timer); this.timer = setTimeout(fn, ms); }
+  deck() { const d = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'].flatMap((r) => ['s', 'h', 'c', 'd'].map((s) => r + s)); for (let i = d.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; } return d; }
+  rk(c) { return c.slice(0, -1); }
+  sort(h) { return [...h].sort((a, b) => this.RANKS.indexOf(this.rk(a)) - this.RANKS.indexOf(this.rk(b))); }
+  own(k, r) { return this.state.hands[k].filter((c) => this.rk(c) === r).length; }
+  again() { const d = this.deck(); this.setState({ phase: 'play', hands: [0, 1, 2, 3].map((k) => { const h = d.splice(0, 13); return k ? h : this.sort(h); }), pile: [], laid: [], by: -1, rank: '', turn: 0, sel: [], passes: 0, note: '', loser: -1, over: null }); }
+  lay(who, cards, rank) {
+    const s = this.state, hands = s.hands.map((h, k) => (k === who ? h.filter((c) => !cards.includes(c)) : h));
+    this.setState({ hands, pile: [...s.pile, ...cards], laid: cards, by: who, rank, turn: who, sel: [], passes: 0, note: '', phase: who ? 'ask' : 'wait' });
+    if (!who) this.later(1300, () => this.others(-1));
+  }
+  // 陪练只看自己的手牌猜：张数对不上必掀，张数越多、手牌越少越可疑
+  others(skip) {
+    const s = this.state, by = s.by; if (by < 0) return this.next();
+    for (let i = 1; i < 4; i++) { const k = (by + i) % 4; if (!k || k === by || k === skip) continue; const n = this.own(k, s.rank); if (n + s.laid.length > 4 || Math.random() < [0, 0.05, 0.12, 0.3, 0.45][s.laid.length] + n * 0.07 + (s.hands[by].length < 3 ? 0.3 : 0)) return this.lift(k); }
+    this.next();
+  }
+  lift(who) {
+    const s = this.state, fake = s.laid.some((c) => this.rk(c) !== s.rank), loser = fake ? s.by : who; clearTimeout(this.timer);
+    this.setState({ phase: 'open', turn: s.by, sel: [], lifter: who, fake, loser });
+  }
+  settle() {
+    const s = this.state, hands = s.hands.map((h, k) => (k === s.loser ? (k ? [...h, ...s.pile] : this.sort([...h, ...s.pile])) : h)), lead = s.fake ? s.lifter : s.by;
+    this.setState({ hands }); if (!hands[s.by].length) return this.finish(s.by);
+    this.lead(lead);
+  }
+  lead(who) { this.setState({ pile: [], laid: [], by: -1, rank: '', passes: 0, loser: -1, turn: who, sel: [], phase: who ? 'wait' : 'play' }); if (who) this.later(1000, () => this.think(who)); }
+  finish(k) { clearTimeout(this.timer); this.setState({ phase: 'over', over: k, turn: k }); }
+  next() {
+    const s = this.state; if (s.by >= 0 && !s.hands[s.by].length) return this.finish(s.by);
+    const turn = (s.turn + 1) % 4; if (turn === s.by) return this.lead(s.by);
+    this.setState({ turn, sel: [], phase: turn ? 'wait' : 'play' }); if (turn) this.later(1000, () => this.think(turn));
+  }
+  pass(who) { this.setState({ note: this.NAME[who] + '不跟', turn: who, phase: 'wait', sel: [] }); this.later(who ? 850 : 300, () => this.next()); }
+  think(who) {
+    const s = this.state, h = s.hands[who]; let rank = s.rank;
+    if (!rank) { const n = {}; h.forEach((c) => { n[this.rk(c)] = (n[this.rk(c)] || 0) + 1; }); rank = Object.keys(n).sort((a, b) => n[b] - n[a])[0]; }
+    const real = h.filter((c) => this.rk(c) === rank), junk = h.filter((c) => this.rk(c) !== rank).sort(() => Math.random() - 0.5); let cards = real.slice(0, 4);
+    if (!cards.length) { if (Math.random() < 0.45) return this.pass(who); cards = junk.slice(0, Math.random() < 0.6 ? 1 : 2); } else if (cards.length < 3 && Math.random() < 0.3) cards = [...cards, ...junk.slice(0, 1)];
+    this.lay(who, cards, rank);
+  }
   renderVals() {
-    const open = this.state.open;
-    const tilt = ['-5deg', '2deg', '-2deg'];
-    const hand = ['3s', '4h', '5d', '7h', '9c', 'Js', 'Jd', 'Kd', 'Ac'];
+    const s = this.state, hand = s.hands[0], tilt = ['-5deg', '2deg', '-2deg', '4deg'], lead = s.phase === 'play' && s.by < 0, n = s.laid.length, rank = s.rank || (s.claim && s.sel.length ? s.claim : s.sel.length ? this.rk(hand[s.sel[0]]) : ''), mine = this.own(0, s.rank);
+    const act = (t, go, k) => ({ t, go, ...{ hot: { bg: '#e02a52', ink: '#fff', edge: '#861331', flex: '1.8', f: "400 34px/1 'WDXL Lubrifont SC', 'Noto Sans SC', sans-serif" }, dim: { bg: '#512a6d', ink: '#ffe0cb', edge: '#1b0a2b', flex: '1', f: "700 19px 'Noto Sans SC', sans-serif" }, off: { bg: '#3d1a59', ink: '#b99fc6', edge: '#1b0a2b', flex: '1.8', f: "700 18px 'Noto Sans SC', sans-serif" }, go: { bg: '#ffe0cb', ink: '#2d1145', edge: '#b77d74', flex: '1', f: "700 21px 'Noto Sans SC', sans-serif" } }[k] });
+    const who = s.phase === 'play' ? 0 : s.phase === 'ask' ? s.by : s.phase === 'wait' && s.by >= 0 && !s.note ? s.by : s.turn; let said = '', big = '', note = s.note, acts = [];
+    const claim = this.CN[n] + '张 ' + s.rank, picks = s.sel.map((i) => hand[i]), liar = picks.some((c) => this.rk(c) !== rank);
+    if (s.phase === 'ask') { said = this.NAME[s.by] + '扣下' + this.CN[n] + '张牌，说'; big = claim; note = (mine ? '你手里有' + this.CN[mine] + '张 ' + s.rank : '你手里没有 ' + s.rank) + '，桌上共 ' + s.pile.length + ' 张'; acts = [act('先信了', () => this.others(0), 'dim'), act('我不信！', () => this.lift(0), 'hot')]; }
+    if (s.phase === 'wait') { said = s.by >= 0 ? this.NAME[s.by] + '报的是' : '等' + this.NAME[s.turn] + '起头'; big = s.by >= 0 ? claim : '……'; note = s.note || (s.by === 0 ? '看有没有人掀你' : ''); }
+    if (s.phase === 'open') { said = this.NAME[s.lifter] + '掀了' + this.NAME[s.by] + '的' + claim; big = s.fake ? '唬人的' : '是真的'; note = s.pile.length + ' 张牌，全归' + this.NAME[s.loser]; acts = [act('接着打', () => this.settle(), 'go')]; }
+    if (s.phase === 'over') { said = this.NAME[s.over] + '的牌出完了'; big = s.over ? '差一点' : '你赢了'; note = s.over ? '下局多掀他两次' : '一手也没被掀翻'; acts = [act('再来一局', () => this.again(), 'go')]; }
+    if (s.phase === 'play') {
+      said = lead ? '你起头，扣一到四张，报个点数' : '轮到你，扣几张都得说是'; big = lead ? (rank ? this.CN[s.sel.length] + '张 ' + rank : '你先来') : (this.CN[s.sel.length] || '几') + '张 ' + s.rank; note = !s.sel.length ? '点手牌来选' : liar ? '这手掺了假，别露馅' : '这手全是真的';
+      acts = [...(lead ? [] : [act('不跟', () => this.pass(0), 'dim')]), s.sel.length ? act(liar ? '唬他们' : '扣下去', () => this.lay(0, picks, rank), 'hot') : act('还没选牌', () => {}, 'off')];
+    }
+    const rows = hand.length > 13 ? 2 : 1, per = Math.ceil(hand.length / rows);
     return {
-      asking: !open,
-      caught: open,
-      said: open ? '老陈刚才说三张 K' : '老陈扣下三张牌，说',
-      big: open ? '唬你的' : '三张 K',
-      note: open ? '桌上 11 张牌，全归老陈。' : '你手里就有一张 K。',
-      call: () => this.setState({ open: true }),
-      again: () => this.setState({ open: false }),
-      backs: tilt.map((r) => ({ r })),
-      fronts: ['Kh', 'Ks', '7c'].map((c, i) => {
-        const o = this.card(c), fake = c === '7c';
-        return { ...o, r: tilt[i], wait: i * 0.16 + 's', bg: fake ? '#e02a52' : '#fff', ink: fake ? '#fff' : o.ink, edge: fake ? '#861331' : '#a86a5b' };
-      }),
+      asking: (s.phase === 'ask' || s.phase === 'wait') && n > 0, caught: s.phase === 'open', choosing: lead && s.sel.length > 0, stamp: s.fake ? '假的' : '真的', face: this.NAME[who][who ? 1 : 0], said, big, note, acts, bs: big.length > 4 ? '92px' : '100px',
+      left: (390 - n * 76 - (n - 1) * 9) / 2 + 'px', backs: tilt.slice(0, n).map((r) => ({ r })),
+      ranks: this.RANKS.map((r) => ({ r, go: () => this.setState({ claim: r }), bg: r === rank ? '#ffe0cb' : '#512a6d', ink: r === rank ? '#2d1145' : '#ffe0cb' })),
+      fronts: s.laid.map((c, i) => { const o = this.card(c), fake = this.rk(c) !== s.rank; return { ...o, bg: fake ? '#e02a52' : '#fff', ink: fake ? '#fff' : o.ink, edge: fake ? '#861331' : '#a86a5b', suit: o.small || o.suit, r: tilt[i], wait: i * 0.16 + 's' }; }),
       hand: hand.map((c, i) => {
-        const o = this.card(c), t = i - (hand.length - 1) / 2;
-        return { ...o, ink: o.ink === '#17233f' ? '#2d1145' : '#c42146', x: (156 + t * 33).toFixed(1) + 'px', y: (18 + t * t * 1.9).toFixed(1) + 'px', r: (t * 4.2).toFixed(1) + 'deg' };
+        const o = this.card(c === '8h' ? '8d' : c), row = rows > 1 && i < per ? 0 : 1, count = rows > 1 ? (row ? hand.length - per : per) : hand.length, t = (rows > 1 && row ? i - per : i) - (count - 1) / 2, gap = Math.min(33, 250 / Math.max(1, count - 1)), on = s.sel.includes(i), f = rows > 1 ? 0.35 : 1;
+        return { ...o, name: c === '8h' ? '红桃8' : o.name, suit: c === '8h' ? this.card('7h').suit : o.suit, bg: on ? '#ffd98a' : '#fff3ea', on: String(on), ink: o.ink === '#17233f' ? '#2d1145' : '#c42146', x: (156 + t * gap).toFixed(1) + 'px', y: (18 + t * t * (gap * gap / 33 / 33) * 1.9 * f + (rows > 1 ? (row ? 26 : -34) : 0) - (on ? 22 : 0)).toFixed(1) + 'px', r: (t * 4.2 * (gap / 33) * f).toFixed(1) + 'deg',
+          tap: () => { if (s.phase !== 'play') return; if (on) this.setState({ sel: s.sel.filter((k) => k !== i) }); else if (s.sel.length < 4) this.setState({ sel: [...s.sel, i], claim: s.sel.length ? s.claim : lead ? this.rk(c) : '' }); } };
       }),
-      others: [{ ch: '林', n: 7 }, { ch: '伟', n: 12 }]
+      others: [1, 2, 3].map((k) => { const lit = who === k; return { ch: this.NAME[k][1], n: s.hands[k].length, bg: lit ? '#ffe0cb' : '#1f0a32', ink: lit ? '#2d1145' : '#ecd0dc', rim: lit ? '#ffe0cb' : '#6d4a86' }; })
     };
   }
 }
