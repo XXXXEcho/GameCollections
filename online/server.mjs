@@ -3,6 +3,8 @@ import { networkInterfaces } from 'node:os';
 import { readFileSync, readdirSync } from 'node:fs';
 import { Server } from 'socket.io';
 import { connectRooms } from './rooms.mjs';
+import { connectTables } from './tables.mjs';
+import { source } from './rules.mjs';
 
 const port = Number(process.env.PORT || 8767);
 const interfaces = Object.entries(networkInterfaces()).filter(([name]) =>
@@ -27,6 +29,10 @@ const publicFiles = new Map([
   ['/play', ['text/html', 'play.html']],
   ['/play.css', ['text/css', 'play.css']],
   ['/play.js', ['text/javascript', 'play.js']],
+  ['/effects.js', ['text/javascript', 'effects.js']],
+  ['/together.js', ['text/javascript', 'together.js']],
+  ['/zoom.js', ['text/javascript', 'zoom.js']],
+  ['/portraits.js', ['text/javascript', 'portraits.js']],
   ['/faces.js', ['text/javascript', 'faces.js']],
   ['/table3d.js', ['text/javascript', 'table3d.js']],
   ['/scenes.js', ['text/javascript', 'scenes.js']],
@@ -35,22 +41,15 @@ const publicFiles = new Map([
   ['/rides.js', ['text/javascript', 'rides.js']],
   ['/folk.js', ['text/javascript', 'folk.js']],
   ['/sound.js', ['text/javascript', 'sound.js']],
+  ['/foley.js', ['text/javascript', 'foley.js']],
+  ['/sounds', ['text/html', 'sounds.html']],
+  ['/voices/lines.json', ['application/json', 'voices/lines.json']],
   ['/toy.js', ['text/javascript', 'toy.js']],
   ['/maps.mjs', ['text/javascript', 'maps.mjs']],
   ['/sheet.html', ['text/html', '../design/preview/sheet.html']]
 ]);
 
 // 网络字体改成后台加载，连不上时先用系统字体，不让整页白着等。
-// 三款牌类的规则写在 design/src/，拼成模块给牌桌页面用。
-function logic() {
-  const body = (...names) => names.map(name => read('../design/src/' + name + '.js')).join('\n');
-  return 'class Logic {\n  constructor(props) { this.props = props; this.state = {}; }\n' +
-    "  setState(next) { this.state = { ...this.state, ...(typeof next === 'function' ? next(this.state) : next) }; this.changed?.(); }\n}\n" +
-    'export class Mahjong extends Logic {\n' + body('face', 'mj') + '\n}\n' +
-    'export class Guandan extends Logic {\n' + body('cards', 'gd') + '\n}\n' +
-    'export class Bluff extends Logic {\n' + body('cards', 'bluff') + '\n}\n';
-}
-
 const solo = /^(Mahjong|Guandan|Tycoon|Flying(?!Glass|Scroll)|Bluff)/;
 function readPage(name) {
   let page = read('../design/canvas/project/' + name);
@@ -64,6 +63,8 @@ function readPage(name) {
       '<script type="importmap">{"imports":{"three":"/three/build/three.module.min.js","three/addons/":"/three/examples/jsm/"}}</script>\n' +
       '<script type="module" src="/city3d.js"></script>\n</head>');
   }
+  // 从主屏幕图标打开时没有地址栏
+  page = page.replace('</head>', '<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="凑一桌"><link rel="apple-touch-icon" href="/icon.png"></head>');
   return page.replace(
     /<link rel="stylesheet" (href="https:\/\/fonts\.googleapis\.com[^"]*")>/g,
     '<link rel="stylesheet" media="print" onload="this.media=\'all\'" $1>');
@@ -76,13 +77,22 @@ const server = createServer((req, res) => {
     res.end(body);
   };
   try {
-    const { pathname } = new URL(req.url, 'http://localhost');
+    const { pathname, searchParams } = new URL(req.url, 'http://localhost');
+    // 大厅输房号：是牌桌就去牌桌，不然按飞行棋的房号进
+    if (pathname === '/join') {
+      const code = /^[0-9]{4}$/.exec(searchParams.get('join') || '')?.[0] || '', kind = cards.kindOf(code);
+      res.writeHead(302, { Location: kind ? '/play?game=' + kind + '&room=' + code : '/table?join=' + code, 'Cache-Control': 'no-store' });
+      return res.end();
+    }
     if (pathname === '/tycoon.html') return send('text/html', readPage('Tycoon.dc.html'));
-    if (pathname === '/logic.js') return send('text/javascript', logic());
+    if (pathname === '/logic.js') return send('text/javascript', source());
     const vendor = /^\/three\/(build|examples\/jsm)\/([\w./-]+\.js)$/.exec(pathname);
     if (vendor && !pathname.includes('..')) {
       return send('text/javascript', readFileSync(file('../node_modules' + pathname)), 200, 'public, max-age=604800');
     }
+    if (pathname === '/icon.png') return send('image/png', readFileSync(file('./icon.png')), 200, 'public, max-age=86400');
+    const voice = /^\/voices\/([0-4])\.mp3$/.exec(pathname);
+    if (voice) return send('audio/mpeg', readFileSync(file('./voices/' + voice[1] + '.mp3')), 200, 'no-cache');
     const picture = /^\/maps\/(\w+)\.webp$/.exec(pathname);
     if (picture) return send('image/webp', readFileSync(file('./maps/' + picture[1] + '.webp')));
     if (pathname === '/support.js') {
@@ -101,7 +111,9 @@ const io = new Server(server, {
   pingInterval: 10000, pingTimeout: 10000, maxHttpBufferSize: 8192,
   allowRequest: (req, done) => done(null, !req.headers.origin || req.headers.origin === 'http://' + req.headers.host)
 });
-connectRooms(io, addresses);
+// 房号两边不重
+const rooms = connectRooms(io, addresses, { taken: code => cards.has(code) });
+const cards = connectTables(io, addresses, { taken: code => rooms.has(code) });
 server.listen(port, '0.0.0.0', () => {
   console.log('凑一桌 http://127.0.0.1:' + port);
   addresses.forEach(a => console.log(a.name, a.origin));

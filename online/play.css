@@ -4,9 +4,9 @@ body { margin: 0; height: 100dvh; overflow: hidden; touch-action: manipulation; 
 [data-game=mahjong] { --main: #f0a21c; --main2: #ffc845; --edge: #b06c00; --on: #4a2b00; --deep: #14574f }
 [data-game=guandan] { --main: #ee4f3f; --main2: #ff7b66; --edge: #a5271a; --on: #fff; --deep: #263a7d }
 [data-game=bluff] { --main: #ee4f6a; --main2: #ff7f8b; --edge: #a52342; --on: #fff; --deep: #6b2446 }
-button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action: manipulation }
+button { -webkit-tap-highlight-color: transparent; font: inherit; color: inherit; border: 0; cursor: pointer; touch-action: manipulation }
 #stage { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; display: block }
-header { position: fixed; z-index: 2; inset: 8px 10px auto; display: flex; justify-content: space-between; align-items: center; pointer-events: none }
+header { position: fixed; z-index: 2; inset: 8px calc(10px + var(--sr)) auto calc(10px + var(--sl)); display: flex; justify-content: space-between; align-items: center; pointer-events: none }
 header > * { pointer-events: auto; margin: 0; height: 38px; border-radius: 19px; background: #ffffffe6; font-weight: 700 }
 .sound, #home, #help { width: 38px; padding: 0; display: grid; place-items: center; text-decoration: none; color: inherit; font-size: 18px }
 #home { font-size: 25px; padding-bottom: 4px }
@@ -14,6 +14,21 @@ header > * { pointer-events: auto; margin: 0; height: 38px; border-radius: 19px;
 #status .tile { height: 30px; border-radius: 4px; box-shadow: 0 2px 0 #b98420 }
 .sound { order: 1; margin: 0 6px 0 auto !important; color: inherit }
 #help { order: 2 }
+/* 观战席 */
+#bench { order: 1; display: grid; grid-template: "f s" auto "f b" auto / auto auto; align-content: center; column-gap: 5px; margin-left: auto; padding: 0 12px 0 3px; background: linear-gradient(#fff, #e6eef0); text-align: left; line-height: 1.1; box-shadow: 0 2px 5px #0003 }
+#bench .pic { grid-area: f; align-self: center; width: 34px }
+#bench small { grid-area: s; font-size: 10px; color: #64748c }
+#bench b { grid-area: b; font-size: 14px }
+#bench.due b { color: #c2560a }
+.standing #bench { background: linear-gradient(#ffe695, #ffb52f); color: #4a2b00 }
+.standing #bench small { color: #7a4c00 }
+#bench ~ .sound { margin-left: 6px !important }
+/* 站着观战：头像可以点 */
+.standing .seat { pointer-events: auto; cursor: pointer }
+.seeing { margin: 0; padding: 4px 14px; border-radius: 99px; background: #04302cb8; color: #ffeab0; font-size: 14px; font-weight: 700; white-space: nowrap }
+.standing #hand button { cursor: default }
+#notice { position: fixed; z-index: 4; left: 50%; top: 58px; translate: -50%; margin: 0; padding: 8px 18px; border-radius: 99px; background: #0b2422eb; color: #fff; font-size: 15px; font-weight: 700; white-space: nowrap; box-shadow: 0 4px 12px #0005; pointer-events: none; animation: notice 2.6s both }
+@keyframes notice { 0% { opacity: 0; transform: translateY(-10px) } 10%, 85% { opacity: 1; transform: none } 100% { opacity: 0 } }
 main { overflow: hidden; display: flex; flex-direction: column; align-items: center; height: 100dvh; padding: 52px 6px max(8px, env(safe-area-inset-bottom)) }
 [data-game=mahjong] main { padding-top: 46px }
 @media (min-width: 900px) and (min-height: 561px) { [data-game=mahjong] main { padding-top: 12px } }
@@ -21,7 +36,7 @@ main { overflow: hidden; display: flex; flex-direction: column; align-items: cen
 
 /* 桌边名牌：谁、还剩几张、刚说了什么 */
 .seat { position: fixed; z-index: 1; transform: translate(-50%, -50%); display: grid; grid-template: "f n" auto "f c" auto / auto auto; column-gap: 7px; align-items: center; padding: 3px 13px 3px 4px; border-radius: 24px; background: #ffffffed; line-height: 1.15; white-space: nowrap; pointer-events: none }
-.seat img { grid-area: f; width: 36px; height: 36px; border-radius: 50%; background: #d9e4f2 }
+.seat .pic { grid-area: f; width: 42px; margin: -3px 0 }
 .seat b { grid-area: n; font-size: 14px }
 .seat b i { margin-left: 5px; padding: 0 5px; border-radius: 6px; background: #d02e22; color: #fff; font: 800 11px/16px "Microsoft YaHei", sans-serif }
 .seat b small { margin-left: 6px; font-size: 12px; color: #7a869b }
@@ -32,7 +47,7 @@ main { overflow: hidden; display: flex; flex-direction: column; align-items: cen
 [data-game=mahjong] .seat em { left: 40px; top: 21px; border-radius: 9px; padding: 1px 9px; font-size: 13.5px }
 /* 麻将左右两家的名牌竖着放，话说向桌心 */
 .seat.side { grid-template: "f" "n" "c" / auto; justify-items: center; width: 56px; padding: 4px 2px; border-radius: 14px; text-align: center; white-space: pre-line }
-.seat.side img { width: 30px; height: 30px }
+.seat.side .pic { width: 40px; margin: 0 }
 .seat.side b { font-size: 13px }
 .seat.side b i { position: absolute; right: -5px; top: -5px; margin: 0; white-space: nowrap }
 .seat.side b small { display: none }
@@ -88,12 +103,11 @@ main { overflow: hidden; display: flex; flex-direction: column; align-items: cen
 .poker { flex: none; width: var(--w); aspect-ratio: 5 / 7; padding: 0; border-radius: calc(var(--w) * .12); background: #fff center / 100% 100%; box-shadow: 0 0 0 1px #0000001f, 0 3px 6px #0003; transition: transform .12s }
 .cards > div { align-items: flex-end }
 .column + .column { margin-left: var(--lap) }
-.column { display: flex; flex-direction: column }
-/* 同点叠成一列；张数多就压得更紧，列高不变 */
-.column .poker + .poker { margin-top: calc(var(--w) * -1.4 + min(var(--w) * .47, var(--w) * 1.41 / (var(--n) - 1))) }
+.column { position: relative; display: flex; flex-direction: column }
+/* 同点叠成一列；张数多就压得更紧，列高不超过上限 */
+.column .poker + .poker { margin-top: calc(var(--w) * -1.4 + var(--lift)) }
 .column .poker { touch-action: none }
-.cards .up { transform: none; box-shadow: 0 0 0 3px #ffb800, 0 3px 8px #0004; filter: sepia(.5) saturate(2.1) brightness(1.04) }
-.column:has(.up) { transform: translateY(-9px) }
+#hand.cards .up { transform: none; box-shadow: 0 0 0 3px #ffb800, 0 3px 8px #0004; filter: sepia(.5) saturate(2.1) brightness(1.04) }
 .cards .off { filter: brightness(.62) saturate(.5) }
 .cards .new::after { content: '新'; position: absolute; right: 2px; top: 2px; padding: 0 5px; border-radius: 6px; background: #24a35a; color: #fff; font: 800 12px/17px "Microsoft YaHei", sans-serif }
 .cards .poker { position: relative }
@@ -101,6 +115,235 @@ main { overflow: hidden; display: flex; flex-direction: column; align-items: cen
 .fan .poker { box-shadow: -1px 0 0 #0000001f, 0 3px 8px #0003 }
 .fan .use::after { content: ''; position: absolute; width: 9px; height: 9px; border-radius: 50%; background: #24a35a; transform: translate(-50%, calc(var(--w) * -.86)) }
 .fan .up { transform: translateY(-20px); box-shadow: 0 0 0 3px #ffb800 }
+
+/* 掼蛋：绒布桌铺满，头像贴着边，手牌压在皮桌沿上，最下面一条是自己的头像和工具 */
+:root { --safe: env(safe-area-inset-bottom); --sl: env(safe-area-inset-left); --sr: env(safe-area-inset-right); --big: "ZCOOL QingKe HuangYou", "Microsoft YaHei", "PingFang SC", sans-serif }
+[data-game=guandan] { background: #0a6e63; overflow: hidden }
+#effects { position: fixed; inset: 0; z-index: 3; width: 100%; height: 100%; pointer-events: none }
+[data-game=guandan] main { display: block; padding: 0 }
+[data-game=guandan] :is(#table, #acts, #say, #extra, #hand) { position: fixed; margin: 0 }
+[data-game=guandan] #table { inset: 0 }
+[data-game=guandan] :is(#table, #hand, #labels) { touch-action: none }
+[data-game=guandan] header :is(#home, #help, .sound) { background: #04302ca8; color: #e9fff8; box-shadow: inset 0 1px 0 #ffffff26, 0 2px 5px #0003 }
+[data-game=guandan] .sound { margin-left: auto !important }
+/* 按钮：鼓的、有光，字描边 */
+[data-game=guandan] #acts { z-index: 2; pointer-events: none; align-items: center; gap: 10px; width: min(100vw - 14px, 560px); min-height: 0; padding: 0; transform: translate(-50%, -50%) }
+[data-game=guandan] #acts button { position: relative; pointer-events: auto; flex: 1; height: 50px; border-radius: 25px; background: linear-gradient(#a9d8ff, #6cb0fb 48%, #6f8ff6 52%, #8f9dfb); color: #fff; font: 900 22px/1 "Microsoft YaHei", "PingFang SC", sans-serif; letter-spacing: .1em; text-indent: .1em; text-shadow: 0 1px 0 #2f57b5, 0 -1px 0 #2f57b5, 1px 0 0 #2f57b5, -1px 0 0 #2f57b5, 0 2px 2px #1b3a8a66; box-shadow: inset 0 2px 1px #ffffffc4, inset 0 -3px 5px #3f5fd055, 0 4px 0 #3f5cc0, 0 9px 14px #0005 }
+[data-game=guandan] #acts :is(.main, .auto) { background: linear-gradient(#ffe695, #ffc23c 48%, #ff9f1e 52%, #ffb443); text-shadow: 0 1px 0 #b05a00, 0 -1px 0 #b05a00, 1px 0 0 #b05a00, -1px 0 0 #b05a00, 0 2px 2px #7a3b0066; box-shadow: inset 0 2px 1px #ffffffd0, inset 0 -3px 5px #e0700055, 0 4px 0 #c06a08, 0 9px 14px #0005 }
+[data-game=guandan] #acts button::before { content: ''; position: absolute; inset: 4px 16px auto; height: 13px; border-radius: 13px; background: linear-gradient(#ffffff8c, #ffffff14); pointer-events: none }
+[data-game=guandan] #acts button:active:enabled { transform: translateY(3px) scale(.98); box-shadow: inset 0 2px 5px #0003, 0 1px 0 #0004 }
+[data-game=guandan] #acts button:disabled { flex: 1; opacity: 1; background: linear-gradient(#c3cbd1, #97a3ab); color: #eef2f4; text-shadow: 0 1px 0 #6a767d; box-shadow: inset 0 2px 1px #ffffff80, 0 4px 0 #6d7a82, 0 9px 14px #0004 }
+/* 提示劝你不要时，“不要”闪一闪 */
+[data-game=guandan] #acts .nudge { animation: nudge .7s infinite alternate }
+@keyframes nudge { to { filter: brightness(1.12); outline: 3px solid #fff3b0; outline-offset: 2px; scale: 1.04 } }
+/* 要不起：读条走完自动过 */
+[data-game=guandan] #acts .auto { overflow: hidden; flex: none; width: 178px }
+#acts .auto::after { content: ''; position: absolute; inset: auto 0 0; height: 5px; background: #a85400; transform-origin: left; animation: auto 1.5s linear both }
+@keyframes auto { from { transform: scaleX(0) } }
+[data-game=guandan] #say { z-index: 2; min-height: 0; transform: translate(-50%, -50%); padding: 4px 16px; background: #04302cc7; color: #ffeab0; font-size: 14px; width: max-content; max-width: calc(100vw - 24px); pointer-events: none }
+/* 闹钟：熊耳朵、金壳 */
+.clock { position: relative; z-index: 1; flex: none; width: 46px; height: 46px; border-radius: 50%; background: radial-gradient(circle at 50% 50%, #5d3a22 0 55%, #ffcf3f 57%, #ffb31a 84%, #c87a00 100%); box-shadow: 0 5px 9px #0005, inset 0 2px 2px #fff9; pointer-events: none; animation: tock 1s infinite }
+.clock::before, .clock::after { content: ''; position: absolute; z-index: -1; top: -5px; width: 17px; height: 17px; border-radius: 50%; background: radial-gradient(circle at 50% 55%, #ff9f7a 0 38%, #ffbf2b 42%) }
+.clock::before { left: 0 }
+.clock::after { right: 0 }
+.clock b { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font: 700 21px/1 Arial, sans-serif }
+.clock.late { animation: ring .25s infinite }
+.clock.late b { color: #ff8d7a }
+@keyframes tock { 0%, 100% { rotate: -4deg } 50% { rotate: 4deg } }
+@keyframes ring { 0%, 100% { rotate: -13deg } 50% { rotate: 13deg; scale: 1.08 } }
+/* 手牌 */
+[data-game=guandan] #hand { left: 0; right: 0; z-index: 1; gap: 0; padding: 0; pointer-events: none }
+[data-game=guandan] #hand > div + div { margin-top: var(--gap) }
+/* 竖屏两排：每排一条牌架，最前面那张插在架子里 */
+#hand.racks > div { position: relative; width: 100%; padding-bottom: 5px }
+#hand.racks > div::after { content: ''; position: absolute; inset: auto 3px 0; height: 9px; border-radius: 4px; background: linear-gradient(#a86a45, #6d3d26 45%, #4a2718); box-shadow: inset 0 1px 0 #ffffff59, 0 3px 5px #0006; pointer-events: none }
+#hand.racks > div:first-child { background: linear-gradient(#0000, #0000 30%, #00000024) }
+#hand.racks .front { height: var(--front); aspect-ratio: auto; background-size: 100% auto !important; background-position: top !important; border-bottom-left-radius: 0; border-bottom-right-radius: 0 }
+[data-game=guandan] #hand .poker { pointer-events: auto; border-radius: calc(var(--w) * .085); background-color: transparent; box-shadow: 0 -1px 3px #0003, -2px 0 4px #0002 }
+[data-game=guandan] #hand .up { filter: brightness(.94) sepia(.55) saturate(2.2) hue-rotate(-6deg); box-shadow: 0 0 0 1.5px #ffb300, inset 0 0 0 1px #ffb300, 0 2px 8px #0005 }
+/* 只抬选中的那张，同列别的牌不动；上面还压着牌的只抬一点，不挡上一张的点数 */
+[data-game=guandan] #hand .up, .column.locked:has(.up) em { transform: translateY(-2px) }
+[data-game=guandan] #hand .up:first-child { transform: translateY(calc(var(--w) * -.12)) }
+[data-game=guandan] #hand .poker { transition: transform .07s }
+.column em { position: absolute; left: calc(var(--w) * .07); bottom: calc(var(--w) * .09); width: calc(var(--w) * .21 + 3px); padding: 2px 1px; border: 1.5px solid; border-radius: 4px; background: #ffffffe8; color: #138c84; font: 700 clamp(9px, calc(var(--w) * .165), 17px)/1.12 "Microsoft YaHei", sans-serif; text-align: center; word-break: break-all; pointer-events: none }
+.column em.bomb { color: #4a5bd0 }
+#hand.watching .poker { cursor: default }
+#hand.watching::before { content: ''; position: absolute; z-index: 1; inset: auto 0 0; height: calc(var(--w) * .95); background: linear-gradient(90deg, #0000, #000a 20%, #000a 80%, #0000) }
+#hand.watching::after { content: attr(data-note); position: absolute; z-index: 2; bottom: calc(var(--w) * .3); color: #ffe9b0; font: 900 clamp(17px, 4vmin, 26px)/1 "Microsoft YaHei", "PingFang SC", sans-serif; text-shadow: 0 2px 0 #7a4a12, 0 0 8px #000 }
+/* 底栏工具 */
+[data-game=guandan] main::after { content: ''; position: fixed; inset: auto 0 0; height: var(--bar); background: linear-gradient(#160d0b8c, #0d0808d9); box-shadow: inset 0 1px 0 #ffffff14 }
+[data-game=guandan] #extra { z-index: 2; right: 8px; bottom: var(--safe); height: calc(var(--bar) - var(--safe)); flex-wrap: nowrap; gap: 8px }
+.flush { display: flex; align-items: center; gap: 1px; color: #fff; font: 800 15px/1 "Microsoft YaHei", "PingFang SC", sans-serif; white-space: nowrap }
+.flush span { margin-right: 3px }
+.flush.none span { opacity: .45 }
+[data-game=guandan] #extra .suit { width: 30px; height: 38px; padding: 0; border-radius: 9px; background: none; color: #f3f6fa; font: 27px/1 "Segoe UI Symbol", "Apple Symbols", system-ui; text-shadow: 0 0 9px #ffe08a, 0 1px 2px #000 }
+[data-game=guandan] #extra .suit.red { color: #ff5148 }
+[data-game=guandan] #extra .suit:disabled { background: none; color: #7d7773; text-shadow: none }
+[data-game=guandan] #extra > button { height: 36px; padding: 0 13px; border-radius: 18px; background: linear-gradient(#8b95ff, #5f67ea); color: #fff; font: 800 15px/1 "Microsoft YaHei", "PingFang SC", sans-serif; white-space: nowrap; box-shadow: inset 0 1px 0 #ffffff80, 0 2px 0 #3c42a8 }
+[data-game=guandan] #extra > button.on { background: linear-gradient(#ffd96b, #f7a21f); box-shadow: inset 0 1px 0 #ffffffa0, 0 2px 0 #a86200; color: #5b2b00 }
+[data-game=guandan] #extra > button:disabled { background: #ffffff30; color: #ffffff70; box-shadow: none }
+/* 两边打到几：记分牌 */
+#status.levels { gap: 4px; height: 44px; margin: 0 0 0 6px; padding: 0; background: none }
+.levels span { display: grid; width: 42px; overflow: hidden; border-radius: 6px; background: #e8ebef; color: #fff; font: 700 12px/18px "Microsoft YaHei", sans-serif; text-align: center; box-shadow: 0 2px 4px #0005; opacity: .82 }
+.levels b { color: #6b737e; font: 700 21px/25px "Times New Roman", serif }
+.levels .us { background: linear-gradient(#2f86dc 18px, #f4f6f8 18px, #d9dee3) }
+.levels .them { background: linear-gradient(#d2443a 18px, #f4f6f8 18px, #d9dee3) }
+.levels .now { opacity: 1 }
+.levels .us.now b { color: #1c63b0 }
+.levels .them.now b { color: #b9271d }
+/* 头像：蓝圈自己人，红圈对手；耳朵帽子探出圈外 */
+.pic { position: relative; aspect-ratio: 1 }
+.face { display: block; width: 100%; height: 100%; overflow: visible }
+.ring { fill: var(--team, #ffce54) }
+[data-game=guandan] .seat, .teams section { --team: #21a4f2; --plate: #1267ab }
+[data-game=guandan] .seat.foe, .teams .them { --team: #ef4d40; --plate: #a92a22 }
+[data-game=guandan] .seat { --side: 56px; grid-template: "f n" "f c" / auto auto; align-content: center; gap: 2px 5px; padding: 0; border-radius: 0; background: none; box-shadow: none }
+[data-game=guandan] .seat .pic { grid-area: f; width: var(--side); margin: 0; border-radius: 50%; box-shadow: 0 4px 8px #0006 }
+[data-game=guandan] .seat b { grid-row: 1 / 3; z-index: 1; justify-self: start; padding: 2px 10px; border-radius: 11px; background: var(--plate); box-shadow: inset 0 1px 0 #ffffff4d, 0 2px 4px #0005; color: #fff; font-size: 13px }
+[data-game=guandan] .seat span { justify-self: start; padding: 0 7px; border-radius: 8px; background: #04302cb8; color: #bfeaff; font: 700 11px/16px "Microsoft YaHei", sans-serif }
+[data-game=guandan] .seat span:empty { display: none }
+[data-game=guandan] .seat.p2 b { grid-row: 1; align-self: end }
+[data-game=guandan] .seat.p2 span { align-self: start }
+[data-game=guandan] .seat.p1 { grid-template: "n f" "c f" / auto auto }
+[data-game=guandan] .seat.upright { grid-template: "f" "n" / auto; justify-items: center; gap: 0 }
+[data-game=guandan] .seat.upright b { grid-row: 2; justify-self: center; margin-top: -9px }
+/* 剩 10 张以内：黄牌子挂在头像顶上，不伸到旁边的牌上 */
+[data-game=guandan] .seat.warn span { background: linear-gradient(#ffe88a, #ffbf28); box-shadow: 0 0 0 1.5px #fff, 0 2px 5px #0006; color: #a8160d; font-size: 12px; font-weight: 900 }
+[data-game=guandan] .seat.warn:not(.upright) b { grid-row: 1; align-self: end }
+[data-game=guandan] .seat.warn span { align-self: start }
+[data-game=guandan] .seat.p1 :is(b, span) { justify-self: end }
+[data-game=guandan] .seat.upright.warn span { position: absolute; z-index: 2; top: -11px; left: 50%; translate: -50% }
+[data-game=guandan] .seat.active .pic { animation: lit .8s infinite alternate }
+[data-game=guandan] .seat.active .nod { animation: nod .8s infinite alternate ease-in-out }
+@keyframes nod { to { transform: translateY(2.5px) } }
+@keyframes lit { from { box-shadow: 0 0 0 2px #ffe27a, 0 0 6px #ffd23f } to { box-shadow: 0 0 0 3px #fff2b0, 0 0 20px 5px #ffd23f } }
+[data-game=guandan] .seat.alarm .pic { animation: alarm .3s 5 }
+@keyframes alarm { 50% { box-shadow: 0 0 0 4px #ff3b2e, 0 0 26px 10px #ff3b2e; scale: 1.1 } }
+[data-game=guandan] .seat[data-place]:not([data-place=""])::after { content: attr(data-place); position: absolute; z-index: 2; left: -3px; top: -17px; padding: 0 9px; border: 1.5px solid #ffe7a6; border-radius: 12px; background: linear-gradient(#ff9d4d, #e8391f); color: #fff; font: 400 16px/20px var(--big); box-shadow: 0 2px 5px #0005; animation: mood .45s both }
+[data-game=guandan] .seat.p1::after { left: auto !important; right: -5px }
+[data-game=guandan] .seat.p2::after { top: calc(var(--side) - 16px) !important }
+[data-game=guandan] .seat.p2.warn::after { display: none }
+[data-game=guandan] .seat em { display: none }
+[data-game=guandan] .seat.p0 { --side: 42px }
+[data-game=guandan] .seat.beside { --side: 50px }
+@media (max-width: 380px) { [data-game=guandan] .seat.p2 { --side: 48px } }
+/* 金字：先描边再盖渐变 */
+.word, .shout span { font-family: var(--big); font-weight: 400; line-height: 1; white-space: nowrap; pointer-events: none }
+.word { position: fixed; z-index: 1; margin: 0; font-size: clamp(30px, 6.6vmin, 50px); letter-spacing: .04em; color: #7b4312; -webkit-text-stroke: 6px #7b4312; text-shadow: 0 3px 4px #0007; animation: word .22s both }
+.word::after { content: attr(data-text); position: absolute; inset: 0; background: linear-gradient(#fffbe2 20%, #ffd98a 55%, #f0ae4a 80%); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-stroke: 0; text-shadow: none }
+@keyframes word { 0% { scale: 1.7; opacity: 0 } 70% { scale: .94; opacity: 1 } }
+/* 牌型大字 */
+.shout { --ink: #0f4c9c; --face: #fff, #a8e6ff 45%, #3fa8ff; position: fixed; z-index: 4; display: flex; gap: 2px; margin: 0; transform: translate(-50%, -50%); pointer-events: none; animation: gone .25s .88s both }
+.shout.pair { --ink: #5a1d92; --face: #fff, #f0c4ff 45%, #b765f5 }
+.shout.steel { --ink: #263545; --face: #fff, #cfd9e4 40%, #7f93a8 55%, #e9f0f6 }
+.shout.fire { --ink: #8c1206; --face: #fffbd0, #ffd93b 45%, #ff7a18 }
+.shout.gold { --ink: #8a3d00; --face: #fffbd8, #ffdf6a 45%, #ffa21c }
+.shout span { position: relative; font-size: calc(52px * var(--k)); color: var(--ink); -webkit-text-stroke: calc(9px * var(--k)) var(--ink); text-shadow: 0 4px 6px #0008; animation: stamp .3s cubic-bezier(.2, 1.6, .4, 1) both }
+.shout span::after { content: attr(data-text); position: absolute; inset: 0; background: linear-gradient(var(--face)); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-stroke: 0; text-shadow: none }
+.shout.run span { animation-name: slip }
+.shout.steel span { animation-timing-function: cubic-bezier(.5, 0, .9, .4) }
+@keyframes stamp { from { transform: scale(2.6); opacity: 0 } }
+@keyframes slip { from { transform: translateX(-90px) skewX(24deg); opacity: 0 } }
+@keyframes gone { to { opacity: 0; transform: translate(-50%, -80%) } }
+.bomb-ball { position: fixed; z-index: 4; left: -23px; top: -23px; width: 46px; height: 46px; border-radius: 50%; background: radial-gradient(circle at 34% 26%, #c5cede, #55607a 22%, #20273a 52%, #090c16); box-shadow: 0 10px 16px #0006; pointer-events: none }
+.bomb-ball::before { content: '♠'; position: absolute; inset: 0; display: grid; place-items: center; color: #ffffff40; font-size: 24px }
+.bomb-ball::after { content: ''; position: absolute; left: 32px; top: -9px; width: 15px; height: 15px; border-radius: 50%; background: radial-gradient(#fff, #ffe14a 45%, #ff7a1a); box-shadow: 0 0 16px 7px #ffb52e }
+.white-out { position: fixed; inset: 0; z-index: 4; background: radial-gradient(#fff, #ffd66b); pointer-events: none; animation: white .45s both }
+@keyframes white { from { opacity: .85 } to { opacity: 0 } }
+[data-game=guandan] #flash { display: none }
+/* 记牌条 */
+.seen { position: fixed; z-index: 1; left: 6px; right: 6px; top: 56px; display: grid; grid-template-columns: repeat(15, 1fr); overflow: hidden; border-radius: 8px; background: #04302cd9; color: #a9d8cb; font: 700 13px/20px "Microsoft YaHei", sans-serif; text-align: center; pointer-events: none }
+.seen[hidden] { display: none }
+.seen span + span { box-shadow: -1px 0 0 #ffffff1c }
+.seen b { display: block; background: #ffffff14; color: #fff }
+.seen .many b { color: #ffd25e }
+.seen .none { opacity: .4 }
+@media (min-aspect-ratio: 1/1) { .seen { right: auto; width: 344px } }
+@media (min-width: 1000px) { .seen { width: 480px; font-size: 15px; line-height: 23px } }
+/* 结算：不用卡片，直接铺在牌桌上。绶带、三颗星、两队对阵 */
+[data-game=guandan] #over { overflow: hidden; background: radial-gradient(circle at 50% 40%, #0a5c50d9, #021a18f2 75%); animation: dim .3s both }
+[data-game=guandan] #over:has(.lose) { background: radial-gradient(circle at 50% 38%, #35475ce6, #0c131cf5 75%) }
+[data-game=guandan] #over:has(.win)::before { content: ''; position: absolute; left: 50%; top: 24%; width: 190vmax; height: 190vmax; margin: -95vmax; background: repeating-conic-gradient(#ffe08a38 0 9deg, #0000 9deg 20deg); -webkit-mask: radial-gradient(#000, #0000 42%); mask: radial-gradient(#000, #0000 42%); animation: spin 40s linear infinite }
+@keyframes dim { from { opacity: 0 } }
+@keyframes spin { to { rotate: 360deg } }
+#over #effects { z-index: 0 }
+.end { position: relative; z-index: 1; display: grid; justify-items: center; width: min(100%, 560px); color: #fff; font-family: "Microsoft YaHei", "PingFang SC", sans-serif }
+.banner { position: relative; width: min(100%, 430px); margin-bottom: 2px; animation: drop .45s cubic-bezier(.2, 1.5, .4, 1) both }
+.banner svg { display: block; width: 100%; overflow: visible }
+.banner > svg { filter: drop-shadow(0 7px 9px #0007) }
+.win { --a: #ff8a5c; --b: #ee3f2c; --c: #c5211a; --d: #b81f19; --e: #7d0f10; --rim: #ffd873; --ink: #8a1408; --face: #fffdf0 20%, #ffe79a 55%, #ffb93c 85% }
+.lose { --a: #93a8c2; --b: #64799a; --c: #4b5d7b; --d: #43536e; --e: #2b374b; --rim: #c9d6e8; --ink: #27344a; --face: #fff 25%, #dfe8f3 55%, #a9bad0 85% }
+#band .a { stop-color: var(--a) } #band .b { stop-color: var(--b) } #band .c { stop-color: var(--c) }
+#tail .d { stop-color: var(--d) } #tail .e { stop-color: var(--e) }
+.banner .fold { fill: #0008 }
+.banner .line { fill: none; stroke: var(--rim); stroke-width: 2.5; opacity: .85 }
+.banner h1 { position: absolute; left: 50%; top: 58%; margin: 0; translate: -50% -50%; font: 400 clamp(56px, 17.5vw, 78px)/1 var(--big); letter-spacing: .08em; text-indent: .08em; white-space: nowrap; color: var(--ink); -webkit-text-stroke: 11px var(--ink); text-shadow: 0 5px 5px #0006 }
+.banner h1::after { content: attr(data-text); position: absolute; inset: 0; background: linear-gradient(var(--face)); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-stroke: 0; text-shadow: none }
+.stars { display: flex; justify-content: center; align-items: flex-end; height: 58px; margin-bottom: -6px }
+.stars i { width: 50px; margin: 0 -1px; rotate: -14deg }
+.stars i:nth-child(2) { width: 64px; margin-bottom: 9px; rotate: 0deg }
+.stars i:nth-child(3) { rotate: 14deg }
+.stars path { fill: #00000059; stroke: #ffffff30; stroke-width: 2; stroke-linejoin: round }
+.stars .lit path { fill: #ffcf3a; stroke: #b56400; stroke-width: 2.5 }
+.stars .lit svg { filter: drop-shadow(0 2px 0 #b56400) drop-shadow(0 0 9px #ffd54fa8); animation: stamp .35s .45s cubic-bezier(.2, 1.6, .4, 1) both }
+.stars .lit:nth-child(1) svg { animation-delay: .6s }
+.stars .lit:nth-child(3) svg { animation-delay: .75s }
+.lose .stars { visibility: hidden; height: 12px }
+.why { margin: 0 0 14px; font-size: 18px; font-weight: 800; text-shadow: 0 2px 3px #0009; letter-spacing: .04em }
+.win .why { color: #ffe9a6 }
+.lose .why { color: #dbe5f1 }
+.teams { display: flex; gap: 10px; width: 100% }
+.teams section { --t1: #2b8be0; --t2: #11477f; position: relative; flex: 1; min-width: 0; display: grid; justify-items: center; padding: 25px 6px 14px; border-radius: 16px; background: linear-gradient(var(--t1), var(--t2)); box-shadow: inset 0 1px 0 #fff6, inset 0 0 0 1px #ffffff24, 0 8px 16px #0006; animation: from-left .4s .15s ease-out both }
+.teams .them { --t1: #d9503f; --t2: #7c1f1c; animation-name: from-right }
+.teams section:not(.best) { filter: saturate(.82) brightness(.9) }
+.teams .best { box-shadow: inset 0 1px 0 #fff9, 0 0 0 3px #ffd569, 0 0 26px #ffc93d73, 0 8px 16px #0006 }
+.teams h2 { position: absolute; left: 50%; top: -11px; translate: -50%; margin: 0; padding: 0 15px; border-radius: 12px; background: #fff; color: var(--t2); font-size: 14px; line-height: 23px; box-shadow: 0 2px 4px #0004 }
+.teams .best h2 { background: linear-gradient(#fff0b3, #ffcb45); color: #7a3d00 }
+.pair { display: flex; justify-content: center; gap: 8px; width: 100% }
+.hero { position: relative; margin: 0; width: clamp(62px, 18.5vw, 88px); text-align: center }
+.hero .pic { width: 100%; border-radius: 50%; box-shadow: 0 4px 8px #0005 }
+.hero .ring { fill: #fff }
+.hero b { position: relative; z-index: 1; display: block; width: max-content; margin: -14px auto 0; padding: 0 10px; border-radius: 11px; background: linear-gradient(#a4b0bf, #6c7a8c); color: #fff; font: 400 15px/21px var(--big); letter-spacing: .06em; box-shadow: inset 0 1px 0 #fff8, 0 2px 4px #0005; animation: stamp .3s .55s both }
+.place0 b { background: linear-gradient(#ffc84a, #ee7d10); }
+.place1 b { background: linear-gradient(#b7cfe8, #6d8fb5); animation-delay: .65s }
+.place2 b { background: linear-gradient(#dfa273, #a5622f); animation-delay: .75s }
+.place3 b { animation-delay: .85s }
+.place0 .ring { fill: #ffd23f }
+.place0 .pic { box-shadow: 0 0 0 2px #b56400, 0 4px 10px #0006 }
+.hero figcaption { margin-top: 4px; font-size: 14px; font-weight: 700; text-shadow: 0 1px 2px #0008 }
+.crown { position: absolute; left: 50%; top: -17px; width: 48%; translate: -50%; rotate: 7deg; filter: drop-shadow(0 2px 2px #0005); animation: drop .4s .7s both }
+/* 打到几：两张小牌，旧的翻成新的 */
+.level { display: flex; align-items: center; justify-content: center; gap: 9px; height: 66px; margin-top: 9px }
+.level i { display: grid; place-items: center; width: 46px; height: 62px; border-radius: 7px; background: linear-gradient(#fff, #e9edf1); color: var(--t2); font: 700 38px/1 "Times New Roman", serif; letter-spacing: -.06em; box-shadow: 0 0 0 1px #0002, 0 4px 8px #0005 }
+.level .was { width: 32px; height: 43px; font-size: 25px; opacity: .72 }
+.level .was + u { width: 17px; height: 16px; background: #fff; clip-path: polygon(0 32%, 48% 32%, 48% 0, 100% 50%, 48% 100%, 48% 68%, 0 68%) }
+.level u ~ .now { animation: turn .45s .85s both }
+.level small { font-size: 15px; font-weight: 700; opacity: .9 }
+.best .now { color: #c4281b; box-shadow: 0 0 0 2px #ffd23f, 0 4px 10px #0006 }
+.us.best .now { color: #1760ad }
+@keyframes turn { from { transform: perspective(300px) rotateY(180deg) scale(.7); opacity: 0 } 60% { transform: perspective(300px) rotateY(0) scale(1.18); opacity: 1 } }
+/* 从 2 到 A 走了多远 */
+.road { display: flex; gap: 2px; width: min(88%, 190px); margin-top: 11px }
+.road i { flex: 1; height: 6px; border-radius: 3px; background: #0000004d }
+.road .on { background: #ffffffd0 }
+.road .new { background: #ffd23f; box-shadow: 0 0 6px #ffd23f; animation: mood .4s .95s both }
+#over .next { position: relative; width: min(74%, 270px); height: 54px; margin-top: 20px; border-radius: 27px; background: linear-gradient(#ffe695, #ffc23c 48%, #ff9f1e 52%, #ffb443); color: #fff; font: 900 23px/1 "Microsoft YaHei", "PingFang SC", sans-serif; letter-spacing: .12em; text-indent: .12em; text-shadow: 0 1px 0 #b05a00, 0 -1px 0 #b05a00, 1px 0 0 #b05a00, -1px 0 0 #b05a00, 0 2px 2px #7a3b0066; box-shadow: inset 0 2px 1px #ffffffd0, inset 0 -3px 5px #e0700055, 0 4px 0 #c06a08, 0 9px 14px #0005; animation: rise .35s .5s both }
+#over .next::before { content: ''; position: absolute; inset: 4px 18px auto; height: 14px; border-radius: 14px; background: linear-gradient(#ffffff8c, #ffffff14) }
+#over .next:active { translate: 0 3px }
+/* 观战时的两个按钮并排 */
+.choose { position: relative; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 12px; width: 100% }
+.choose .main { flex: 1; width: auto }
+#over .choose .stay { flex: none; width: auto; height: 44px; margin: 0; padding: 0 18px; border-radius: 22px; background: #ffffff2e; color: #fff; font-size: 16px; font-weight: 700; box-shadow: none }
+.end .choose { margin-top: 10px }
+.rise { flex: 0 0 100%; text-align: center; margin: 0 !important; font-size: 15px; font-weight: 700; color: #ffe9a8 }
+.card .rise { color: #7a5a12 }
+#over .choose .next { width: min(56%, 230px); margin: 0 }
+#over .card .stay { background: #e8edf5; color: #4a5872 }
+@media (min-width: 900px) and (min-height: 700px) { .end { zoom: 1.22 } }
+@keyframes drop { from { transform: translateY(-70px) scale(1.15); opacity: 0 } }
+@keyframes rise { from { transform: translateY(26px); opacity: 0 } }
+@keyframes from-left { from { transform: translateX(-60px); opacity: 0 } }
+@keyframes from-right { from { transform: translateX(60px); opacity: 0 } }
 button:focus-visible, a:focus-visible { outline: 3px solid #ffb800; outline-offset: 2px }
 
 #over { position: fixed; z-index: 3; inset: 0; display: grid; place-items: center; background: #14203a8c; padding: 14px }
@@ -117,7 +360,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid #ffb800; outline-offs
 .sum .more { background: #ffe9b8; color: #8a5200 }
 .card ul { margin: 0 0 16px; padding: 0; list-style: none }
 .card li { display: flex; align-items: center; gap: 12px; padding: 6px 4px; border-bottom: 1px solid #e8edf5 }
-.card li img { width: 36px; height: 36px; border-radius: 50%; background: #d9e4f2 }
+.card li .pic { width: 40px }
 .card li span { margin-left: auto; font-weight: 700; color: #53627c }
 .card li .win { color: #d02e22 }
 .card li small { width: 88px; text-align: right; color: #8490a5 }
@@ -128,16 +371,219 @@ dialog ul { padding-left: 20px; display: grid; gap: 8px }
 dialog::backdrop { background: #14203a8c }
 @media (min-aspect-ratio: 1/1) and (max-height: 560px) {
   main, [data-game=mahjong] main { padding: 6px 8px 4px }
-  header { inset: 6px 8px auto; justify-content: flex-start; gap: 6px }
+  header { inset: 6px calc(8px + var(--sr)) auto calc(8px + var(--sl)); justify-content: flex-start; gap: 6px }
   #help { margin-left: 0 }
   #status { margin: 0 }
-  #say { position: fixed; left: 8px; top: 50px; margin: 0; max-width: 140px; padding: 5px 12px; border-radius: 14px; font-size: 13px }
-  #acts { position: fixed; right: 10px; top: 54%; width: min(38vw, 330px); min-height: 0 }
+  #say { position: fixed; left: calc(8px + var(--sl)); top: 50px; margin: 0; max-width: 140px; padding: 5px 12px; border-radius: 14px; font-size: 13px }
+  #acts { position: fixed; right: calc(10px + var(--sr)); top: 54%; width: min(38vw, 330px); min-height: 0 }
   #acts button { height: 42px; font-size: 16px; padding: 0 6px }
-  /* 掼蛋手牌叠得高，按钮放到桌子右边的空处，分两行 */
-  [data-game=guandan] #acts { top: 56px; width: 25vw; flex-wrap: wrap; padding: 0 }
-  [data-game=guandan] #acts :is(.main, :disabled) { flex: 1 0 100%; max-width: none }
+  /* 唬牌报点数时，按钮放高一点，不压住 10 到 K */
+  [data-game=bluff] #acts { top: 37% }
   #hand { padding: 10px 4px 4px; gap: 4px }
-  #hand.tiles { --w: min(5.4vw, 46px) !important }
+  #hand.tiles { --w: min((100vw - var(--sl) - var(--sr) - 20px) / 17.7 - 3px, 46px) !important }
+}
+@media (min-aspect-ratio: 1/1) and (min-height: 561px) { [data-game=guandan] .seat { --side: 70px } [data-game=guandan] .seat.p0 { --side: 50px } [data-game=guandan] .seat b { font-size: 14px } }
+@media (max-width: 420px) {
+  [data-game=guandan] #acts { gap: 7px }
+  [data-game=guandan] #acts button { font-size: 20px }
+  [data-game=guandan] #extra { gap: 5px; right: 6px }
+  [data-game=guandan] #extra > button { padding: 0 10px; font-size: 14px }
+  [data-game=guandan] #extra .suit { width: 27px; font-size: 25px }
+  .flush { font-size: 13px }
+}
+@media (min-aspect-ratio: 1/1) and (max-height: 560px) {
+  [data-game=guandan] #acts { right: auto; width: min(50vw, 400px); gap: 8px }
+  [data-game=guandan] #acts button { height: 38px; font-size: 18px }
+  [data-game=guandan] #acts .auto { width: 150px }
+  .clock { width: 38px; height: 38px }
+  .clock b { font-size: 17px }
+  [data-game=guandan] #say { max-width: 46vw; padding: 3px 13px; font-size: 13px }
+  [data-game=guandan] .seat { --side: 48px }
+  [data-game=guandan] .seat.p0 { --side: 44px }
+  [data-game=guandan] .seat.p2 { --side: 40px }
+  /* 上面是返回和帮助按钮，黄牌子改挂在名字下面 */
+  [data-game=guandan] .seat.upright.warn span { top: calc(100% + 3px) }
+  [data-game=guandan] .seat.p0.upright.warn span { top: -11px }
+  [data-game=guandan] .seat b { padding: 1px 7px; font-size: 12px }
+  .word { font-size: 30px }
+  /* 没有底栏，工具竖着排在右下角 */
+  [data-game=guandan] main::after { display: none }
+  [data-game=guandan] #extra { right: calc(6px + var(--sr)); bottom: calc(8px + var(--safe) / 2); flex-direction: column; align-items: stretch; width: 66px; height: auto; gap: 5px }
+  [data-game=guandan] #extra > button { height: 30px; padding: 0; font-size: 14px }
+  .flush { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border-radius: 10px; background: #0003 }
+  .flush span { grid-column: 1 / -1; margin: 0; padding-top: 3px; font-size: 11px; text-align: center }
+  [data-game=guandan] #extra .suit { width: 33px; height: 28px; font-size: 22px }
+  #extra .seeing { position: fixed; left: 50%; bottom: calc(5px + var(--safe) / 2); translate: -50%; padding: 2px 14px; background: #04302ce0; font-size: 13px }
+  /* 记牌竖着放在左边，不占中间 */
+  .seen { left: calc(6px + var(--sl)); right: auto; top: auto; bottom: calc(72px + var(--safe) / 3); width: 72px; grid-template-columns: repeat(3, 1fr); font-size: 10.5px; line-height: 17px }
+  .seen span { display: flex; justify-content: center; gap: 2px }
+  .seen b { background: none }
+  .levels span { width: 38px }
+  #status.levels { height: 40px }
+}
+/* 横屏手机的结算：压扁，按钮不用滚就能点到 */
+@media (min-aspect-ratio: 1/1) and (max-height: 560px) {
+  .card { width: min(620px, 100%); padding: 12px 22px 16px }
+  .card h1 { font-size: 28px }
+  .card p { margin: 0 0 8px }
+  .card ul { display: grid; grid-template-columns: 1fr 1fr; gap: 0 26px; margin-bottom: 10px }
+  .card li { padding: 4px }
+  .card li .pic { width: 32px }
+  .card button { height: 44px }
+  .sum, .row { margin-bottom: 8px }
+  .end { width: min(100%, 660px) }
+  .banner { width: 270px }
+  .banner h1 { font-size: 50px; -webkit-text-stroke-width: 8px }
+  .stars { height: 38px; margin-bottom: -5px }
+  .stars i { width: 34px }
+  .stars i:nth-child(2) { width: 44px; margin-bottom: 6px }
+  .lose .stars { height: 4px }
+  .why { margin-bottom: 15px; font-size: 15px }
+  .teams { gap: 16px }
+  .teams section { grid-template: "p l" auto "p r" auto / auto auto; justify-content: center; column-gap: 16px; padding: 19px 10px 9px }
+  .pair { grid-area: p }
+  .hero { width: 64px }
+  .hero figcaption { margin-top: 1px }
+  .level { grid-area: l; margin: 0 }
+  .road { grid-area: r; width: 112px; margin: 6px 0 0 }
+  #over .next { height: 44px; margin-top: 14px; font-size: 19px }
+  .end .choose { margin-top: 10px }
+  .rise { flex: none }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important } }
+
+/* 矮窗口的结算表收紧，按钮不用滚就能点到 */
+@media (max-height: 700px) { .card { padding: 14px 20px } .card h1 { font-size: 32px } .card p { margin: 0 0 8px } .card li { padding: 2px 4px } .card li .pic { width: 32px } .sum, .row { margin-bottom: 8px } }
+@media (max-height: 640px) and (max-aspect-ratio: 1/1) { .end .choose { margin-top: 6px; gap: 5px 12px } #over .choose .next { height: 46px; font-size: 20px } }
+
+/* ---- 联机：选玩法、等人、名牌上的状态 ---- */
+.seat .who { display: inline-block; max-width: 6em; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom }
+.seat b .mark { margin-left: 4px; padding: 0 4px; border-radius: 6px; background: #8b98a8; color: #fff; font: 700 10px/14px "Microsoft YaHei", "PingFang SC", sans-serif; vertical-align: 1px }
+[data-game=guandan] .seat b { position: relative }
+[data-game=guandan] .seat b .mark { background: #0005 }
+/* 两边的名牌窄，状态挂到头像角上，不压旁边的牌 */
+.seat.side .who, .seat.upright .who { max-width: 4em }
+.seat.side b .mark { position: absolute; left: -5px; right: auto; top: -5px; margin: 0 }
+[data-game=guandan] .seat.upright b .mark { position: absolute; left: 50%; bottom: calc(100% + var(--side) - 21px); translate: -50%; margin: 0; background: #06332ee0; line-height: 15px }
+[data-game=guandan] .seat.upright.warn b .mark { display: none }
+#say[data-left]::after { content: attr(data-left); font-variant-numeric: tabular-nums }
+#strip { position: fixed; z-index: 6; left: 50%; top: 54px; translate: -50%; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 10px; width: max-content; max-width: calc(100vw - 20px); padding: 9px 18px; border-radius: 22px; background: #7a2417f2; color: #fff; font-size: 15px; font-weight: 700; text-align: center; box-shadow: 0 4px 14px #0006 }
+/* 结算时不挡标题 */
+body:has(#over:not([hidden])) #strip:not(:has(button)) { display: none }
+#strip button { height: 34px; padding: 0 14px; border-radius: 17px; background: #fff; color: #7a2417; font-weight: 700 }
+#leave p { margin: 6px 0 16px; font-weight: 600 }
+#leave .go { margin-top: 10px; background: #e8edf5; color: #4a5872; box-shadow: none }
+#gate { position: fixed; z-index: 5; inset: 0; overflow: auto; display: grid; place-items: center; padding: 56px 14px 20px; background: radial-gradient(circle at 50% 35%, #17917f, #0a5f55 60%, #06443d); color: #fff }
+[data-game=mahjong] #gate { background: radial-gradient(circle at 50% 35%, #4fa38f, #2b7767 60%, #1c5a4d) }
+body:has(#gate) header { z-index: 6 }
+body:has(#gate) header > :not(#home) { visibility: hidden }
+#gate.busy { cursor: progress }
+#gate.busy button { pointer-events: none; opacity: .7 }
+#gate h1 { margin: 0; font: 400 clamp(38px, 11vmin, 58px)/1.1 var(--big); color: #ffe9a8; text-align: center; letter-spacing: .04em; text-shadow: 0 2px 0 #7b4312, 0 4px 8px #0006 }
+.menu { display: grid; gap: 11px; width: min(430px, 100%) }
+.nick { justify-self: center; display: flex; align-items: center; gap: 9px; margin-top: 4px; padding: 3px 16px 3px 4px; border-radius: 26px; background: #0003 }
+.nick .pic { width: 42px; --team: #21a4f2 }
+.nick input { width: 8.5em; height: 38px; border: 0; border-bottom: 2px solid #ffffff59; background: none; color: #fff; font: 700 18px "Microsoft YaHei", "PingFang SC", sans-serif; outline: 0 }
+.nick input:focus { border-color: #ffd86b }
+.nick input::placeholder, .code input::placeholder { color: #ffffff8c }
+.trouble { margin: 0; min-height: 20px; color: #ffd9a0; font-size: 14px; font-weight: 700; text-align: center }
+.way { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 84px; padding: 10px 18px 10px 14px; border-radius: 20px; text-align: left; color: #3b2208; background: linear-gradient(#ffe695, #ffbe3d); box-shadow: inset 0 2px 1px #ffffffc4, 0 5px 0 #b96a0b, 0 10px 18px #0004 }
+.way.room { color: #0d2e4d; background: linear-gradient(#c4e6ff, #79b8f8); box-shadow: inset 0 2px 1px #ffffffc4, 0 5px 0 #3d72b8, 0 10px 18px #0004 }
+.way.solo { color: #1d3b34; background: linear-gradient(#f3f7f4, #cfddd7); box-shadow: inset 0 2px 1px #fff, 0 5px 0 #8ba39a, 0 10px 18px #0004 }
+.way:active { translate: 0 3px }
+.way .faces { flex: none; display: flex; justify-content: center; width: 104px }
+.way .faces .pic { flex: none; width: 48px; --team: #fff }
+.way .faces .pic + .pic { margin-left: -20px }
+.way b { display: block; font-size: 21px; line-height: 1.25 }
+.way small { display: block; font-size: 13px; font-weight: 600; line-height: 1.35; opacity: .82 }
+.code { display: flex; justify-content: center; gap: 10px; margin-top: 4px }
+.code input { width: 9em; height: 42px; border: 0; border-radius: 21px; background: #0000003d; color: #fff; text-align: center; font: 700 17px "Microsoft YaHei", sans-serif; letter-spacing: .06em }
+.code button { height: 42px; padding: 0 20px; border-radius: 21px; background: #ffffff2e; font-weight: 700 }
+.waiting { display: grid; justify-items: center; gap: 10px; width: min(470px, 100%) }
+.ring4 { position: relative; display: grid; grid-template: ". n ." auto "w c e" auto ". s ." auto / 1fr 1.25fr 1fr; align-items: center; justify-items: center; gap: 6px 4px; width: 100%; padding: 14px 6px; border-radius: 40px; background: #0000002b; box-shadow: inset 0 0 0 2px #ffffff1f }
+.spot { display: grid; justify-items: center; min-width: 88px; --team: #ffce54 }
+.spot.us { --team: #21a4f2 }
+.spot.them { --team: #ef4d40 }
+.s0 { grid-area: s } .s1 { grid-area: e } .s2 { grid-area: n } .s3 { grid-area: w }
+.spot .pic { width: clamp(56px, 15vmin, 74px); margin-top: 8px }
+.spot.none .pic { opacity: .75; animation: hope 1.6s infinite alternate }
+@keyframes hope { to { opacity: .4 } }
+.spot b { max-width: 7em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px }
+.spot small { min-height: 17px; font-size: 12px; font-weight: 700; color: #ffe39a }
+.tools { display: flex; gap: 5px; margin-top: 2px }
+.tools button { height: 32px; padding: 0 10px; border-radius: 16px; background: #ffffff30; font-size: 13px; font-weight: 700; white-space: nowrap }
+.middle { grid-area: c; display: grid; justify-items: center; gap: 2px }
+.middle small { font-size: 13px; font-weight: 700; opacity: .85 }
+.middle strong { font: 400 clamp(34px, 10vmin, 50px)/1 var(--big); letter-spacing: .06em; color: #ffe9a8 }
+.copy { height: 34px; margin-top: 6px; padding: 0 14px; border-radius: 17px; background: #ffe695; color: #4a2b00; font-size: 14px; font-weight: 800; max-width: 100%; overflow: hidden; text-overflow: ellipsis }
+.note { margin: 0; font-size: 15px; font-weight: 700; text-align: center }
+.waiting .trouble:empty { display: none }
+.acts { display: flex; justify-content: center; gap: 12px; width: 100% }
+.acts button { height: 50px; padding: 0 22px; border-radius: 25px; font-size: 18px; font-weight: 900; white-space: nowrap }
+.acts .main { flex: 0 1 260px; background: linear-gradient(#ffe695, #ffb52f); color: #4a2b00; box-shadow: inset 0 2px 1px #ffffffd0, 0 4px 0 #b96a0b, 0 9px 14px #0004 }
+.acts .plain { background: #ffffff2b }
+/* 横屏手机：左边桌子，右边按钮；三种玩法排成一行 */
+@media (min-aspect-ratio: 1/1) and (max-height: 560px) {
+  #gate { padding: 10px 14px 10px 58px }
+  #gate h1 { font-size: 30px }
+  .menu { grid-template-columns: repeat(3, 1fr); gap: 8px 12px; width: min(760px, 100%) }
+  .menu > :not(.way) { grid-column: 1 / -1 }
+  .menu .trouble:empty { display: none }
+  .menu .tip { margin: 0; font-size: 12px }
+  .way { min-height: 0 }
+  .way { flex-direction: column; justify-content: center; gap: 4px; padding: 10px; text-align: center }
+  .waiting { grid-template: "r t" auto "r n" auto "r p" auto "r a" auto / 1.25fr 1fr; gap: 6px 22px; width: min(780px, 100%); align-content: center }
+  .waiting h1 { grid-area: t; align-self: end }
+  .ring4 { grid-area: r; padding: 4px 6px; border-radius: 28px; gap: 0 4px }
+  .spot .pic { width: 52px }
+  .waiting .note { grid-area: n }
+  .waiting .trouble { grid-area: p }
+  .waiting .acts { grid-area: a; flex-direction: column; align-items: center }
+  .acts .main { flex: none; width: 220px }
+}
+/* 矮窗口：等人那一屏收紧，按钮留在屏幕里 */
+@media (max-aspect-ratio: 1/1) and (max-height: 700px) {
+  #gate { padding-top: 14px; padding-bottom: 12px }
+  #gate h1 { font-size: 36px }
+  .waiting { gap: 7px }
+  .ring4 { padding: 4px 6px; gap: 0 4px }
+  .spot .pic { width: 54px }
+  .way { min-height: 74px }
+}
+@media (min-width: 900px) and (min-height: 700px) { .menu, .waiting { zoom: 1.3 } }
+/* 结算表放不下时表格自己滚，按钮一直看得见 */
+.card > .main, .card > .choose { position: sticky; bottom: -2px }
+@media (min-aspect-ratio: 1/1) and (max-height: 380px) {
+  .card { padding: 8px 20px 12px }
+  .card h1 { font-size: 24px }
+  .card .row .tile { width: 30px }
+  .card .row, .card .sum, .card ul { margin-bottom: 5px }
+  .card li { padding: 1px 4px }
+  .card button { height: 40px }
+}
+#gate .tip { margin: 2px 0 0; font-size: 13px; font-weight: 600; text-align: center; color: #d8f0e6 }
+.full { margin: 0 6px 0 0 !important; font-size: 20px }
+@media (max-aspect-ratio: 1/1) { .full { display: none } }
+@media (min-aspect-ratio: 1/1) and (max-height: 560px) { :is([data-game=mahjong], [data-game=bluff]) #say { max-width: 108px } }
+/* 没放大时不许双指放大；放大了就全放开，好缩回来（见 zoom.js） */
+html:not(.zoomed) body { touch-action: pan-x pan-y }
+html.zoomed, html.zoomed * { touch-action: auto !important }
+@media (max-aspect-ratio: 1/1) and (max-height: 599px) { .seen { top: 50px; line-height: 14px } }
+/* iPhone 横屏带地址栏时特别矮，结算再收一圈 */
+@media (min-aspect-ratio: 1/1) and (max-height: 380px) {
+  #over { padding: 4px calc(12px + var(--sr)) calc(4px + var(--safe) / 2) calc(12px + var(--sl)) }
+  .banner { width: 210px }
+  .banner h1 { font-size: 38px; -webkit-text-stroke-width: 7px }
+  .stars { height: 27px; margin-bottom: -4px }
+  .stars i { width: 25px }
+  .stars i:nth-child(2) { width: 33px; margin-bottom: 4px }
+  .why { margin: 0 0 13px; font-size: 14px }
+  .teams section { padding: 14px 10px 6px }
+  .hero { width: 54px }
+  .hero b { margin-top: -12px; font-size: 13px; line-height: 18px }
+  .hero figcaption { font-size: 12px }
+  #over .next, #over .choose .stay { height: 38px }
+  .end .choose { margin-top: 7px }
+  #over .next { margin-top: 8px }
+  #over .choose .next { margin-top: 0 }
+}

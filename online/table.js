@@ -1,6 +1,7 @@
 import { Board, colorsOf, heroes, inks, pictures, sides } from './board.js';
 import { maps, flightPath, ringIndex } from './maps.mjs';
 import { sound, soundButton } from './sound.js';
+import './zoom.js';
 
 const turnMs = 30000, maxMisses = 3;
 

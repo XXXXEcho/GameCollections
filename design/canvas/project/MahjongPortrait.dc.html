@@ -128,6 +128,50 @@ class Component extends DCLogic {
     o.name = '一二三四五六七八九'[n - 1] + '索';
     return o;
   }
+  // ---- 座位与观战席（麻将、掼蛋共用）----
+  // 四个座位加一张观战席，一共五个人。me 是屏幕下方那一家：坐着时是你自己，站起来后是你正在看的那家。
+  // auto 表示你站着，四家都由电脑打。folk 是每个座位归谁，guest 是观战席上的人；人换了座，分数跟人走。
+  // 位子有人就不能坐。vacant 是空着的座位（-1 没有）：你刚站起来的头几秒，或者一局打完有人起身。没人坐，就归 folk 里那个人。
+  // queued 表示你在排队，有空位下一局就坐；waited 是站着看完了几局。own 表示空着的是你刚站起来的那个位子。
+  me = 0;
+  auto = false;
+  folk = [0, 1, 2, 3];
+  guest = 4;
+  purse = 0;
+  vacant = -1;
+  own = false;
+  queued = false;
+  waited = 0;
+  PEOPLE = ['你', '小林', '大伟', '老陈', '小橘'];
+  bot(k) { return k !== this.me || this.auto; }
+  // 座位 k 上的人和观战席上的人对换
+  exchange(k) {
+    [this.folk[k], this.guest] = [this.guest, this.folk[k]]; this.NAME = this.folk.map((p) => this.PEOPLE[p]);
+    if (this.points) { const n = this.points[k]; this.points = this.points.map((v, i) => (i === k ? this.purse : v)); this.purse = n; }
+  }
+  // 站起来：位子先空五秒，还能坐回去；过后观战席上的人坐下，接着打你这手牌
+  standUp() {
+    if (this.auto) return; this.exchange(this.me); this.handOver(); this.auto = true; this.vacant = this.me; this.own = true; this.queued = false; this.waited = 0; this.look(this.me);
+    clearTimeout(this.chair); this.chair = setTimeout(() => this.relieve(), 5000);
+  }
+  relieve() { clearTimeout(this.chair); if (this.vacant < 0) return; this.vacant = -1; this.own = false; this.setState({}); }
+  // 轮到空着的位子，等人坐下再走
+  seated(who, go, wait) { const step = () => (this.vacant === who && !this.state.over ? wait(300, step) : go()); step(); }
+  // 站着时换一家看。你的位子还空着就去看别人的牌，等于不要这位子了
+  watch(k) { if (!this.auto || k === this.me) return; if (!this.state.over) this.relieve(); this.look(k); }
+  // 有空位就坐；没有就排队，再点一次取消
+  sitDown() {
+    if (!this.auto) return; if (this.vacant < 0 || this.state.over) { this.queued = !this.queued; return this.setState({}); }
+    this.takeSeat(); this.look(this.me); this.takeOver();
+  }
+  takeSeat() { clearTimeout(this.chair); this.me = this.vacant; this.exchange(this.me); this.auto = false; this.vacant = -1; this.own = false; this.queued = false; }
+  // 一局打完，你在站着看：有时会有人起身。排着队的话，最多等两局
+  rising() {
+    clearTimeout(this.chair); if (!this.auto) return; this.waited++; if (this.vacant >= 0) return;
+    if (this.waited > (this.queued ? 1 : 2) || Math.random() < (this.queued ? 0.7 : 0.5)) this.vacant = Math.floor(Math.random() * 4);
+  }
+  // 下一局开始：排着队又有空位就坐下，不然起身的人坐回来
+  newRound() { if (!this.auto || this.vacant < 0) return; if (this.queued) this.takeSeat(); else { this.vacant = -1; this.own = false; } }
   // 福州麻将单机：你对三家电脑。规则出处见 docs/research/福州麻将规则.md。
   // 座位逆时针：0 你，1 下家小林（右），2 对家大伟（上），3 上家老陈（左）
   // 牌：1w 万、1t 筒、1s 索；花牌 1z–7z 东南西北中发白各四张，1h–8h 春夏秋冬梅兰竹菊各一张
@@ -144,7 +188,7 @@ class Component extends DCLogic {
     [...hand, '9w', '9w', '9w', this.GOLD, ...pools.flat(), ...flowers.flat()].forEach((c) => { const i = deck.indexOf(c); if (i >= 0) deck.splice(i, 1); });
     const plain = deck.filter((c) => !this.isFlower(c)).splice(0, 48); plain.forEach((c) => deck.splice(deck.indexOf(c), 1));
     this.state = {
-      ...this.blank(), phase: 'claim', turn: 3, last: '6s', from: 3, hands: [hand, plain.slice(0, 16), plain.slice(16, 32), plain.slice(32)], pools, flowers, wall: deck.slice(0, 62),
+      ...this.blank(), phase: 'claim', asked: 0, turn: 3, last: '6s', from: 3, hands: [hand, plain.slice(0, 16), plain.slice(16, 32), plain.slice(32)], pools, flowers, wall: deck.slice(0, 62),
       sets: [[{ kind: 'peng', tiles: list('9w 9w 9w') }], [], [], []], can: { hu: false, peng: true, kong: false, chi: [['5s', '7s'], ['7s', '8s']] }
     };
   }
@@ -155,7 +199,7 @@ class Component extends DCLogic {
   deck() { return this.shuffle([...this.KIND, ...this.FLOWER.slice(0, 7)].flatMap((k) => [k, k, k, k]).concat(this.FLOWER.slice(7))); }
   blank() {
     const four = () => [[], [], [], []];
-    return { phase: 'wait', hands: four(), sets: four(), flowers: four(), pools: four(), calls: ['', '', '', ''], goldOut: [false, false, false, false], passed: [], can: null, offer: null, last: '', from: -1, rob: false, sel: -1, chi: false, drawn: false, fresh: false, final: false, over: null };
+    return { phase: 'wait', hands: four(), sets: four(), flowers: four(), pools: four(), calls: ['', '', '', ''], goldOut: [false, false, false, false], passed: four(), asked: -1, can: null, offer: null, last: '', from: -1, rob: false, sel: -1, chi: false, drawn: false, fresh: false, final: false, over: null };
   }
   sorted(hand) { const all = [...this.KIND, ...this.FLOWER], o = (c) => (c === this.GOLD ? -1 : all.indexOf(c)); return [...hand].sort((a, b) => o(a) - o(b)); }
   swap(list, k, value) { return list.map((x, i) => (i === k ? value : x)); }
@@ -168,7 +212,7 @@ class Component extends DCLogic {
     clearTimeout(this.timer); if (this.dealer == null) this.dealer = Math.floor(Math.random() * 4);
     // 牌墙末尾是牌头，正常摸牌从这里拿；开头是牌尾，补花、补杠和开金从这里拿
     const wall = this.deck(), hands = [0, 1, 2, 3].map((k) => wall.splice(0, k === this.dealer ? 17 : 16)); this.GOLD = '';
-    this.setState({ ...this.blank(), wall, turn: this.dealer, hands: hands.map((h) => this.sorted(h)) }); this.later(900, () => this.bloom());
+    this.newRound(); this.setState({ ...this.blank(), wall, turn: this.dealer, hands: hands.map((h) => this.sorted(h)) }); this.later(900, () => this.bloom());
   }
   bloom() {
     const s = this.state; if (!s.hands.flat().some((c) => this.isFlower(c))) return this.open();
@@ -197,8 +241,8 @@ class Component extends DCLogic {
   rushNext(list) {
     const one = list[0]; if (!one) { this.setState({ phase: 'wait', offer: null, drawn: true, fresh: true }); return this.act(this.dealer); }
     const go = () => { if (one.drop) this.setState({ pools: this.swap(this.state.pools, one.who, [one.drop]) }); this.win(one.who, one.hand, { as: one.as }); };
-    if (one.who) return go();
-    this.setState({ phase: 'offer', offer: { ask: { 天胡: '起手就成牌了', 三金倒: '起手三张金，不用成牌也能胡', 抢金: '加上翻出来的金，你就成牌了' }[one.as], yes: one.as, go, no: () => this.rushNext(list.filter((x) => x.who)) } });
+    if (this.vacant === one.who) return this.later(300, () => this.rushNext(list)); if (this.bot(one.who)) return go();
+    this.setState({ phase: 'offer', asked: one.who, offer: { ask: { 天胡: '起手就成牌了', 三金倒: '起手三张金，不用成牌也能胡', 抢金: '加上翻出来的金，你就成牌了' }[one.as], yes: one.as, go, no: () => this.rushNext(list.filter((x) => x.who !== one.who)) } });
   }
 
   // ---- 胡牌判定 ----
@@ -235,7 +279,7 @@ class Component extends DCLogic {
   idle(hand) { const rest = hand.filter((c) => c !== this.GOLD), g = hand.length - rest.length; return g > 0 && this.split(rest, g - 1, false); }
   // 别人打出（或补杠）这张，这家能不能胡：0 不能，1 能，2 能胡成金雀、金龙，优先
   canHu(who, tile) {
-    const s = this.state, hand = s.hands[who]; if (tile === this.GOLD || s.goldOut[who] || (who === 0 && s.passed.includes(tile))) return 0;
+    const s = this.state, hand = s.hands[who]; if (tile === this.GOLD || s.goldOut[who] || s.passed[who].includes(tile)) return 0;
     const got = this.shape([...hand, tile]); if (!got) return 0;
     return got !== '胡' ? 2 : this.idle(hand) ? 0 : 1;
   }
@@ -265,24 +309,33 @@ class Component extends DCLogic {
   // 摸一张；是花就亮出来，从牌尾再补
   pull(who, tail) {
     const s = this.state, wall = [...s.wall], tile = tail ? wall.shift() : wall.pop(), flower = this.isFlower(tile), hand = [...this.sorted(s.hands[who]), tile];
-    this.setState({ wall, turn: who, phase: 'wait', hands: this.swap(s.hands, who, hand), drawn: true, passed: who ? s.passed : [], calls: this.call(who, flower ? '补花 ' + this.face(tile).name : '') });
+    this.setState({ wall, turn: who, phase: 'wait', hands: this.swap(s.hands, who, hand), drawn: true, passed: this.swap(s.passed, who, []), calls: this.call(who, flower ? '补花 ' + this.face(tile).name : '') });
     if (!flower) return this.act(who);
     this.later(800, () => { const q = this.state; this.setState({ hands: this.swap(q.hands, who, hand.slice(0, -1)), flowers: this.swap(q.flowers, who, [...q.flowers[who], tile]) }); this.pull(who, true); });
   }
-  act(who) { if (who) this.later(750, () => this.think(who)); else this.setState({ phase: 'discard', turn: 0, sel: -1, can: null, chi: false }); }
+  act(who) { if (this.bot(who)) this.later(750, () => this.think(who)); else this.setState({ phase: 'discard', turn: who, sel: -1, can: null, chi: false }); }
+  // 站起来时，正等你拿主意的那一步由替你的人接着走
+  handOver(who = this.me) {
+    const s = this.state; if ((s.phase === 'discard' ? s.turn : s.asked) !== who) return; const { phase, offer, can, chi } = s, go = { discard: () => this.think(who), offer: () => offer.go(), claim: () => (can.hu ? this.win(who, [...s.hands[who], s.last], { from: s.from, rob: s.rob }) : this.settle(this.rest)) }[phase]; if (!go) return;
+    this.held = { phase, offer, can, chi }; this.setState({ phase: 'wait', offer: null, can: null, chi: false, sel: -1 });
+    this.later(800, () => this.seated(who, () => { this.held = null; go(); }, (ms, fn) => this.later(ms, fn)));
+  }
+  // 又坐回来：还等着的那一步原样交还给你
+  takeOver() { if (!this.held) return; clearTimeout(this.timer); this.setState(this.held); this.held = null; }
+  look(k) { this.me = k; this.setState({ sel: -1 }); }
   // 最后几张：每人摸一张，不出牌、不吃碰杠，能胡就算自摸
   finale(who, n, i = 0) {
     if (i === n) return this.draw();
     const k = (who + i) % 4, wall = [...this.state.wall], tile = wall.pop(), flower = this.isFlower(tile);
-    this.setState({ wall, final: true, phase: 'wait', turn: k, last: '', rob: false, drawn: true, calls: this.call(k, '摸到' + (k && !flower ? '一张' : this.face(tile).name)), ...(flower ? { flowers: this.swap(this.state.flowers, k, [...this.state.flowers[k], tile]) } : { hands: this.swap(this.state.hands, k, [...this.sorted(this.state.hands[k]), tile]) }) });
+    this.setState({ wall, final: true, phase: 'wait', turn: k, last: '', rob: false, drawn: true, calls: this.call(k, '摸到' + (k !== this.me && !flower ? '一张' : this.face(tile).name)), ...(flower ? { flowers: this.swap(this.state.flowers, k, [...this.state.flowers[k], tile]) } : { hands: this.swap(this.state.hands, k, [...this.sorted(this.state.hands[k]), tile]) }) });
     const on = () => this.finale(who, n, i + 1), got = !flower && this.selfWin(k), go = () => this.win(k, this.state.hands[k]);
-    if (got && !k) return this.setState({ phase: 'offer', offer: { ask: '最后一张摸到' + this.face(tile).name, yes: got, go, no: on } });
+    if (got && !this.bot(k)) return this.setState({ phase: 'offer', asked: k, offer: { ask: '最后一张摸到' + this.face(tile).name, yes: got, go, no: on } });
     this.later(1000, got ? go : on);
   }
 
   // ---- 电脑 ----
   think(who) {
-    const s = this.state, hand = s.hands[who]; if (this.selfWin(who)) return this.win(who, hand);
+    if (!this.bot(who)) return this.act(who); if (this.vacant === who) return this.later(300, () => this.think(who)); const s = this.state, hand = s.hands[who]; if (this.selfWin(who)) return this.win(who, hand);
     const kong = this.kongs(who).find((q) => { const rest = hand.filter((c) => c !== q.tile); return q.kind === 'add' || !this.waits(this.without(hand, [q.tile])).length || this.waits(rest).length; });
     if (kong && Math.random() < 0.9) return this.kong(who, kong);
     this.drop(who, this.worst(hand));
@@ -301,35 +354,45 @@ class Component extends DCLogic {
     this.setState({ hands: this.swap(s.hands, who, this.sorted(hand)), pools: this.swap(s.pools, who, [...s.pools[who], tile]), last: tile, from: who, turn: who, phase: 'wait', sel: -1, drawn: false, fresh: false, rob: false, calls: ['', '', '', ''], goldOut: tile === this.GOLD ? this.swap(s.goldOut, who, true) : s.goldOut });
     this.later(700, () => this.ask(who, tile));
   }
-  throwOut(i) { this.drop(0, i); }
+  throwOut(i) { this.order('drop', this.state.hands[this.me][i]); }
+  // 真人的每一步都走这里，联机时由服务器调用。不该他走、走法不成立就不理，返回假
+  order(kind, data, who = this.me) {
+    const s = this.state, hand = s.hands[who], { can } = s; if ((s.phase === 'discard' ? s.turn : s.asked) !== who || !['discard', 'claim', 'offer'].includes(s.phase)) return false;
+    const kong = s.phase === 'discard' && kind === 'kong' && this.kongs(who).find((q) => q.tile === data), go = {
+      discard: { drop: hand.includes(data) && (() => this.drop(who, hand.lastIndexOf(data))), hu: kind === 'hu' && this.selfWin(who) && (() => this.win(who, hand)), kong: kong && (() => this.kong(who, kong)) },
+      claim: can && { pass: () => this.pass(), hu: can.hu && (() => this.win(who, [...hand, s.last], { from: s.from, rob: s.rob })), peng: can.peng && (() => this.claim(who, 'peng', [s.last, s.last])), open: can.kong && (() => this.claim(who, 'open', [s.last, s.last, s.last])), chi: Number.isInteger(data) && can.chi[data] && (() => this.claim(who, 'chi', can.chi[data])) },
+      offer: { yes: () => s.offer.go(), no: () => s.offer.no() }
+    }[s.phase][kind];
+    if (!go) return false; go(); return true;
+  }
   // 先胡（金雀、金龙优先，再按座次），再碰杠，最后下家吃
   ask(from, tile) {
     const { hands } = this.state, order = [1, 2, 3].map((d) => (from + d) % 4), steps = this.hus(order, tile);
     if (tile !== this.GOLD) {
-      const pair = order.find((k) => this.count(hands[k], tile) > 1); if (pair === 0 || (pair && Math.random() < 0.6)) steps.push({ who: pair, act: 'peng' });
-      if (this.chis(order[0], tile).length && (order[0] === 0 || Math.random() < 0.35)) steps.push({ who: order[0], act: 'chi' });
+      const pair = order.find((k) => this.count(hands[k], tile) > 1); if (pair !== undefined && (!this.bot(pair) || this.vacant === pair) || (pair !== undefined && Math.random() < 0.6)) steps.push({ who: pair, act: 'peng' });
+      if (this.chis(order[0], tile).length && (!this.bot(order[0]) || this.vacant === order[0] || Math.random() < 0.35)) steps.push({ who: order[0], act: 'chi' });
     }
     this.after = () => this.next((from + 1) % 4); this.settle(steps);
   }
   hus(order, tile) { return order.map((who) => ({ who, act: 'hu', worth: this.canHu(who, tile) })).filter((x) => x.worth).sort((a, b) => b.worth - a.worth); }
   settle(steps) {
     const step = steps[0], { last, from, hands, rob } = this.state; if (!step) return this.after();
-    const { who } = step;
-    if (who === 0) {
-      const have = (act) => steps.some((x) => x.who === 0 && x.act === act), peng = have('peng'), taken = steps.some((x) => x.who && x.act === 'peng');
-      this.rest = steps.filter((x) => x.who); return this.setState({ phase: 'claim', chi: false, can: { hu: have('hu'), peng, kong: peng && this.count(hands[0], last) === 3, chi: have('chi') && !taken ? this.chis(0, last) : [] } });
+    const { who } = step; if (this.vacant === who) return this.later(300, () => this.settle(steps));
+    if (!this.bot(who)) {
+      const have = (act) => steps.some((x) => x.who === who && x.act === act), peng = have('peng'), taken = steps.some((x) => x.who !== who && x.act === 'peng');
+      this.rest = steps.filter((x) => x.who !== who); return this.setState({ phase: 'claim', asked: who, chi: false, can: { hu: have('hu'), peng, kong: peng && this.count(hands[who], last) === 3, chi: have('chi') && !taken ? this.chis(who, last) : [] } });
     }
     if (step.act === 'hu') return this.win(who, [...hands[who], last], { from, rob });
     if (step.act === 'chi') return this.claim(who, 'chi', this.chis(who, last)[0]);
     const three = this.count(hands[who], last) === 3; this.claim(who, three ? 'open' : 'peng', three ? [last, last, last] : [last, last]);
   }
-  pass() { const s = this.state; if (s.can && s.can.hu) this.setState({ passed: [...s.passed, s.last] }); this.setState({ phase: 'wait', chi: false, can: null }); this.settle(this.rest); }
+  pass() { const s = this.state; if (s.can && s.can.hu) this.setState({ passed: this.swap(s.passed, s.asked, [...s.passed[s.asked], s.last]) }); this.setState({ phase: 'wait', chi: false, can: null }); this.settle(this.rest); }
   // 吃 chi、碰 peng、明杠 open
   claim(who, kind, tiles) {
     const s = this.state, set = { kind, tiles: this.sorted([...tiles, s.last]) };
     this.setState({ hands: this.swap(s.hands, who, this.without(s.hands[who], tiles)), pools: this.swap(s.pools, s.from, s.pools[s.from].slice(0, -1)), sets: this.swap(s.sets, who, [...s.sets[who], set]), last: '', turn: who, phase: 'wait', chi: false, can: null, sel: -1, drawn: false, calls: this.call(who, { chi: '吃', peng: '碰', open: '杠' }[kind] + this.face(s.last).name) });
     if (kind === 'open') return this.later(900, () => this.pull(who, true));
-    if (who) this.later(1000, () => this.drop(who, this.worst(this.state.hands[who]))); else this.act(0);
+    if (this.bot(who)) this.later(1000, () => (this.bot(who) ? this.drop(who, this.worst(this.state.hands[who])) : this.act(who))); else this.act(who);
   }
   kong(who, { kind, tile }) {
     const s = this.state, hidden = kind === 'hidden', sets = hidden ? [...s.sets[who], { kind, tiles: [tile, tile, tile, tile] }] : s.sets[who].map((m) => (m.kind === 'peng' && m.tiles[0] === tile ? { kind, tiles: [tile, tile, tile, tile] } : m));
@@ -356,14 +419,14 @@ class Component extends DCLogic {
     // 被抢的杠不算数，退回碰；胡走的牌从河里拿掉
     if (rob) this.setState({ sets: this.swap(s.sets, from, s.sets[from].map((m) => (m.kind === 'add' && m.tiles[0] === tile ? { kind: 'peng', tiles: m.tiles.slice(1) } : m))) }); else if (!self) this.setState({ pools: this.swap(s.pools, from, s.pools[from].slice(0, -1)) });
     const sum = this.score(who, hand, { as, self }), how = as || (!self ? (rob ? '抢' + this.NAME[from] + '的杠，胡' : '胡了' + this.NAME[from] + '打的') + name : this.wins(hand) ? '自摸' + name : '拿齐三张金');
-    this.end({ who, big: who ? this.NAME[who] + '胡了' : '你胡了', text: how + (sum.title && sum.title !== as ? '，' + sum.title : ''), hand: this.sorted(hand), dealer: this.dealer, streak: this.streak, ...sum });
+    this.end({ who, big: this.NAME[who] + '胡了', text: how + (sum.title && sum.title !== as ? '，' + sum.title : ''), hand: this.sorted(hand), dealer: this.dealer, streak: this.streak, ...sum });
   }
   draw() { this.end({ who: null, big: '流局', text: '能摸的牌摸完了，不算分', dealer: this.dealer, streak: this.streak, pays: [0, 0, 0, 0] }); }
   // 庄家胡了或流局就接着坐庄，否则轮到下家
   end(over) {
-    clearTimeout(this.timer); this.points = this.points.map((n, k) => n + over.pays[k]);
+    clearTimeout(this.timer); this.held = null; this.points = this.points.map((n, k) => n + over.pays[k]);
     if (this.dealer != null) { if (over.who == null || over.who === this.dealer) this.streak++; else { this.dealer = (this.dealer + 1) % 4; this.streak = 0; } }
-    this.setState({ phase: 'over', over, last: '', offer: null, can: null, sel: -1, calls: ['', '', '', ''], hands: over.who == null ? this.state.hands : this.swap(this.state.hands, over.who, over.hand) });
+    this.rising(); this.setState({ phase: 'over', over, last: '', offer: null, can: null, sel: -1, calls: ['', '', '', ''], hands: over.who == null ? this.state.hands : this.swap(this.state.hands, over.who, over.hand) });
   }
 
   // ---- 你的操作 ----
@@ -374,30 +437,30 @@ class Component extends DCLogic {
   names(list) { return list.map((c) => this.face(c).name).join('、'); }
   // 现在该说什么、能按什么。main 是主按钮，win 是胡
   prompt() {
-    const s = this.state, hand = s.hands[0], last = s.last ? this.face(s.last).name : '', b = (t, go, kind = '') => ({ t, go, kind });
-    if (s.phase === 'offer') return { ask: s.offer.ask, acts: [b('过', s.offer.no, 'dim'), b(s.offer.yes, s.offer.go, 'win')] };
-    if (s.phase === 'claim') {
-      const { can } = s; if (s.chi) return { ask: '用哪两张吃？', acts: [b('返回', () => this.setState({ chi: false }), 'dim'), ...can.chi.map((p) => b([...p, s.last].map((c) => c[0]).sort().map((n) => '一二三四五六七八九'[n - 1]).join(''), () => this.claim(0, 'chi', p)))] };
-      const acts = [b('过', () => this.pass(), 'dim')];
-      if (can.chi.length) acts.push(b('吃', () => (can.chi.length > 1 ? this.setState({ chi: true }) : this.claim(0, 'chi', can.chi[0]))));
-      if (can.peng) acts.push(b('碰', () => this.claim(0, 'peng', [s.last, s.last]))); if (can.kong) acts.push(b('杠', () => this.claim(0, 'open', [s.last, s.last, s.last])));
-      if (can.hu) acts.push(b(s.rob ? '抢杠胡' : '胡', () => this.win(0, [...hand, s.last], { from: s.from, rob: s.rob }), 'win'));
+    const s = this.state, hand = s.hands[this.me], last = s.last ? this.face(s.last).name : '', b = (t, go, kind = '') => ({ t, go, kind }), mine = !this.auto && (s.phase === 'discard' ? s.turn : s.asked) === this.me;
+    if (mine && s.phase === 'offer') return { ask: s.offer.ask, acts: [b('过', () => this.order('no'), 'dim'), b(s.offer.yes, () => this.order('yes'), 'win')] };
+    if (mine && s.phase === 'claim') {
+      const { can } = s; if (s.chi) return { ask: '用哪两张吃？', acts: [b('返回', () => this.setState({ chi: false }), 'dim'), ...can.chi.map((p, i) => b([...p, s.last].map((c) => c[0]).sort().map((n) => '一二三四五六七八九'[n - 1]).join(''), () => this.order('chi', i)))] };
+      const acts = [b('过', () => this.order('pass'), 'dim')];
+      if (can.chi.length) acts.push(b('吃', () => (can.chi.length > 1 ? this.setState({ chi: true }) : this.order('chi', 0))));
+      if (can.peng) acts.push(b('碰', () => this.order('peng'))); if (can.kong) acts.push(b('杠', () => this.order('open')));
+      if (can.hu) acts.push(b(s.rob ? '抢杠胡' : '胡', () => this.order('hu'), 'win'));
       return { ask: this.NAME[s.from] + (s.rob ? '补杠' : '打出') + last, acts };
     }
-    if (s.phase === 'discard') {
-      const got = this.selfWin(0), kongs = this.kongs(0), acts = kongs.map((q) => b(kongs.length > 1 ? '杠' + this.face(q.tile).name : '杠', () => this.kong(0, q))); let ask = '点一张牌，打出去';
+    if (mine && s.phase === 'discard') {
+      const got = this.selfWin(this.me), kongs = this.kongs(this.me), acts = kongs.map((q) => b(kongs.length > 1 ? '杠' + this.face(q.tile).name : '杠', () => this.order('kong', q.tile))); let ask = '点一张牌，打出去';
       if (s.sel >= 0) {
         const c = hand[s.sel], rest = hand.filter((_, i) => i !== s.sel), waits = this.waits(rest); acts.push(b('打出', () => this.throwOut(s.sel)));
         ask = c === this.GOLD ? '金能当任何牌，打出后只能自摸' : waits.length > 8 ? '打这张，听 ' + waits.length + ' 种牌' : waits.length ? '打这张，听' + this.names(waits) : '再点一次也能打出';
       } else if (got) ask = got === '胡' ? '成牌了，可以胡' : '三张金到手，可以直接胡'; else if (kongs.length) ask = '可以杠' + this.names(kongs.map((q) => q.tile)) + '，也可以不杠直接出牌';
-      if (got) acts.push(b(got, () => this.win(0, hand), 'win')); return { ask, acts };
+      if (got) acts.push(b(got, () => this.order('hu'), 'win')); return { ask, acts };
     }
     if (s.phase === 'over') return { ask: '', acts: [b('再来一局', () => this.deal(), 'win')] };
-    const k = s.calls.findIndex((t) => t); let ask = !this.GOLD ? '补花，摸到花牌就亮出来换一张' : s.opening ? '开金：' + this.face(this.GOLD).name + '，能当任何牌' : k >= 0 ? this.NAME[k] + s.calls[k] : last ? this.NAME[s.from] + '打出' + last : s.turn ? '等' + this.NAME[s.turn] + '出牌' : '';
+    const k = s.calls.findIndex((t) => t); let ask = !this.GOLD ? '补花，摸到花牌就亮出来换一张' : s.opening ? '开金：' + this.face(this.GOLD).name + '，能当任何牌' : k >= 0 ? this.NAME[k] + s.calls[k] : last ? this.NAME[s.from] + '打出' + last : this.vacant === s.turn ? '位子空着，等人坐下' : this.bot(s.turn) ? '等' + this.NAME[s.turn] + '出牌' : '';
     if (s.final) ask = '最后几张，摸到就算，不出牌。' + ask; return { ask, acts: [] };
   }
   view(o) {
-    const s = this.state, hand = s.hands[0], { ask, acts } = this.prompt(), claiming = s.phase === 'claim', can = s.can || { chi: [] };
+    const s = this.state, hand = s.hands[this.me], { ask, acts } = this.prompt(), claiming = s.phase === 'claim', can = s.can || { chi: [] };
     const up = claiming ? hand.map((c, i) => ((s.chi || !can.peng ? can.chi.some((p) => p.includes(c)) : c === s.last) ? i : -1)) : [];
     const own = (c, i) => {
       const g = c === this.GOLD, on = s.sel === i;
@@ -411,7 +474,7 @@ class Component extends DCLogic {
     const look = { '': { bg: '#fdf8e8', ink: '#7a1224', edge: '#c4b487' }, dim: { bg: '#7d2233', ink: '#fbe6cb', edge: '#3f0712' }, win: { bg: '#f4c95a', ink: '#55101a', edge: '#a87417' } };
     return {
       groups: group(order), rows: [{ groups: group(order.slice(0, half)) }, { groups: group(order.slice(half)) }], tw: wide + 'px', th: Math.round(wide * 1.38) + 'px', pw: tall + 'px', ph: Math.round(tall * 1.38) + 'px',
-      gold: this.face(this.GOLD), left: this.left(), hasLast: !!s.last && s.phase !== 'over', last: this.face(s.last || '6s'), said: s.last ? this.NAME[s.from] + '打出' + this.face(s.last).name : '', ask, acts: acts.map((a) => ({ ...a, ...look[a.kind] })), melds: s.sets[0].map((m) => ({ label: '已亮出' + this.names(m.tiles), tiles: m.tiles.map((c) => this.face(c)) })),
+      gold: this.face(this.GOLD), left: this.left(), hasLast: !!s.last && s.phase !== 'over', last: this.face(s.last || '6s'), said: s.last ? this.NAME[s.from] + '打出' + this.face(s.last).name : '', ask, acts: acts.map((a) => ({ ...a, ...look[a.kind] })), melds: s.sets[this.me].map((m) => ({ label: '已亮出' + this.names(m.tiles), tiles: m.tiles.map((c) => this.face(c)) })),
       isOver: s.phase === 'over', over: s.over || {}, me: seat(0, '敏', s.chi && o.clear ? 0 : o.mine), size: s.chi ? '22px' : '28px', pad: s.chi ? '9px' : '12px', lin: seat(1, '林', o.side), wei: seat(2, '伟', o.top), chen: seat(3, '陈', o.side)
     };
   }

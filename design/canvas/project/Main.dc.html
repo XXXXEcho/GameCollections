@@ -45,8 +45,8 @@ a{color:#12332a}a:hover{color:#1d5443}
       <button id="edit-nickname" type="button" onClick="{{editNickname}}" aria-label="{{nicknameLabel}}" title="{{nicknameLabel}}" style="border: 0; width: 48px; height: 48px; border-radius: 50%; background: #12332a; color: #eef4e8; font: 700 20px 'Noto Sans SC', sans-serif; box-shadow: inset 0 0 0 4px #12332a, inset 0 0 0 5.5px #6f9a86, 0 4px 0 #071a14; margin-top: 6px; cursor: pointer">{{nicknameInitial}}</button>
     </div>
     <sc-if value="{{online}}">
-      <form class="join" action="/table">
-        <label>飞行棋 · 约好四位房号一起进
+      <form class="join" action="/join">
+        <label>朋友开好桌了？输四位房号
           <input name="join" aria-label="四位房号" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="0000" required autocomplete="off">
         </label>
         <button class="go">进桌</button>

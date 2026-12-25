@@ -1,8 +1,9 @@
 import io,glob,os
 face=io.open('src/face.js',encoding='utf-8').read()
 cards=io.open('src/cards.js',encoding='utf-8').read()
-mj=io.open('src/mj.js',encoding='utf-8').read()
-gd=io.open('src/gd.js',encoding='utf-8').read()
+seats=io.open('src/seats.js',encoding='utf-8').read()
+mj=seats+io.open('src/mj.js',encoding='utf-8').read()
+gd=seats+io.open('src/gd.js',encoding='utf-8').read()
 bluff=io.open('src/bluff.js',encoding='utf-8').read()
 for p in glob.glob('src/*.dc.html'):
     s=io.open(p,encoding='utf-8').read().replace('  /*FACE*/\n',face).replace('  /*CARDS*/\n',cards).replace('  /*MJ*/\n',mj).replace('  /*GD*/\n',gd).replace('  /*BLUFF*/\n',bluff).replace('@@QR@@',io.open('src/qr.txt',encoding='utf-8').read())

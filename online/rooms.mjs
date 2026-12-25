@@ -36,7 +36,7 @@ function changeBots(room, type, index) {
   });
 }
 
-export function connectRooms(io, addresses, { turnMs = 30000, reserveMs = 60000, botMs = 1800 } = {}) {
+export function connectRooms(io, addresses, { turnMs = 30000, reserveMs = 60000, botMs = 1800, taken = () => false } = {}) {
   const rooms = new Map();
 
   function broadcast(room) {
@@ -107,7 +107,7 @@ export function connectRooms(io, addresses, { turnMs = 30000, reserveMs = 60000,
   function create(code) {
     if (rooms.size >= 9000) throw new Error('房间已满，请稍后再试');
     if (!code) {
-      do { code = String(randomInt(10000)).padStart(4, '0'); } while (rooms.has(code));
+      do { code = String(randomInt(10000)).padStart(4, '0'); } while (rooms.has(code) || taken(code));
     }
     const room = { code, seats: Array(4).fill(null), map: defaultMap, game: null, revision: 0, deadline: 0 };
     rooms.set(code, room);
@@ -225,4 +225,5 @@ export function connectRooms(io, addresses, { turnMs = 30000, reserveMs = 60000,
       cleanup(room);
     });
   });
+  return { has: code => rooms.has(code) };
 }

@@ -314,3 +314,6 @@ button:focus-visible, a:focus-visible { outline: 3px solid #ffce3d; outline-offs
   .screen #timer { font-size: 3.2vh }
   .screen :is(#die, #tray) { width: 18vh; height: 18vh }
 }
+/* 没放大时不许双指放大；放大了就全放开，好缩回来（见 zoom.js） */
+html:not(.zoomed) body { touch-action: pan-x pan-y }
+html.zoomed, html.zoomed * { touch-action: auto !important }

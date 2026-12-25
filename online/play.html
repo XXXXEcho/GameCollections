@@ -3,7 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="凑一桌">
+  <link rel="apple-touch-icon" href="/icon.png">
   <title>凑一桌</title>
+  <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=ZCOOL+QingKe+HuangYou&display=swap">
   <link rel="stylesheet" href="/play.css">
   <script type="importmap">{"imports":{"three":"/three/build/three.module.min.js","three/addons/":"/three/examples/jsm/"}}</script>
   <script type="module" src="/play.js"></script>
@@ -24,6 +30,12 @@
     <div id="hand" role="group" aria-label="你的手牌"></div>
   </main>
   <section id="over" hidden></section>
+  <dialog id="leave">
+    <h2>离开这桌？</h2>
+    <p>人机会接着打你的牌。</p>
+    <form method="dialog"><button>接着打</button></form>
+    <button class="go" type="button">离开</button>
+  </dialog>
   <dialog id="rules">
     <h2></h2>
     <ul></ul>
