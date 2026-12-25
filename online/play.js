@@ -2,6 +2,7 @@
 import { pictures } from './toy.js';
 import { Table } from './table3d.js';
 import * as faces from './faces.js';
+import { sound, soundButton } from './sound.js';
 import { Mahjong, Guandan, Bluff } from './logic.js';
 
 const kind = new URLSearchParams(location.search).get('game');
@@ -27,7 +28,7 @@ function labelSize() {
   return [124 / (x1 - x0), 50 / (y1 - y0), 1 / (x1 - x0), 1 / (y1 - y0)];
 }
 const labels = [];
-function label(k, x, z, { name, note, count, active, speech, warn, badge, points, side }) {
+function label(k, x, z, { name, note, count, active, speech, warn, badge, points, side, mood }) {
   let node = labels[k];
   if (!node) {
     node = labels[k] = tag('div', 'seat');
@@ -35,12 +36,19 @@ function label(k, x, z, { name, note, count, active, speech, warn, badge, points
     face.src = pictures().faces[animals[k]];
     face.alt = '';
     node.append(face, tag('b'), tag('span'), tag('em'));
+    if (k === 1) node.classList.add('east');
     if (side) node.classList.add('side', side);
     el('labels').append(node);
   }
   node.children[1].replaceChildren(name, ...(badge ? [tag('i', '', badge)] : []), ...(points ? [tag('small', '', points)] : []));
   node.children[2].textContent = [count, note].filter(Boolean).join(side ? '\n' : ' · ');
   node.children[3].textContent = speech || '';
+  // 表情一变就重新冒一次
+  if (node.mood !== (mood || '')) {
+    node.mood = mood || '';
+    node.querySelector('.mood')?.remove();
+    if (mood) node.append(tag('u', 'mood', mood));
+  }
   node.classList.toggle('active', !!active);
   node.classList.toggle('warn', !!warn);
   const half = node.offsetWidth / 2 + 6;
@@ -57,10 +65,33 @@ function buttons(list) {
     return node;
   }));
 }
+// 桌子中间打一行大字，自己消失。
+function flash(text, good, spot) {
+  el('flash')?.remove();
+  if (!text) return;
+  const node = tag('p', good ? 'good' : '', text), box = el('table').getBoundingClientRect();
+  node.id = 'flash';
+  node.style.left = box.left + box.width / 2 + 'px';
+  node.style.top = (spot ?? box.top + box.height / 2) + 'px';
+  node.onanimationend = () => node.remove();
+  document.body.append(node);
+}
 function finish(over, again) {
   const panel = el('over');
-  panel.hidden = !over;
-  if (!over) return;
+  clearTimeout(finish.timer);
+  if (!over) {
+    panel.hidden = true;
+    finish.shown = false;
+    return;
+  }
+  // 先在桌上看清最后一手，再出结算。
+  if (!finish.shown) {
+    finish.shown = true;
+    finish.due = performance.now() + 1300;
+    flash(over.shout, over.good);
+    sound(over.good ? 'win' : over.shout ? 'lose' : 'bell');
+  }
+  finish.timer = setTimeout(() => { panel.hidden = false; }, Math.max(0, finish.due - performance.now()));
   const card = tag('div', 'card ' + (over.good ? 'good' : ''));
   card.append(tag('h1', '', over.title), tag('p', '', over.text));
   if (over.cards) {
@@ -133,6 +164,16 @@ const mahjong = {
       }
     }
     return this.readySet;
+  },
+  hear(s, was) {
+    if (s.wall.length > was.wall.length) sound('shuffle');
+    else if (s.opening && !was.opening) sound('gold');
+    else if (s.calls !== was.calls && s.calls.some(Boolean)) {
+      const text = s.calls.find(Boolean);
+      sound(text[0] === '补' && text[1] === '花' ? 'jump' : text[0] === '摸' ? 'tile' : 'slam');
+    } else if (s.pools.flat().length > was.pools.flat().length) sound('tile');
+    else if (s.phase !== was.phase && ['claim', 'offer'].includes(s.phase)) sound('turn');
+    else if (s.phase === 'discard' && was.phase !== 'discard') sound('tap');
   },
   render(s) {
     const [w, d] = table.shape, [tw, th] = [.77, 1.03], gold = game.GOLD;
@@ -277,7 +318,7 @@ const mahjong = {
 
     const o = s.over;
     finish(o && {
-      good: o.who === 0, title: o.big, text: o.text, cards: o.who == null ? null : [...s.sets[o.who].flatMap(set => set.tiles), ...o.hand].map(tile),
+      good: o.who === 0, shout: o.who == null ? '' : o.who ? game.NAME[o.who] + '胡了' : '胡！', title: o.big, text: o.text, cards: o.who == null ? null : [...s.sets[o.who].flatMap(set => set.tiles), ...o.hand].map(tile),
       sum: o.who == null ? null : [['底', 5], ['花 ' + o.flowers + ' 张', o.flower], ['杠', o.kong], ['金', o.gold], ...(o.streak ? [[o.who === o.dealer ? '连庄' : '庄家多付', o.streak]] : [])]
         .filter(([, value]) => value).map(([name, value], i) => [name, (i ? '+' : '') + value]).concat(o.times > 1 ? [['翻倍', '×2', 'more']] : [], o.bonus ? [[o.title, '+' + o.bonus, 'more']] : []),
       tally: [0, 1, 2, 3].map(k => [k, game.NAME[k], signed(o.pays[k]) || '0', '累计 ' + (signed(game.points[k]) || '0')])
@@ -298,6 +339,14 @@ const guandan = {
     return g;
   },
   shape(aspect) { return isTall() ? [8.2, Math.max(8.6, Math.min(10.4, 8.8 * aspect))] : [Math.max(10.6, Math.min(15, 8.2 / aspect / 1.05)), 8.2]; },
+  hear(s, was) {
+    if (s.turn === -1 && was.turn !== -1) sound('deal');
+    else if (s.tribute && s.tribute.step !== was.tribute?.step) sound({ gave: 'fly', returned: 'fly', refuse: 'home' }[s.tribute.step] || 'turn');
+    else if (s.trick && s.trick.cards !== was.trick?.cards) {
+      sound(s.trick.tier ? 'hit' : 'card');
+      if (s.trick.tier && !s.over) flash(s.trick.kind + '！', s.trick.by % 2 === 0);
+    } else if (s.turn === 0 && was.turn !== 0 && !s.over) sound('turn');
+  },
   render(s) {
     const [w, d] = table.shape, [, labelH] = labelSize(), names = -d / 2 + labelH * 1.5 + 2.05;
     // 记住这一圈每家出了什么，直到有人重新领出。
@@ -384,7 +433,7 @@ const guandan = {
       return row;
     }));
     finish(s.over && {
-      good: s.over.us, title: s.over.big, text: s.over.text, next: s.over.won ? '再打一场' : '下一副',
+      good: s.over.us, shout: s.over.us ? '赢了！' : '输了', title: s.over.big, text: s.over.text, next: s.over.won ? '再打一场' : '下一副',
       tally: [...s.out, ...[0, 1, 2, 3].filter(k => !s.out.includes(k))].map((k, i) => [k, game.NAME[k], ['头游', '二游', '三游', '末游'][i]])
     }, () => game.again());
   }
@@ -393,23 +442,43 @@ const guandan = {
 // ============ 唬牌 ============
 const bluff = {
   title: '唬牌',
-  rules: ['轮流扣牌报点数，一圈里大家都得报同一个点数。', '可以说真话，也可以掺假；手里没有也能硬说有。', '不信就掀开：有假，出牌的人收走整堆；全真，掀的人收走整堆。', '先出完手牌的人赢。'],
+  rules: ['轮流扣牌报点数，一圈里大家都得报同一个点数。', '可以说真话，也可以掺假；手里没有也能硬说有。', '不信就掀开：有假，出牌的人收走整堆；全真，掀的人收走整堆。', '最后一手也经得起掀，才算出完。先出完的人赢。', '三家脾气不一样，扣牌时会露出小表情：有人一说假话就冒汗，有人专门演给你看。多掀几次就摸得出来。', '名牌上写着他被抓过几回；你被抓得多，他们也更爱掀你。'],
   create() {
     const g = new Bluff({});
     g.again();
     return g;
   },
   shape(aspect) { return isTall() ? [7.8, Math.max(7, Math.min(9.6, 8.2 * aspect))] : [Math.max(10.4, Math.min(15, 7.6 / aspect / 1.05)), 7.6]; },
+  hear(s, was) {
+    if (s.phase === 'open' && was.phase !== 'open') {
+      // 一张一张翻完，才盖章说真假
+      const flips = s.laid.length * 420, node = el('table').getBoundingClientRect();
+      sound('tense');
+      this.told = false;
+      s.laid.forEach((_, i) => setTimeout(() => sound('flip'), 260 + i * 420));
+      setTimeout(() => {
+        if (game.state.phase !== 'open') return;
+        this.told = true;
+        const ours = s.loser !== 0;
+        flash(s.fake ? '假的！' : '真的！', ours, node.top + node.height * .56);
+        sound(s.loser === 0 ? 'bad' : s.fake ? 'hit' : 'home');
+        if (s.loser === 0) navigator.vibrate?.([60, 40, 90]);
+        game.changed();
+      }, flips + 520);
+    } else if (s.laid !== was.laid && s.laid.length) sound('card');
+    else if (s.phase === 'play' && was.phase !== 'play') sound(s.hands[0].length > was.hands[0].length + 1 ? 'deal' : 'turn');
+    else if (was.phase === 'open' && s.phase !== 'open') sound('fly');
+  },
   render(s) {
     const [w, d] = table.shape, [, labelH] = labelSize(), list = [];
     const hash = text => [...text].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 997, 7) / 997;
-    const claimed = s.laid.length, open = s.phase === 'open';
+    const claimed = s.laid.length, open = s.phase === 'open', told = open && this.told;
     // 真的有几张就堆几张；刚扣下的单独摆在牌堆前面。
     s.pile.forEach((code, i) => {
       const fresh = i >= s.pile.length - claimed, n = i - (s.pile.length - claimed);
       list.push(fresh ? {
         id: code, face: faces.poker(code), down: !open, x: (n - (claimed - 1) / 2) * 1.32, z: d / 2 - 1.15, scale: 1.3,
-        y: .02, from: seatAt(s.by), wait: n * .15, glow: open && game.rk(code) !== s.rank
+        y: .02, from: seatAt(s.by), wait: open ? .5 + n * 1.1 : n * .15, glow: told && game.rk(code) !== s.rank
       } : {
         id: code, face: faces.poker(code), down: true, x: (hash(code) - .5) * 1.7, z: -.15 + (hash(code + 'z') - .5) * .9, y: i * .036, scale: 1.1,
         turn: (hash(code + 't') - .5) * 2.4
@@ -420,7 +489,7 @@ const bluff = {
       const n = s.hands[k].length, step = Math.min(.32, room / Math.max(1, n - 1));
       s.hands[k].forEach((code, i) => list.push({ id: code, face: faces.poker(code), down: true, x: x + (i - (n - 1) / 2) * step, z, y: i * .008, scale: .56, from: [0, 0] }));
     };
-    fan(2, 0, -d / 2 + labelH + .55, w - 2.4);
+    fan(2, 0, -d / 2 + labelH + .68, w - 2.4);
     fan(3, -w / 2 + 1.35, -.2, 1.5);
     fan(1, w / 2 - 1.35, -.2, 1.5);
     table.place(list, s.loser >= 0 ? seatAt(s.loser) : [0, 0]);
@@ -428,7 +497,8 @@ const bluff = {
     const view = game.renderVals();
     const speaking = s.phase === 'play' ? 0 : s.by >= 0 && !s.note ? s.by : s.turn;
     const who = (k, x, z) => label(k, x, z, {
-      name: game.NAME[k], count: s.hands[k].length + ' 张', active: speaking === k && s.phase !== 'over',
+      name: game.NAME[k], count: s.hands[k].length + ' 张', note: game.caught[k] ? '被抓 ' + game.caught[k] + ' 回' : '', active: speaking === k && s.phase !== 'over',
+      mood: told ? (k === s.loser ? '😭' : k === s.lifter && s.fake || k === s.by && !s.fake ? '😎' : '') : !open && s.by === k ? s.tell : '',
       speech: s.by === k && claimed ? game.CN[claimed] + '张 ' + s.rank : s.note === game.NAME[k] + '不跟' ? '不跟' : '', warn: s.hands[k].length < 4
     });
     who(2, 0, -d / 2 + labelH / 2 + .1);
@@ -444,13 +514,13 @@ const bluff = {
     el('status').textContent = s.rank ? '这一圈都报 ' + s.rank : '新的一圈';
     const mine = s.hands[0].filter(code => game.rk(code) === s.rank).length;
     el('say').textContent = {
-      ask: game.NAME[s.by] + '说这是' + game.CN[claimed] + '张 ' + s.rank + '，你信吗？你手里有 ' + mine + ' 张',
-      open: view.said + '，' + (s.fake ? '有假' : '全是真的') + '！' + s.pile.length + ' 张全归' + game.NAME[s.loser],
+      ask: game.NAME[s.by] + '说这是' + game.CN[claimed] + '张 ' + s.rank + '，你信吗？' + (mine ? '你手里有 ' + mine + ' 张' : '你手里没有'),
+      open: told ? (s.fake ? '有假' : '全是真的') + '！' + s.pile.length + ' 张全归' + game.NAME[s.loser] : view.said + '……',
       play: s.by < 0 ? (s.sel.length ? '报哪个点数？' : '你起头：选一到四张扣下') : '跟着报 ' + s.rank + '，选几张扣下，真假随你',
       wait: s.note || (s.by === 0 ? '你说是' + game.CN[claimed] + '张 ' + s.rank + '，看有没有人掀' : s.by < 0 ? '等' + game.NAME[s.turn] + '起头' : '等' + game.NAME[s.turn])
     }[s.phase] || '';
     el('say').classList.toggle('call', ['ask', 'play', 'open'].includes(s.phase));
-    buttons(s.phase === 'over' ? [] : view.acts.map(a => a.bg === '#3d1a59' ? { text: a.t } : { text: a.t, go: a.go, look: a.bg === '#512a6d' ? 'second' : 'main' }));
+    buttons(s.phase === 'over' || open && !told ? [] : view.acts.map(a => a.bg === '#3d1a59' ? { text: a.t } : { text: a.t, go: a.go, look: a.bg === '#512a6d' ? 'second' : 'main' }));
 
     const extra = el('extra');
     extra.replaceChildren();
@@ -485,7 +555,7 @@ const bluff = {
       return row;
     }));
     finish(s.phase === 'over' && {
-      good: s.over === 0, title: s.over ? game.NAME[s.over] + '赢了' : '你赢了', text: s.over ? '下局多掀几次试试' : '牌全出完，没被掀翻',
+      good: s.over === 0, shout: s.over ? game.NAME[s.over] + '出完了' : '出完了！', title: s.over ? game.NAME[s.over] + '赢了' : '你赢了', text: s.over ? '下局多掀几次试试' : '牌全出完，没被掀翻',
       tally: [0, 1, 2, 3].sort((a, b) => s.hands[a].length - s.hands[b].length).map(k => [k, game.NAME[k], '剩 ' + s.hands[k].length + ' 张'])
     }, () => game.again());
   }
@@ -539,12 +609,15 @@ else {
   el('rules').querySelector('h2').textContent = screen.title;
   el('rules').querySelector('ul').replaceChildren(...screen.rules.map(text => tag('li', '', text)));
   el('help').onclick = () => el('rules').showModal();
+  el('help').before(soundButton());
   await faces.ready();
   table = new Table(el('stage'), el('table'), kind);
   game = screen.create();
-  let queued = false, wasMine = false;
+  let queued = false, wasMine = false, heard = game.state;
   const render = () => {
     queued = false;
+    if (heard !== game.state) screen.hear(game.state, heard);
+    heard = game.state;
     const box = el('table').getBoundingClientRect();
     table.setShape(...screen.shape(box.height / box.width));
     screen.render(game.state);

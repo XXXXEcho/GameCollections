@@ -28,7 +28,7 @@ a{color:#3b2a1e}a:hover{color:#6b2a08}
     <sc-for list="{{people}}" as="p" hint-placeholder-count="4">
       <div class="who" style="background: {{p.box}}; color: {{p.ink}}">
         <span class="coin" style="background: {{p.coin}}; color: {{p.coinInk}}">{{p.ch}}<sc-if value="{{p.crown}}" hint-placeholder-val="{{false}}"><svg class="crown" role="img" aria-label="身家第一" viewBox="0 0 24 18"><path d="M2 16L1 4l6 4 5-7 5 7 6-4-1 12z" fill="#ffd23f" stroke="#8a5a00" stroke-width="1.600" stroke-linejoin="round"></path></svg></sc-if></span>
-        <span class="cash" style="font-size: {{p.small}}">{{p.money}}</span><sc-if value="{{p.pal}}" hint-placeholder-val="{{false}}"><span class="pal" style="background: {{p.pink}}">{{p.pal}}</span></sc-if>
+        <span class="nm">{{p.name}}</span><span class="cash" style="font-size: {{p.small}}">{{p.money}}</span><sc-if value="{{p.pal}}" hint-placeholder-val="{{false}}"><span class="pal" style="background: {{p.pink}}">{{p.pal}}</span></sc-if>
         <span class="more"><b>{{p.sum}}</b><br>{{p.kit}}</span>
       </div>
     </sc-for>
@@ -41,6 +41,7 @@ a{color:#3b2a1e}a:hover{color:#6b2a08}
     <sc-if value="{{hasMap}}" hint-placeholder-val="{{false}}"><button class="key mini" aria-pressed="{{mapOn}}" onClick="{{seeMap}}">地图</button></sc-if>
     <button class="key mini" onClick="{{openBook}}">街册</button>
     <button class="key mini" aria-label="快进" onClick="{{rate}}">{{fast}}</button>
+    <sc-if value="{{hasMap}}" hint-placeholder-val="{{false}}"><button class="key mini note8" aria-label="静音" aria-pressed="{{hush}}" onClick="{{mute}}">♪</button></sc-if>
   </div>
   </sc-if>
 
@@ -68,7 +69,7 @@ a{color:#3b2a1e}a:hover{color:#6b2a08}
   <sc-if value="{{showCard}}" hint-placeholder-val="{{false}}">
     <div class="veil solo" onClick="{{hurry}}"><div class="flip">
       <span class="by">{{show.by}}</span>
-      <section class="face big" style="--k: {{show.ink}}"><strong class="fn" style="color: {{show.ink}}">{{show.name}}</strong><svg class="fa" aria-hidden="true" viewBox="0 0 200 200"><sc-for list="{{show.art}}" as="a" hint-placeholder-count="1"><path d="{{a.d}}" fill="{{a.f}}" stroke="{{a.s}}" stroke-width="{{a.w}}" opacity="{{a.o}}" transform="{{a.t}}" stroke-linecap="{{a.c}}" stroke-linejoin="round" fill-rule="{{a.r}}"></path></sc-for></svg><p>{{show.desc}}</p><span class="kind" style="color: {{show.ink}}">{{show.kind}}</span></section>
+      <section class="face big" style="--k: {{show.ink}}"><strong class="fn" style="color: {{show.ink}}">{{show.name}}</strong><sc-if value="{{showPic}}" hint-placeholder-val="{{false}}"><img class="fa star" alt="" src="{{show.pic}}"></sc-if><sc-if value="{{showArt}}" hint-placeholder-val="{{true}}"><svg class="fa" aria-hidden="true" viewBox="0 0 200 200"><sc-for list="{{show.art}}" as="a" hint-placeholder-count="1"><path d="{{a.d}}" fill="{{a.f}}" stroke="{{a.s}}" stroke-width="{{a.w}}" opacity="{{a.o}}" transform="{{a.t}}" stroke-linecap="{{a.c}}" stroke-linejoin="round" fill-rule="{{a.r}}"></path></sc-for></svg></sc-if><p>{{show.desc}}</p><span class="kind" style="color: {{show.ink}}">{{show.kind}}</span></section>
     </div></div>
   </sc-if>
 
@@ -151,10 +152,11 @@ a{color:#3b2a1e}a:hover{color:#6b2a08}
 
   <sc-if value="{{showOver}}" hint-placeholder-val="{{false}}">
     <div class="veil"><section class="over rise">
+      <sc-if value="{{overPic}}" hint-placeholder-val="{{false}}"><img class="champ" alt="" src="{{over.pic}}"></sc-if>
       <h1 style="margin: 0; padding: 13px 20px 12px; font: 400 30px/1.1 'WDXL Lubrifont SC', sans-serif; color: #fff; background: {{over.bg}}">收市，{{over.who}}身家最高</h1>
       <div style="padding: 10px 20px 17px; display: flex; flex-direction: column; gap: 8px">
         <sc-for list="{{over.list}}" as="r" hint-placeholder-count="4"><div style="display: flex; align-items: center; gap: 11px; font-size: 16px; font-weight: 700"><span style="font: 400 25px/1.1 'WDXL Lubrifont SC', sans-serif; width: 16px">{{r.n}}</span><span class="coin" style="background: {{r.bg}}; color: #fff; width: 32px; height: 32px; font-size: 16px">{{r.ch}}</span>{{r.name}}<span style="font-weight: 500">{{r.t}}</span><span style="margin-left: auto; font-weight: 900; font-size: 18px">{{r.sum}}</span></div></sc-for>
-        <sc-if value="{{canAgain}}" hint-placeholder-val="{{true}}"><button class="key" onClick="{{again}}" style="margin-top: 5px; height: 46px; border: 0; border-radius: 12px; background: #e2382d; color: #fff; font: 400 22px/1.1 'WDXL Lubrifont SC', sans-serif; box-shadow: 0 5px 0 #8f1a18">再开一天</button></sc-if>
+        <sc-if value="{{canAgain}}" hint-placeholder-val="{{true}}"><button class="key" onClick="{{again}}" style="margin-top: 5px; height: 46px; border: 0; border-radius: 12px; background: #e2382d; color: #fff; font: 400 22px/1.1 'WDXL Lubrifont SC', sans-serif; box-shadow: 0 5px 0 #8f1a18">再来一局</button></sc-if>
       </div>
     </section></div>
   </sc-if>

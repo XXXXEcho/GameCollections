@@ -130,7 +130,10 @@ class Component extends DCLogic {
     super(props);
     const list = (s) => s.split(' '), hand = list('3s 4h 5d 7h 9c Js Jd Kd Ac'), laid = list('Kh Ks 7c'), rest = this.deck().filter((c) => ![...hand, ...laid].includes(c));
     this.RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K']; this.NAME = ['你', '小林', '大伟', '老陈']; this.CN = ['', '一', '两', '三', '四'];
-    this.state = { phase: 'ask', hands: [hand, rest.splice(0, 7), rest.splice(0, 12), rest.splice(0, 13)], pile: [...rest, ...laid], laid, by: 3, rank: 'K', turn: 0, sel: [], passes: 0, note: '', loser: -1, over: null };
+    // 三个陪练脾气不同。lie 掺假的胆子，pass 没有就不跟的机会；tell 是扣牌时的小动作：说假话、说真话时各多大机会露出来
+    this.WAYS = [null, { lie: 0.18, pass: 0.5, tell: ['😅', 0.62, 0.12] }, { lie: 0.4, pass: 0.25, tell: ['😏', 0.55, 0.4] }, { lie: 0.3, pass: 0.4, tell: ['😌', 0.1, 0.55] }];
+    this.caught = [0, 0, 0, 0]; this.seen = [0, 0, 0, 0];
+    this.state = { tell: '', phase: 'ask', hands: [hand, rest.splice(0, 7), rest.splice(0, 12), rest.splice(0, 13)], pile: [...rest, ...laid], laid, by: 3, rank: 'K', turn: 0, sel: [], passes: 0, note: '', loser: -1, over: null };
   }
   componentWillUnmount() { clearTimeout(this.timer); }
   later(ms, fn) { clearTimeout(this.timer); this.timer = setTimeout(fn, ms); }
@@ -138,20 +141,21 @@ class Component extends DCLogic {
   rk(c) { return c.slice(0, -1); }
   sort(h) { return [...h].sort((a, b) => this.RANKS.indexOf(this.rk(a)) - this.RANKS.indexOf(this.rk(b))); }
   own(k, r) { return this.state.hands[k].filter((c) => this.rk(c) === r).length; }
-  again() { const d = this.deck(); this.setState({ phase: 'play', hands: [0, 1, 2, 3].map((k) => { const h = d.splice(0, 13); return k ? h : this.sort(h); }), pile: [], laid: [], by: -1, rank: '', turn: 0, sel: [], passes: 0, note: '', loser: -1, over: null }); }
+  again() { const d = this.deck(); this.caught = [0, 0, 0, 0]; this.seen = [0, 0, 0, 0]; this.setState({ tell: '', phase: 'play', hands: [0, 1, 2, 3].map((k) => { const h = d.splice(0, 13); return k ? h : this.sort(h); }), pile: [], laid: [], by: -1, rank: '', turn: 0, sel: [], passes: 0, note: '', loser: -1, over: null }); }
   lay(who, cards, rank) {
     const s = this.state, hands = s.hands.map((h, k) => (k === who ? h.filter((c) => !cards.includes(c)) : h));
-    this.setState({ hands, pile: [...s.pile, ...cards], laid: cards, by: who, rank, turn: who, sel: [], passes: 0, note: '', phase: who ? 'ask' : 'wait' });
+    const fake = cards.some((c) => this.rk(c) !== rank), T = who ? this.WAYS[who].tell : null;
+    this.setState({ tell: T && Math.random() < T[fake ? 1 : 2] ? T[0] : '', hands, pile: [...s.pile, ...cards], laid: cards, by: who, rank, turn: who, sel: [], passes: 0, note: '', phase: who ? 'ask' : 'wait' });
     if (!who) this.later(1300, () => this.others(-1));
   }
-  // 陪练只看自己的手牌猜：张数对不上必掀，张数越多、手牌越少越可疑
+  // 陪练只看自己的手牌猜：张数对不上必掀，张数越多、手牌越少越可疑；你被抓得越多，越没人信你
   others(skip) {
     const s = this.state, by = s.by; if (by < 0) return this.next();
-    for (let i = 1; i < 4; i++) { const k = (by + i) % 4; if (!k || k === by || k === skip) continue; const n = this.own(k, s.rank); if (n + s.laid.length > 4 || Math.random() < [0, 0.05, 0.12, 0.3, 0.45][s.laid.length] + n * 0.07 + (s.hands[by].length < 3 ? 0.3 : 0)) return this.lift(k); }
+    for (let i = 1; i < 4; i++) { const k = (by + i) % 4; if (!k || k === by || k === skip) continue; const n = this.own(k, s.rank); if (n + s.laid.length > 4 || Math.random() < [0, 0.03, 0.08, 0.2, 0.4][s.laid.length] + n * 0.1 + (s.hands[by].length < 3 ? 0.3 : 0) + (by ? 0 : Math.min(0.2, this.caught[0] * 0.07))) return this.lift(k); }
     this.next();
   }
   lift(who) {
-    const s = this.state, fake = s.laid.some((c) => this.rk(c) !== s.rank), loser = fake ? s.by : who; clearTimeout(this.timer);
+    const s = this.state, fake = s.laid.some((c) => this.rk(c) !== s.rank), loser = fake ? s.by : who; clearTimeout(this.timer); this.seen[s.by]++; if (fake) this.caught[s.by]++;
     this.setState({ phase: 'open', turn: s.by, sel: [], lifter: who, fake, loser });
   }
   settle() {
@@ -159,7 +163,7 @@ class Component extends DCLogic {
     this.setState({ hands }); if (!hands[s.by].length) return this.finish(s.by);
     this.lead(lead);
   }
-  lead(who) { this.setState({ pile: [], laid: [], by: -1, rank: '', passes: 0, loser: -1, turn: who, sel: [], phase: who ? 'wait' : 'play' }); if (who) this.later(1000, () => this.think(who)); }
+  lead(who) { this.setState({ tell: '', pile: [], laid: [], by: -1, rank: '', passes: 0, loser: -1, turn: who, sel: [], phase: who ? 'wait' : 'play' }); if (who) this.later(1000, () => this.think(who)); }
   finish(k) { clearTimeout(this.timer); this.setState({ phase: 'over', over: k, turn: k }); }
   next() {
     const s = this.state; if (s.by >= 0 && !s.hands[s.by].length) return this.finish(s.by);
@@ -168,10 +172,10 @@ class Component extends DCLogic {
   }
   pass(who) { this.setState({ note: this.NAME[who] + '不跟', turn: who, phase: 'wait', sel: [] }); this.later(who ? 850 : 300, () => this.next()); }
   think(who) {
-    const s = this.state, h = s.hands[who]; let rank = s.rank;
+    const s = this.state, W = this.WAYS[who], h = s.hands[who]; let rank = s.rank;
     if (!rank) { const n = {}; h.forEach((c) => { n[this.rk(c)] = (n[this.rk(c)] || 0) + 1; }); rank = Object.keys(n).sort((a, b) => n[b] - n[a])[0]; }
     const real = h.filter((c) => this.rk(c) === rank), junk = h.filter((c) => this.rk(c) !== rank).sort(() => Math.random() - 0.5); let cards = real.slice(0, 4);
-    if (!cards.length) { if (Math.random() < 0.45) return this.pass(who); cards = junk.slice(0, Math.random() < 0.6 ? 1 : 2); } else if (cards.length < 3 && Math.random() < 0.3) cards = [...cards, ...junk.slice(0, 1)];
+    if (!cards.length) { if (Math.random() < W.pass) return this.pass(who); cards = junk.slice(0, Math.random() < 0.6 ? 1 : 2); } else if (cards.length < 3 && Math.random() < W.lie) cards = [...cards, ...junk.slice(0, 1)];
     this.lay(who, cards, rank);
   }
   renderVals() {

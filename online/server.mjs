@@ -30,6 +30,11 @@ const publicFiles = new Map([
   ['/faces.js', ['text/javascript', 'faces.js']],
   ['/table3d.js', ['text/javascript', 'table3d.js']],
   ['/scenes.js', ['text/javascript', 'scenes.js']],
+  ['/minis.js', ['text/javascript', 'minis.js']],
+  ['/sculpt.js', ['text/javascript', 'sculpt.js']],
+  ['/rides.js', ['text/javascript', 'rides.js']],
+  ['/folk.js', ['text/javascript', 'folk.js']],
+  ['/sound.js', ['text/javascript', 'sound.js']],
   ['/toy.js', ['text/javascript', 'toy.js']],
   ['/maps.mjs', ['text/javascript', 'maps.mjs']],
   ['/sheet.html', ['text/html', '../design/preview/sheet.html']]

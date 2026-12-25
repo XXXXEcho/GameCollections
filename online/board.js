@@ -13,7 +13,8 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const smooth = t => t * t * (3 - 2 * t);
 
 export class Board {
-  constructor({ canvas, frame, die, seat, map, onPick }) {
+  constructor({ canvas, frame, die, seat, map, onPick, onEvent }) {
+    this.tell = onEvent;
     this.map = maps[map];
     this.theme = themes[map];
     this.frame = frame;
@@ -497,7 +498,11 @@ export class Board {
     g.clearRect(0, 0, 240, 240);
     g.drawImage(face, 10, 10 - Math.abs(Math.sin(progress * Math.PI * 2.5)) * left * 40, 220, 220);
   }
-  async throwDie(value) { await this.tween(560, t => this.drawDie(value, t)); this.drawDie(value); }
+  async throwDie(value) {
+    this.tell('dice');
+    await this.tween(560, t => this.drawDie(value, t));
+    this.drawDie(value);
+  }
 
   async fly(plane, to, ms, high, spin = 0) {
     const { node } = plane, from = node.position.clone(), yaw = node.rotation.y, size = node.scale.x;
@@ -527,6 +532,7 @@ export class Board {
       return at;
     };
     if (plane.s < 0) {
+      this.tell('takeoff');
       await this.fly(plane, land(0), 480, 1.4);
       plane.s = 0;
       this.shed(plane.node.position, seat, 10);
@@ -534,8 +540,10 @@ export class Board {
     for (const [i, stop] of move.stops.entries()) {
       if (plane.s === stop) continue;
       if (i === 0) {
+        let step = 0;
         while (plane.s !== stop) {
           plane.s += Math.sign(stop - plane.s);
+          this.tell('hop', step++);
           await this.fly(plane, land(plane.s), 95, .3);
         }
       } else {
@@ -543,9 +551,14 @@ export class Board {
         const line = map.jumps.some(([a, b]) => a === plane.s && b === stop);
         // 退回来的步数一格一格走，其余是跳。
         if (stop < plane.s) {
-          while (plane.s !== stop) await this.fly(plane, land(--plane.s), 95, .3);
+          let step = 6;
+          while (plane.s !== stop) {
+            this.tell('hop', step--);
+            await this.fly(plane, land(--plane.s), 95, .3);
+          }
         } else {
           plane.s = stop;
+          this.tell(line ? 'fly' : 'jump');
           await this.fly(plane, land(stop), line ? 850 : 330, line ? 2.4 : 1);
         }
         this.shed(plane.node.position, seat, line ? 12 : 5);
@@ -553,6 +566,7 @@ export class Board {
       const here = land(plane.s);
       for (const hit of hits) {
         if (hit.s < 0 || this.spot(hit.seat, hit.s).distanceTo(here) > .1) continue;
+        this.tell('hit', hit.seat);
         this.shed(here, hit.seat, 16, 1.5);
         hit.s = -1;
         await this.fly(hit, this.spot(hit.seat, -1, hit.n), 720, 2.6, 1);
@@ -560,6 +574,7 @@ export class Board {
       }
     }
     if (plane.s >= map.home) {
+      this.tell('home');
       this.shed(plane.node.position, seat, 40, 1.8);
       await this.wait(300);
       await this.fly(plane, this.spot(seat, -1, plane.n), 560, 1.8);

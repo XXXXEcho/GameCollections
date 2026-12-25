@@ -1,9 +1,14 @@
 // 大富翁的 3D 城市。规则、点选、落点牌、小戏都还是画板原来的代码；
 // 这里只替换底下的城市画面。相机与画板的等轴测投影完全对齐，两层叠在一起分毫不差。
 import {
-  T, box, ball, tube, put, bake, canvasTexture, makeRenderer, environment, animal, heroes, pictures, vehicle
+  T, box, ball, tube, put, bake, canvasTexture, makeRenderer, environment, pictures
 } from './toy.js';
 import { cities } from './cities.js';
+import { minis } from './minis.js';
+import { Figure, headshots, fullshot } from './folk.js';
+import { ride as makeRide } from './rides.js';
+import { quality, lamp } from './sculpt.js';
+import { sound, isMuted, toggle } from './sound.js';
 
 const root2 = Math.SQRT2;
 const mixColor = (a, b, k) => new T.Color(a).lerp(new T.Color(b), k);
@@ -341,18 +346,25 @@ function start(game) {
   scene.add(pools);
 
   // ---- 会动的 ----
+  // 先用细模拍好头像和全身照，再捏棋盘上用的小人。
+  const colors = game.P4.map(p => p.bg);
+  const url = shot => shot.toDataURL();
+  const faces = headshots(colors).map(shots => shots.map(url));
+  minis(game, cities.fuzhou((color, { night, glow, ...rest } = {}) => new T.MeshStandardMaterial({ color, roughness: .5, envMapIntensity: .45, ...rest, ...(night ? { emissive: glow || color, emissiveIntensity: night * .5 } : {}) })));
+  quality.k = .46;
+  // 走一个周期（两步）前进多少格，按各人腿长和步子算，脚才不打滑。
+  const strides = [.62, .58, .92, .9, .5, .86, .74, .76];
+  game.gait = person => strides[person.i];
   const actors = new Map();
   function actor(person) {
-    if (!actors.has(person)) {
-      const node = new T.Group();
-      const walker = person.i > 3;
-      const kind = walker ? ['chick', 'frog', 'pig', 'cat'][person.i - 4] : heroes[person.i];
-      const body = put(node, animal(kind, walker ? ['#e3a12c', '#6b5b8a', '#c9763c', '#4c5a70'][person.i - 4] : person.bg));
-      node.scale.setScalar(walker ? .24 : .3);
+    if (!actors.has(person.i)) {
+      const node = new T.Group(), figure = new Figure(person.i, person.bg);
+      node.scale.setScalar(person.i > 3 ? .33 : .37);
+      node.add(figure.node);
       scene.add(node);
-      actors.set(person, { node, body, ride: 'foot', rides: {} });
+      actors.set(person.i, { node, figure, ride: 'foot', rides: {} });
     }
-    return actors.get(person);
+    return actors.get(person.i);
   }
   function move(person, x, y) {
     // 与平面版的走路逻辑一致：跟着路人、转身、步幅。
@@ -366,25 +378,32 @@ function start(game) {
       const facing = Math.atan2(Math.sin(person.dir), Math.cos(person.dir));
       if (facing < -.05 || facing > 1.62) game.face2(person, facing < -.05 && facing > -2.36 ? 0 : Math.PI / 2, .09);
     }
-    const it = actor(person);
+    const it = actor(person), { node, figure } = it;
     const ride = person.ride ? game.mode(person) : 'foot';
     if (it.ride !== ride) {
-      if (it.rides[it.ride]) it.rides[it.ride].visible = false;
+      if (it.rides[it.ride]) it.rides[it.ride].node.visible = false;
       it.ride = ride;
       if (ride !== 'foot') {
-        if (!it.rides[ride]) {
-          const model = vehicle(ride, person.bg);
-          model.scale.setScalar(1.75);
-          it.rides[ride] = put(it.node, bake(new T.Group().add(model)));
-        }
-        it.rides[ride].visible = true;
+        it.rides[ride] ||= makeRide(ride, person.bg);
+        node.add(it.rides[ride].node);
+        it.rides[ride].node.visible = true;
       }
-      it.body.position.set(0, { foot: 0, bike: .74, scooter: .82, car: .72 }[ride], ride === 'foot' ? 0 : -.2);
+      figure.node.position.set(...(ride === 'foot' ? [0, 0, 0] : it.rides[ride].seat(figure)));
     }
-    const hop = ride === 'foot' ? Math.abs(Math.sin(person.step * Math.PI * 2)) * .12 * person.mv : 0;
-    it.node.position.set(x, .085 + (person.z || 0) + hop, y);
-    it.node.rotation.set(0, Math.PI / 2 - person.dir, ride === 'foot' ? Math.sin(person.step * Math.PI * 2) * .09 * person.mv : 0);
-    if (person.mood === 'happy' || person.say) it.node.position.y += Math.abs(Math.sin(E.t * 7)) * .05;
+    const wheels = ride === 'foot' ? null : it.rides[ride];
+    // 轮子要连着转，step 每满一圈会归零，这里把它接起来。
+    it.rolled = (it.rolled || 0) + ((person.step - (it.last ?? person.step) + 1.5) % 1 - .5);
+    it.last = person.step;
+    wheels?.roll(it.rolled);
+    const jolt = wheels ? Math.abs(Math.sin(it.rolled * 9)) * .012 * person.mv : 0;
+    node.position.set(x, .085 + (person.z || 0) + jolt, y);
+    node.rotation.set(0, Math.PI / 2 - person.dir, 0);
+    figure.update({ t: E.t, step: wheels ? it.rolled : person.step, move: person.mv, ride, mood: person.mood || '', talk: !!person.say, gaze: .26, grips: wheels?.grips });
+    if (person.i < 4 && it.feeling !== (person.mood || '')) {
+      document.body.classList.remove('p' + person.i + it.feeling);
+      it.feeling = person.mood || '';
+      if (it.feeling) document.body.classList.add('p' + person.i + it.feeling);
+    }
   }
 
   const ring = new T.Mesh(new T.TorusGeometry(.33, .035, 8, 36), make('#fff06a', { night: 1.6 }));
@@ -486,11 +505,13 @@ function start(game) {
   }
 
   function people() {
-    const gap = .4;
+    lamp.value = .07 + E.night * .3;
+    for (const { figure } of actors.values()) figure.face.material.emissiveIntensity = lamp.value;
+    const gap = .5;
     for (const p of game.P4) {
       const mates = p.going ? [p] : game.P4.filter(q => !q.going && q.pos === p.pos);
       const i = mates.indexOf(p);
-      const spread = [[[0, 0]], [[-gap, 0], [gap, 0]], [[-gap, -.1], [gap, -.1], [0, .22]], [[-gap, -.2], [gap, -.2], [-gap, .24], [gap, .24]]][mates.length - 1][i];
+      const spread = [[[0, 0]], [[-gap, 0], [gap, 0]], [[-gap, -.1], [gap, -.1], [0, .22]], [[-.27, -.34], [.3, -.34], [-.68, .14], [.68, .14]]][mates.length - 1][i];
       const [x, y] = E.back(spread[0], spread[1]);
       p.off[0] += (x - p.off[0]) * .16;
       p.off[1] += (y - p.off[1]) * .16;
@@ -512,12 +533,6 @@ function start(game) {
     const me = game.P4.find(p => p.on);
     ring.visible = !!me;
     if (me) ring.position.set(me.x + me.off[0], .12, me.y + me.off[1]);
-    const alive = new Set([...game.P4, ...game.npc]);
-    for (const [person, { node }] of actors) {
-      if (alive.has(person)) continue;
-      scene.remove(node);
-      actors.delete(person);
-    }
   }
 
   function sky() {
@@ -600,7 +615,7 @@ function start(game) {
   // ---- 上层：名字、气泡、落点牌、骰子、小地图、小戏，沿用画板的 2D 画布 ----
   function bubble(g, p) {
     const size = E.S;
-    const [x, y] = E.P(p.x + p.off[0], p.y + p.off[1], 1.12 + (p.z || 0));
+    const [x, y] = E.P(p.x + p.off[0], p.y + p.off[1], (game.mode(p) === 'foot' ? 1.2 : 1.36) + (p.z || 0));
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     if (p.say) {
@@ -729,12 +744,34 @@ function start(game) {
 
   // 镜头拉近一点，人和招牌看得清。
   if (!game.auto) {
-    game.zoom *= 1.2;
+    game.zoom *= 1.34;
     E.base = E.fix.s = E.cam.s = E.aim.s = game.zoom;
   }
-  const { faces } = pictures();
-  document.head.insertAdjacentHTML('beforeend', '<style>' + heroes.map((kind, i) =>
-    `.city3d .who:nth-child(${i + 1}) .coin{background:url(${faces[kind]}) center 60%/112% ${game.P4[i].bg}!important}`).join('') + '</style>');
+  const skin = (url, bg) => `background:url(${url}) center 40%/104% ${bg}!important`;
+  document.head.insertAdjacentHTML('beforeend', '<style>' + colors.map((bg, i) =>
+    `.city3d .who:nth-child(${i + 1}) .coin{${skin(faces[i][0], bg)}}` +
+    ['happy', 'sad'].map((mood, k) => `.p${i}${mood} .who:nth-child(${i + 1}) .coin{${skin(faces[i][k + 1], bg)}}`).join('') +
+    `.p${i}shock .who:nth-child(${i + 1}) .coin{${skin(faces[i][2], bg)}}` +
+    `.city3d :is(.over, .folk) .coin[style*="${bg}"]{${skin(faces[i][0], bg)};color:transparent!important}`).join('') + '</style>');
+  // 捞鱼丸时记分用的头像
+  game.heads = faces.map(([src]) => Object.assign(new Image(), { src }));
+  // 开场介绍和收市的赢家，用到时才拍，拍时用细模。
+  const stars = new Map();
+  game.star = (i, mood) => {
+    if (!stars.has(i + mood)) {
+      const { k } = quality;
+      quality.k = 1;
+      stars.set(i + mood, url(fullshot(i, colors[i], mood)));
+      quality.k = k;
+    }
+    return stars.get(i + mood);
+  };
+  game.fx = sound;
+  game.quiet = isMuted;
+  game.mute = () => {
+    toggle();
+    game.setState({});
+  };
   // 选项卡配图：先看是不是人，再按字面找物件或牌面插画。
   const drawings = game.art();
   const drawn = new Map();
@@ -753,7 +790,7 @@ function start(game) {
   ];
   game.picture = option => {
     const person = game.P4?.findIndex(p => option.k === p.name || option.k === p.ch);
-    if (person >= 0) return faces[heroes[person]];
+    if (person >= 0) return faces[person][0];
     const found = pairs.find(([words]) => words.test(option.k));
     return !found ? '' : found[1][0] === '@' ? drawing(found[1].slice(1)) : models[found[1]];
   };

@@ -282,3 +282,16 @@ test('只有桌主能换地图，开局按选中的地图走', async t => {
   assert.equal(host.state.game.map, 'candy');
   assert.ok((await host.action('map', { map: 'night' })).error);
 });
+
+test('表情只有入座的人能发，每人每秒最多一个', { timeout: 4000 }, async t => {
+  const join = await setup(t);
+  const player = await join(1), watcher = await join(2, '0012', true);
+  const seen = [];
+  watcher.socket.on('react', message => seen.push(message));
+  watcher.socket.emit('react', 1);
+  for (const face of [9, 'x', 3, 2]) player.socket.emit('react', face);
+  // 同一连接按顺序处理，下面这次应答回来时前面的都处理完了。
+  await player.action('ready', { ready: true });
+  await watcher.socket.timeout(2000).emitWithAck('action', {});
+  assert.deepEqual(seen, [{ seat: player.enter.seat, face: 3 }]);
+});

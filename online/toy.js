@@ -257,6 +257,46 @@ const objects = {
   }
 };
 
+// 给几样东西各拍一张同样大小的透明小图。也可以给函数，轮到它拍时再摆好。
+// 几次拍照共用一个画布，着色器和贴图只准备一遍；一阵子不用就收掉。
+let studio;
+function openStudio() {
+  if (!studio) {
+    const renderer = makeRenderer(document.createElement('canvas'), true), scene = new T.Scene();
+    scene.environment = environment(renderer);
+    scene.environmentIntensity = .8;
+    const sun = new T.DirectionalLight('#ffffff', 1.7);
+    sun.position.set(-3, 5, 5);
+    scene.add(sun);
+    studio = { renderer, scene };
+  }
+  clearTimeout(studio.close);
+  studio.close = setTimeout(() => {
+    studio.renderer.dispose();
+    studio.renderer.forceContextLoss();
+    studio = null;
+  }, 8000);
+  return studio;
+}
+export function shoot(nodes, { w, h, eye, at, fov }) {
+  const { renderer, scene } = openStudio();
+  renderer.setSize(w, h, false);
+  const camera = new T.PerspectiveCamera(fov, w / h, .1, 60);
+  camera.position.set(...eye);
+  camera.lookAt(...at);
+  return nodes.map(item => {
+    const node = typeof item === 'function' ? item() : item;
+    scene.add(node);
+    renderer.render(scene, camera);
+    scene.remove(node);
+    const copy = document.createElement('canvas');
+    copy.width = w;
+    copy.height = h;
+    copy.getContext('2d').drawImage(renderer.domElement, 0, 0);
+    return copy;
+  });
+}
+
 // 头像和骰子只在开头画一次，存成小图。
 function snapshots() {
   const size = 160;

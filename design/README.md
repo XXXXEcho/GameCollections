@@ -34,7 +34,7 @@
 
 从大厅进大富翁时，`online/fit.js` 按屏幕横竖挑版本并铺满窗口。地址后加 `?fixed` 看原尺寸。
 
-麻将、掼蛋、唬牌从大厅进的是立体牌桌 `online/play.html`：`play.js` 把局面摆上桌、接收操作，`table3d.js` 画牌桌和牌，`faces.js` 画牌面。规则仍是上面的 `mj.js`、`gd.js`、`bluff.js`，由 `online/server.mjs` 拼成模块。
+麻将、掼蛋、唬牌从大厅进的是立体牌桌 `online/play.html`：`play.js` 把局面摆上桌、接收操作，`table3d.js` 画牌桌和牌，`faces.js` 画牌面。五款共用的音效在 `online/sound.js`。大富翁规则代码里的 `fx()` 是出声点，画板里是空的，网页版由 `online/city3d.js` 接上。规则仍是上面的 `mj.js`、`gd.js`、`bluff.js`，由 `online/server.mjs` 拼成模块。
 
 `build.py` 在本目录运行，把 `src/` 拼成 `canvas/project/` 里的画板。大厅 `Main` 和房间 `Room` 直接在 `canvas/project/` 里改。`alt/` 是飞行棋另外两种画风的图。
 

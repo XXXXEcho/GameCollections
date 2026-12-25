@@ -1,5 +1,6 @@
 import { Board, colorsOf, heroes, inks, pictures, sides } from './board.js';
-import { maps } from './maps.mjs';
+import { maps, flightPath, ringIndex } from './maps.mjs';
+import { sound, soundButton } from './sound.js';
 
 const turnMs = 30000, maxMisses = 3;
 
@@ -33,6 +34,15 @@ function notice(text) {
 
 el('rulesButton').onclick = () => el('rules').showModal();
 el('tray').onclick = () => action('roll');
+el('rulesButton').before(soundButton());
+// 电脑上用空格掷骰，数字键选飞机。
+addEventListener('keydown', event => {
+  if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.target.closest('input, button, a, select, dialog')) return;
+  if (event.key === ' ' && !el('match').hidden) {
+    event.preventDefault();
+    el('tray').click();
+  } else if (/^[1-4]$/.test(event.key) && room?.game?.turn === seat && !animating) choose(event.key - 1);
+});
 el('welcome').textContent = code ? '加入 ' + code + ' 桌' : '开一桌飞行棋';
 el('entry').onsubmit = event => {
   event.preventDefault();
@@ -74,6 +84,7 @@ function enter() {
     history.replaceState(null, '', '/table?room=' + code + (screenOnly ? '&screen=1' : ''));
     el('entry').hidden = true;
     el('tableNumber').textContent = '房号 ' + code;
+    el('tableNumber').dataset.code = code;
     el('number').setAttribute('aria-label', '房号 ' + code);
     el('number').replaceChildren(...Array.from(code, digit => {
       const tile = document.createElement('span');
@@ -250,7 +261,7 @@ function choose(plane) {
 function describe(move) {
   const { game, seats } = room;
   const from = game.planes[game.turn][move.plane];
-  const hit = [...new Set(move.hits.map(h => h.seat === seat ? '你' : seats[h.seat].name))];
+  const hit = [...new Set(move.hits.map(h => h.seat === seat ? '你' : seats[h.seat].name.replace(/ AI$/, '')))];
   const { entry, home } = maps[game.map];
   const jump = move.fly ? '飞越航线' : move.stops.length > 1 && move.stops[0] !== home ? '同色再跳 4 格' : '';
   let title;
@@ -263,11 +274,24 @@ function describe(move) {
   else title = '前进 ' + game.dice + ' 格';
   const left = move.end === home ? '第 ' + (game.planes[game.turn].filter(p => p === home).length + 1) + ' 架'
     : move.end === 0 ? '上跑道待命' : '离家 ' + (home - move.end) + ' 格';
-  return { title, detail: left + (hit.length && jump ? '，' + jump : ''), strong: hit.length > 0 || move.end === home };
+  return { title, detail: left, strong: hit.length > 0 || move.end === home, risk: chasers(move) };
+}
+
+// 停在那里，哪几家下一次掷骰可能正好撞到。
+function chasers(move) {
+  const { game, seats } = room, map = maps[game.map];
+  if (move.end < 1 || move.end > map.entry) return '';
+  const cell = ringIndex(map, seat, move.end);
+  const names = seats.filter((_, k) => k !== seat && game.planes[k].some((from, n) => {
+    if (move.hits.some(hit => hit.seat === k && hit.plane === n)) return false;
+    return [1, 2, 3, 4, 5, 6].some(dice => flightPath(map, from, dice)?.stops
+      .some(stop => stop > 0 && stop <= map.entry && ringIndex(map, k, stop) === cell));
+  })).map(player => player.name.replace(/ AI$/, ''));
+  return names.length > 1 ? names.length + ' 家能撞' : names.length ? names[0] + '能撞' : '';
 }
 
 function choiceCard(move) {
-  const { title, detail, strong } = describe(move);
+  const { title, detail, strong, risk } = describe(move);
   const card = document.createElement('button');
   card.className = 'choice' + (strong ? ' strong' : '');
   const mark = document.createElement('b');
@@ -277,9 +301,14 @@ function choiceCard(move) {
   main.textContent = title;
   const small = document.createElement('small');
   small.textContent = detail;
+  if (risk) {
+    const warn = document.createElement('em');
+    warn.textContent = risk;
+    small.append(warn);
+  }
   text.append(main, small);
   card.append(mark, text);
-  card.setAttribute('aria-label', (move.plane + 1) + ' 号机，' + title + '，' + detail);
+  card.setAttribute('aria-label', (move.plane + 1) + ' 号机，' + title + '，' + detail + (risk ? '，' + risk : ''));
   card.onclick = () => choose(move.plane);
   const focus = on => () => { if (board) board.focus = on ? move.plane : null; };
   card.onpointerenter = card.onpointerdown = card.onfocus = focus(true);
@@ -317,6 +346,16 @@ function seatTeams() {
     const team = document.createElement('div');
     team.className = 'team ' + ['ne', 'se', 'sw', 'nw'][(k + spin) % 4];
     team.style.setProperty('--team', colorsOf(game.map)[k]);
+    if (k === seat) {
+      team.classList.add('me');
+      team.tabIndex = 0;
+      team.setAttribute('role', 'button');
+      team.setAttribute('aria-label', '发表情');
+      team.onclick = team.onkeydown = event => {
+        if (event.key && event.key !== 'Enter') return;
+        el('faces').hidden = !el('faces').hidden;
+      };
+    }
     const face = document.createElement('img');
     face.src = pictures().faces[heroes[k]];
     face.alt = '';
@@ -330,6 +369,60 @@ function seatTeams() {
   });
   el('paper').prepend(...teams);
 }
+// 表情从头像上冒出来，过一会儿自己消失。
+const faces = ['😂', '😎', '😭', '😡', '👍', '🎉'];
+function react(k, face) {
+  const team = teams[k];
+  if (!team) return;
+  team.querySelector('.mood')?.remove();
+  const mood = document.createElement('b');
+  mood.className = 'mood';
+  mood.textContent = faces[face];
+  mood.onanimationend = () => mood.remove();
+  team.append(mood);
+}
+el('faces').append(...faces.map((face, i) => {
+  const node = button(face, () => {
+    socket.emit('react', i);
+    el('faces').hidden = true;
+  }, 'face');
+  node.setAttribute('role', 'menuitem');
+  return node;
+}));
+addEventListener('pointerdown', event => {
+  if (!event.target.closest('#faces, .team.me')) el('faces').hidden = true;
+});
+socket.on('react', ({ seat: k, face }) => {
+  react(k, face);
+  sound('tap');
+});
+
+// 棋盘上的大事：出声、在棋盘中间打一行大字，AI 也有脾气。
+function flash(text, k) {
+  const old = el('flash'), node = old.cloneNode();
+  node.textContent = text;
+  node.style.setProperty('--team', colors()[k]);
+  node.style.setProperty('--on', inks[k]);
+  node.className = 'on';
+  old.replaceWith(node);
+}
+function boardEvent(type, detail) {
+  const { game, seats } = room, who = game.dice ? game.turn : game.last?.seat;
+  const name = k => k === seat ? '你' : seats[k].name.replace(/ AI$/, '');
+  sound(type, detail);
+  if (type === 'hit') {
+    flash(name(who) + '撞回' + name(detail), who);
+    if (seats[detail].bot) react(detail, Math.random() < .5 ? 2 : 3);
+    if (seats[who].bot) react(who, 1);
+    if (detail === seat) navigator.vibrate?.([60, 40, 90]);
+  } else if (type === 'fly') flash('飞越航线', who);
+  else if (type === 'home') {
+    const done = game.planes[who].filter(p => p === maps[game.map].home).length;
+    flash(done === 4 ? name(who) + '全部到家' : '到家 ' + done + ' / 4', who);
+    if (seats[who].bot) react(who, 5);
+  }
+}
+
 function showTeams() {
   const { game } = room;
   const { home } = maps[game.map];
@@ -349,7 +442,7 @@ function controls() {
   board.show(game, options);
   showTeams();
   el('choices').replaceChildren();
-  el('results').hidden = game.winner === null;
+  if (game.winner === null) el('results').hidden = true;
   el('dock').hidden = game.winner !== null;
   el('tray').disabled = !mine || !!game.dice || game.winner !== null;
   board.drawDie(game.dice || game.last?.dice || 6);
@@ -357,11 +450,17 @@ function controls() {
   el('dock').classList.toggle('mine', myMove);
   document.title = (myMove ? '轮到你了 · ' : code + ' · ') + '飞行棋';
   if (myMove && navigator.userActivation?.hasBeenActive) navigator.vibrate?.(35);
+  if (myMove) sound('turn');
   el('aside').textContent = waitingHint();
   tick();
   if (game.winner !== null) {
     board.celebrate(game.winner);
-    return results();
+    sound(game.winner === seat || seat < 0 ? 'win' : 'lose');
+    results();
+    // 先看一眼礼花，再出结算。
+    const active = board;
+    active.wait(1500).then(() => { if (active === board && room.game?.winner !== null) el('results').hidden = false; });
+    return;
   }
 
   const name = seats[game.turn].name;
@@ -458,7 +557,7 @@ async function present(state, received) {
     el('stage').replaceWith(canvas);
     document.body.dataset.map = game.map;
     seatTeams();
-    board = new Board({ canvas, frame: el('board'), die: el('die'), seat, map: game.map, onPick: choose });
+    board = new Board({ canvas, frame: el('board'), die: el('die'), seat, map: game.map, onPick: choose, onEvent: boardEvent });
   }
   const completed = changed && game.last && !game.dice;
   if (play && (game.dice || completed)) {
@@ -488,7 +587,11 @@ async function present(state, received) {
         await active.animate(game.last);
       } else {
         showTurn(who, game.last.reason);
-        await active.wait(650);
+        if (dice === 6) {
+          flash('三个 6，作废', who);
+          sound('bad');
+        }
+        await active.wait(dice === 6 ? 900 : 420);
       }
       if (active !== board) return;
     }

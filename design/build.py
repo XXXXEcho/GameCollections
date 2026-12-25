@@ -9,7 +9,7 @@ for p in glob.glob('src/*.dc.html'):
     io.open('canvas/project/'+os.path.basename(p),'w',encoding='utf-8',newline='\n').write(s); print('built',os.path.basename(p))
 
 rd=lambda n: io.open('src/'+n,encoding='utf-8').read()
-BASE=""".who{display:flex;align-items:center;font-weight:900}.coin{position:relative;flex:none;border-radius:50%;display:grid;place-items:center;font-weight:900}.crown{position:absolute;width:62%;left:19%;top:-34%}.more{line-height:1.35}
+BASE=""".nm{display:none}.who{display:flex;align-items:center;font-weight:900}.coin{position:relative;flex:none;border-radius:50%;display:grid;place-items:center;font-weight:900}.crown{position:absolute;width:62%;left:19%;top:-34%}.more{line-height:1.35}
 .today,.duty{display:none}.corner{position:absolute;display:flex;gap:7px}.mini{height:44px;min-width:44px;padding:0 12px;border:0;border-radius:12px;background:rgba(250,244,229,.93);color:#3b2a1e;font-size:15px;font-weight:900;white-space:nowrap}
 .toast{position:absolute;margin:0;text-wrap:balance;background:rgba(59,42,30,.92);color:#fbf1dc;font-weight:700;border-radius:12px;line-height:1.3}
 .veil{position:absolute;inset:0;display:grid;place-items:center;background:rgba(38,27,24,.55)}.solo{background:rgba(38,27,24,.42)}.duo{display:flex;align-items:center;justify-content:center;gap:26px}

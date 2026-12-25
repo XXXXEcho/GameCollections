@@ -215,7 +215,7 @@ body[data-map] header .game-name { display: none }
 #offline { grid-column: 1 / -1; font-size: 13px }
 button:focus-visible, a:focus-visible { outline: 3px solid #ffce3d; outline-offset: 2px }
 
-#results { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); margin: 0; width: min(430px, 95%); max-height: 96%; overflow: auto; text-align: center; box-shadow: 0 0 0 100vmax #12344d59 }
+#results { z-index: 4; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); margin: 0; width: min(430px, 95%); max-height: 96%; overflow: auto; text-align: center; box-shadow: 0 0 0 100vmax #12344d59 }
 #actions { display: grid; gap: 8px }
 #actions ol { text-align: left; padding: 0; margin: 0 }
 #actions .maps { margin: 0 0 6px }
@@ -245,11 +245,36 @@ button:focus-visible, a:focus-visible { outline: 3px solid #ffce3d; outline-offs
   body[data-map] header > * { padding: 0 8px; font-size: 12px }
   body[data-map] header .brand { width: 28px }
   body[data-map] #rulesButton { font-size: 0; width: 28px; padding: 0 }
+  body[data-map] .sound { width: 28px; padding: 0 }
+  body[data-map] #tableNumber { font-size: 0 }
+  body[data-map] #tableNumber::before { content: attr(data-code); font-size: 12px }
   body[data-map] #rulesButton::before { content: '?'; font-size: 15px }
   .team { column-gap: 6px; padding-right: 6px }
   .ne, .se { padding: 4px 4px 4px 6px }
   .team span { font-size: 14px }
+  .choice { gap: 6px; padding: 4px 7px }
+  .choice small { font-size: 12.5px }
+  .choice em { margin-left: 5px }
 }
+/* 静音按钮、表情、棋盘中间的大字 */
+.sound { width: 40px; padding: 0; display: grid; place-items: center }
+.team { position: relative }
+.team.me { cursor: pointer }
+.team.me::after { content: '☺'; position: absolute; left: 30px; bottom: -3px; width: 20px; height: 20px; border-radius: 50%; background: #ffe14d; color: #4a3000; font: 700 17px/19px system-ui; text-align: center }
+.team .mood { position: absolute; z-index: 2; left: 14px; bottom: calc(100% - 20px); font-size: 40px; line-height: 1; pointer-events: none; animation: mood 2.4s both }
+.nw .mood, .ne .mood { bottom: auto; top: calc(100% - 16px) }
+.ne .mood, .se .mood { left: auto; right: 14px }
+@keyframes mood { 0% { transform: scale(0) } 12% { transform: scale(1.35) rotate(-10deg) } 22%, 40% { transform: scale(1) rotate(8deg) } 31% { transform: scale(1.05) rotate(-8deg) } 85% { transform: none; opacity: 1 } 100% { transform: translateY(-14px); opacity: 0 } }
+#faces { grid-area: sw; align-self: end; z-index: 3; display: flex; width: max-content; margin-bottom: calc(var(--seat) + 8px); padding: 4px; border-radius: 99px; background: #fff; box-shadow: 0 4px 16px #0004 }
+.face { width: 46px; min-height: 46px; padding: 0; font-size: 27px; line-height: 1 }
+#flash { grid-area: board; place-self: center; z-index: 2; padding: 6px 26px; border-radius: 99px; background: var(--team); color: var(--on); border: 4px solid #fff; box-shadow: 0 8px 24px #0005; font-size: clamp(22px, 4.4vmin, 40px); font-weight: 900; white-space: nowrap; pointer-events: none; opacity: 0 }
+#flash.on { animation: flash 1.25s both }
+@keyframes flash { 0% { transform: scale(.3); opacity: 0 } 14% { transform: scale(1.12); opacity: 1 } 24%, 78% { transform: none; opacity: 1 } 100% { transform: translateY(-24px); opacity: 0 } }
+@media (prefers-reduced-motion: reduce) { #flash.on, .team .mood { animation-timing-function: step-end } }
+.choice em { margin-left: 7px; font-style: normal; font-weight: 700; color: #c9242c }
+[data-map=night] .choice em { color: #ffd76a }
+.choice.strong em { color: inherit; text-decoration: underline }
+
 /* 横屏、桌面、大屏：棋盘撑满整个高度，四家在两侧，操作区在右手边 */
 @media (min-aspect-ratio: 1/1) {
   body[data-map] { --wing: clamp(200px, 19vw, 320px); --seat: clamp(56px, 9dvh, 84px); padding: 0 }

@@ -10,7 +10,8 @@ const botNames = ['小蓝 AI', '小绿 AI', '小红 AI', '小黄 AI'];
 
 function botDelay(game, base) {
   const move = game.last?.move;
-  if (!move) return base;
+  // 没起飞、没得走的一手没什么可看，快点轮下一家。
+  if (!move) return Math.round(base * (game.last ? .75 : 1));
   // 让上一架飞机飞完航线、撞机或到家的动画。
   const extra = (move.fly ? 0.7 : 0) + move.hits.length * 0.8 + (move.end === maps[game.map].home ? 0.5 : 0);
   return Math.round(base * (1 + extra));
@@ -201,6 +202,14 @@ export function connectRooms(io, addresses, { turnMs = 30000, reserveMs = 60000,
         }
         reply({ ok: true });
       } catch (e) { reply({ error: e.message }); }
+    });
+
+    // 表情：入座的人才能发，每人每秒最多一个。
+    let quiet = 0;
+    socket.on('react', face => {
+      if (!player || player.socket !== socket || !Number.isInteger(face) || face < 0 || face > 5 || Date.now() < quiet) return;
+      quiet = Date.now() + 1000;
+      io.to(room.code).emit('react', { seat: room.seats.indexOf(player), face });
     });
 
     socket.on('disconnect', () => {

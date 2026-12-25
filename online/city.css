@@ -10,19 +10,25 @@
 .city3d .who:has(.coin[style*="background: #fff"]) { background: #fff !important; color: #17304d !important; box-shadow: 0 0 0 3px #ffd84a, 0 4px 10px #0003 }
 .city3d .coin { border: 2px solid #fff }
 .city3d .who .coin { width: 34px; height: 34px; color: transparent !important }
-.city3d .cash { font: 800 15px system-ui, sans-serif !important; letter-spacing: -.02em }
+.city3d .who { display: grid; grid-template: "f n" auto "f c" auto / 34px minmax(0, 1fr); align-content: center; line-height: 1.15 }
+.city3d .who .coin { grid-area: f }
+.city3d .nm { display: block; grid-area: n; font-size: 12px; font-weight: 700; opacity: .85 }
+.city3d .cash { grid-area: c; font: 800 15px/1.1 system-ui, sans-serif !important; letter-spacing: -.02em }
+.city3d .more { display: none }
 .city3d .pal { left: 50%; top: calc(100% + 5px); transform: translateX(-50%); font-size: 11px }
 .city3d .quest { display: none }
 .city3d .today { display: block; position: absolute; left: 12px; top: 62px; margin: 0; padding: 5px 13px; border-radius: 99px; background: #17304dc7; color: #fff; font-size: 13px; font-weight: 700 }
 .city3d .corner { top: 60px; right: 10px; gap: 6px }
 .city3d .mini { height: 34px; min-height: 0; min-width: 0; padding: 0 13px; border-radius: 99px; background: #fff; color: #17304d; font-size: 13px; box-shadow: 0 2px 6px #0003 }
 .city3d .mini[aria-pressed=true] { background: #ffd84a }
+.city3d .note8 { font-size: 18px; padding: 0 12px }
+.city3d .note8[aria-pressed=true] { background: #fff; color: #9aa9b8; text-decoration: line-through }
 .city3d .toast, .city3d .toast.up, .city3d .toast.low { left: 50%; top: 108px; bottom: auto; transform: translateX(-50%); width: max-content; max-width: min(320px, 86%); padding: 10px 18px; border-radius: 16px; background: #17304de8; color: #fff; font-size: 15px; text-align: center }
 
 /* 掷骰 */
 .city3d .roll { right: 14px; left: auto; bottom: 18px; margin: 0; width: 104px; height: 104px; border: 5px solid #fff; background: radial-gradient(circle at 38% 24%, #ffe88a, #ffc021 55%, #f59a00); color: #5a3000; box-shadow: 0 6px 0 #b96a00, 0 14px 24px #0005 }
 .city3d .roll span { font: 900 24px "Microsoft YaHei", sans-serif !important }
-.city3d .roll.row { left: 50%; right: auto; bottom: 60px; width: 150px; height: 150px; margin-left: -75px; background: radial-gradient(circle at 38% 24%, #9be8f5, #2fa9c8 60%, #14799a); color: #fff; box-shadow: 0 6px 0 #0b5870 }
+.city3d .roll.row { left: 50%; right: auto; bottom: 50px; width: 150px; height: 150px; margin-left: -75px; background: radial-gradient(circle at 38% 24%, #9be8f5, #2fa9c8 60%, #14799a); color: #fff; box-shadow: 0 6px 0 #0b5870 }
 
 /* 卡牌：外框是牌类颜色的金属边，里面金线、插画窗、名牌、说明 */
 .city3d .face {
@@ -46,6 +52,7 @@
 .city3d .big .fn { font-size: 26px; padding: 2px 0 8px }
 .city3d .big p, .city3d .good small { width: 100%; margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; background: #fff8e4; color: #3f3220; font-size: 15px; font-weight: 600; line-height: 1.4; box-shadow: inset 0 0 0 1.5px #e6c87a }
 .city3d .kind { right: 18px; top: 58px; z-index: 1; padding: 3px 10px; border-radius: 99px; background: #ffe9a8; color: #5a3b00 !important }
+.city3d .kind:empty { display: none }
 .city3d .item .good { height: auto; min-height: 0 }
 .city3d .good small { font-size: 12.5px; padding: 7px 8px; margin-top: 8px; min-height: 48px; display: grid; place-items: center }
 .city3d .item em { border-radius: 12px; background: linear-gradient(#ffd84a, #ffab14); color: #5a3000; font-size: 16px; box-shadow: 0 4px 0 #b96a00 }
@@ -86,7 +93,16 @@
 .city3d .duty b { color: #a06a00; margin-right: 10px }
 .city3d .duty i { color: #d0372a; font-style: normal; margin-left: 8px }
 .city3d .veil { background: #17304d99 }
+.city3d .over h1 { text-align: center }
+/* 赢家站在收市牌上面 */
+.city3d .over { overflow: visible; position: relative; margin-top: 130px }
+.city3d .over h1 { border-radius: 18px 18px 0 0 }
+.city3d .champ { position: absolute; left: 50%; bottom: calc(100% - 26px); width: 230px; transform: translateX(-42%); pointer-events: none; filter: drop-shadow(0 6px 8px #0005) }
+.city3d .star { object-fit: contain; background: radial-gradient(circle at 50% 40%, #fff6d8, #9ed8e8 70%) }
+.city3d .over .coin { width: 40px !important; height: 40px !important; border: 2px solid #fff; box-shadow: 0 0 0 1.5px #d7e2ec }
+.city3d .over .key { border-radius: 15px !important; font: 900 19px "Microsoft YaHei", sans-serif !important }
 @media (min-aspect-ratio: 1/1) {
   .city3d .sheet { margin: 0; inset: auto 12px 14px auto !important; width: 330px }
   .city3d .opts { max-width: 520px }
+  .city3d .roll.row { left: auto; right: 24px; bottom: 50%; margin: 0 0 -75px }
 }

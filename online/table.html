@@ -47,6 +47,8 @@
       <canvas id="stage" aria-label="飞行棋棋盘"></canvas>
       <div id="paper">
         <div id="board"></div>
+        <p id="flash" aria-hidden="true"></p>
+        <div id="faces" role="menu" aria-label="发表情" hidden></div>
         <section id="dock" aria-label="操作区">
           <div id="summary">
             <strong id="turn" aria-live="polite"></strong>
@@ -73,8 +75,9 @@
     <dl>
       <dt>怎么赢</dt><dd>4 架飞机先全部到家。到终点要刚好，多出的步数往回退。</dd>
       <dt>起飞</dt><dd>掷到 6 才能起飞，还能再掷一次。连续第三个 6 作废。外面没有飞机时，连着 3 次没掷到 6，下一次必定是 6。</dd>
-      <dt>走棋</dt><dd>只有一种走法会自动走。有几种时，点下面的走法，或直接点棋盘上带编号的飞机。</dd>
+      <dt>走棋</dt><dd>只有一种走法会自动走。有几种时，点下面的走法，或直接点棋盘上带编号的飞机。走法上写着“小红能撞”，是说小红下一次可能正好撞到那里。</dd>
       <dt>跳和飞</dt><dd>落在自己颜色的格子再跳 4 格，落在带白色圆台的格子沿虚线直接飞过去。</dd>
+      <dt>表情</dt><dd>点自己的头像，给全桌发一个表情。</dd>
       <dt>地图</dt><dd>四张地图路线不同，由桌主在开局前或一局结束后选。</dd>
       <dt>撞机</dt><dd>落到对手所在的格子，把他撞回机场。</dd>
       <dt>掉线</dt><dd>每步限时 30 秒，超时自动代走。用同一浏览器打开原房间就能接回座位。</dd>
