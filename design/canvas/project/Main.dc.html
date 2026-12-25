@@ -159,7 +159,7 @@ a{color:#12332a}a:hover{color:#1d5443}
       <sc-if value="{{open.rich}}" hint-placeholder-val="{{false}}">
         <div style="position: absolute; left: 20px; right: 20px; bottom: 24px; display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; pointer-events: none">
           <p style="margin: 0; font-size: 16px; line-height: 1.5; max-width: 180px; font-weight: 500">把老街一间间买下来，<br>等朋友路过交租。</p>
-          <a class="go" href="Tycoon.dc.html" style="pointer-events: auto; text-decoration: none; width: 116px; height: 50px; border-radius: 8px; display: grid; place-items: center; background: #3b1705; color: #fff0cf; font-weight: 700; font-size: 18px; box-shadow: 0 6px 0 #1b0901">{{soloAction}}</a>
+          <a class="go" href="{{tycoonLink}}" style="pointer-events: auto; text-decoration: none; width: 116px; height: 50px; border-radius: 8px; display: grid; place-items: center; background: #3b1705; color: #fff0cf; font-weight: 700; font-size: 18px; box-shadow: 0 6px 0 #1b0901">{{soloAction}}</a>
         </div>
       </sc-if>
     </section>
@@ -241,6 +241,7 @@ class Component extends DCLogic {
       offline: !window.onlineTables,
       flyPlayers: window.onlineTables ? '4 人联机 · 每人 4 架' : '2 到 4 人',
       soloAction: window.onlineTables ? '开始玩' : '铺这块',
+      tycoonLink: window.onlineTables && innerWidth < 680 && innerWidth < innerHeight ? 'TycoonPortrait.dc.html' : 'Tycoon.dc.html',
       mjLink: window.onlineTables ? '/play?game=mahjong' : 'Room.dc.html',
       gdLink: window.onlineTables ? '/play?game=guandan' : 'Guandan.dc.html',
       bluffLink: window.onlineTables ? '/play?game=bluff' : 'Bluff.dc.html',

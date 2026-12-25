@@ -58,7 +58,8 @@ function readPage(name) {
     page = page.replace('<script src="./support.js">',
       '<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1">\n<script src="/fit.js"></script>\n$&');
   }
-  if (name.includes('Tycoon')) {
+  // 单机对局沿用画板的手绘场景，只有电视演示页加载 3D 渲染器。
+  if (name === 'TvTycoon.dc.html') {
     page = page.replace('</head>', '<link rel="stylesheet" href="/city.css">\n' +
       '<script type="importmap">{"imports":{"three":"/three/build/three.module.min.js","three/addons/":"/three/examples/jsm/"}}</script>\n' +
       '<script type="module" src="/city3d.js"></script>\n</head>');
@@ -76,6 +77,7 @@ const server = createServer((req, res) => {
   };
   try {
     const { pathname } = new URL(req.url, 'http://localhost');
+    if (pathname === '/tycoon.html') return send('text/html', readPage('Tycoon.dc.html'));
     if (pathname === '/logic.js') return send('text/javascript', logic());
     const vendor = /^\/three\/(build|examples\/jsm)\/([\w./-]+\.js)$/.exec(pathname);
     if (vendor && !pathname.includes('..')) {
