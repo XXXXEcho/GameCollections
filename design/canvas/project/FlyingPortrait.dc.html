@@ -170,6 +170,13 @@ class Component extends DCLogic {
       }
       return v;
     };
+    // 布景调色：E.tone 开着时，画出来的颜色更浓、明暗差更大。和贴片无关，动的静的一致
+    const tones = new Map(), ink = (c) => {
+      if (!E.tone || typeof c !== 'string') return c; let v = tones.get(c); if (v) return v;
+      let m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(c), q, a = 1; if (m) { const n = parseInt(m[1].length === 3 ? m[1].replace(/./g, '$&$&') : m[1], 16); q = [n >> 16, (n >> 8) & 255, n & 255]; } else if ((m = /^rgba?\(([^)]+)\)$/.exec(c))) { const l = m[1].split(',').map(Number); q = l.slice(0, 3); a = l[3] == null ? 1 : l[3]; }
+      if (q && a === 1) { const y = q[0] * 0.3 + q[1] * 0.59 + q[2] * 0.11, t = y / 255, up = (t + (t * t * (3 - 2 * t) - t) * 0.75) * 0.97 * 255, r = up / (y || 1); v = 'rgb(' + q.map((p) => Math.max(0, Math.min(255, Math.round(up + (p * r - up) * 1.42)))).join(',') + ')'; } else v = c;
+      tones.set(c, v); return v;
+    };
     // 朝向 45 度、俯角 30 度就是等距；朝向 0 是坐在桌边正对棋盘
     E.view = (yaw, elev) => {
       const k = Math.SQRT2, a = (yaw * Math.PI) / 180, e = (elev * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a); el = Math.sin(e);
@@ -177,18 +184,18 @@ class Component extends DCLogic {
     };
     E.view(45, 30);
     const P = (x, y, z) => [(x * ax + y * bx) * S + ox, (x * ay + y * by) * S - (z || 0) * S * zk + oy];
-    const poly = (pts, c) => {
+    const poly = (pts, c) => { c = ink(c);
       g.fillStyle = c; g.strokeStyle = c; g.lineWidth = 0.7; g.beginPath();
       for (let i = 0; i < pts.length; i++) i ? g.lineTo(pts[i][0], pts[i][1]) : g.moveTo(pts[i][0], pts[i][1]);
       g.closePath(); g.fill(); g.stroke();
     };
-    const line = (pts, c, w) => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.stroke(); };
-    const oval = (p, rx, ry, c, r) => { g.fillStyle = c; g.beginPath(); g.ellipse(p[0], p[1], Math.max(0.1, rx), Math.max(0.1, ry), r || 0, 0, TAU); g.fill(); };
+    const line = (pts, c, w) => { g.strokeStyle = ink(c); g.lineWidth = w; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.stroke(); };
+    const oval = (p, rx, ry, c, r) => { g.fillStyle = ink(c); g.beginPath(); g.ellipse(p[0], p[1], Math.max(0.1, rx), Math.max(0.1, ry), r || 0, 0, TAU); g.fill(); };
     // 圆柱：棋子底座、塔身、灯笼都用它
     const drum = (x, y, z, r, h, c, r2) => {
       const a = P(x, y, z), b = P(x, y, z + h), q = r2 == null ? r : r2, k = S * 1.414;
       const gr = g.createLinearGradient(a[0] - r * k, 0, a[0] + r * k, 0);
-      gr.addColorStop(0, shade(c, 0.94)); gr.addColorStop(0.45, shade(c, 0.84)); gr.addColorStop(1, shade(c, 0.6));
+      gr.addColorStop(0, ink(shade(c, 0.94))); gr.addColorStop(0.45, ink(shade(c, 0.84))); gr.addColorStop(1, ink(shade(c, 0.6)));
       g.fillStyle = gr; g.beginPath(); g.ellipse(a[0], a[1], r * k, r * k * el, 0, 0, Math.PI); g.lineTo(b[0] - q * k, b[1]); g.ellipse(b[0], b[1], q * k, q * k * el, 0, Math.PI, 0, true); g.closePath(); g.fill();
       oval(b, q * k, q * k * el, c);
     };
@@ -283,15 +290,15 @@ class Component extends DCLogic {
       return Object.assign(r, { save: () => st.push(m), restore: () => { m = st.pop() || m; }, translate: (x, y) => mul(1, 0, 0, 1, x, y), scale: (x, y) => mul(x, 0, 0, y, 0, 0), rotate: (a) => mul(Math.cos(a), Math.sin(a), -Math.sin(a), Math.cos(a), 0, 0), transform: mul, setTransform: (a, b, c, d, e, f) => { m = [a, b, c, d, e, f]; }, beginPath: nop, closePath: nop, clip: nop, setLineDash: nop, moveTo: at, lineTo: at, quadraticCurveTo: (a, b, c, d) => { at(a, b); at(c, d); }, bezierCurveTo: (a, b, c, d, e, f) => { at(a, b); at(c, d); at(e, f); }, arc: at, arcTo: (a, b, c, d) => { at(a, b); at(c, d); }, ellipse: (x, y, a, b) => at(x, y, Math.max(a, b)), rect: (x, y, w, h) => { at(x, y); at(x + w, y + h); }, roundRect: (x, y, w, h) => { at(x, y); at(x + w, y + h); }, fillRect: (x, y, w, h) => { at(x, y); at(x + w, y + h); ink(r.fillStyle); }, strokeRect: (x, y, w, h) => { at(x, y, 3); at(x + w, y + h, 3); }, fill: () => ink(r.fillStyle), stroke: () => ink(r.strokeStyle), fillText: (t, x, y) => at(x, y, 40), strokeText: (t, x, y) => at(x, y, 40), measureText: (t) => ({ width: String(t).length * 12 }), createLinearGradient: stub, createRadialGradient: stub, drawImage: (c, x, y, w, h) => { at(x, y); at(x + (w || 0), y + (h || 0)); } });
     };
     // 布景函数在开头就存了一支笔；这支笔永远指向当前正在画的那张纸
-    E.pen = new Proxy({}, { get: (_, k) => { const v = g[k]; return typeof v === 'function' ? v.bind(g) : v; }, set: (_, k, v) => { g[k] = v; return true; } });
-    E.wash = () => { stamps.clear(); held = 0; };
+    E.pen = new Proxy({}, { get: (_, k) => { const v = g[k]; return typeof v === 'function' ? v.bind(g) : v; }, set: (_, k, v) => { g[k] = k === 'fillStyle' || k === 'strokeStyle' ? ink(v) : v; return true; } });
+    E.held = () => held; E.wash = () => { stamps.clear(); held = 0; };
     E.stamp = (key, x, y, fn) => {
       let s = stamps.get(key); if (!s) {
         if (fresh >= 6) { fn(); return; } fresh++; const keep = [S, ox, oy]; S = E.S = E.base || S; const t = E.t, a = probe(), b = probe(); by2(a, fn); E.t = t + 1.37; by2(b, fn); E.t = t; const w = a.x1 - a.x0 + 8, h = a.y1 - a.y0 + 8;
         if (a.sig !== b.sig || !(w > 0 && w < 1800 && h < 1800)) s = { live: true }; else { const c = document.createElement('canvas'), k = dpr, p = P(x, y, 0); c.width = Math.ceil(w * k); c.height = Math.ceil(h * k); const q = c.getContext('2d'), o = [ox, oy]; q.setTransform(k, 0, 0, k, 0, 0); ox -= a.x0 - 4; oy -= a.y0 - 4; by2(q, fn); [ox, oy] = o; s = { c, S, dx: a.x0 - 4 - p[0], dy: a.y0 - 4 - p[1], w: c.width / k, h: c.height / k, n: c.width * c.height }; held += s.n; } [S, ox, oy] = keep; E.S = S;
         stamps.set(key, s); if (held > 2.6e7) for (const [k, v] of stamps) { if (held < 2e7) break; if (v.c && k !== key) { held -= v.n; stamps.delete(k); } }
       }
-      if (s.live) { fn(); return; } if (s.c) { stamps.delete(key); stamps.set(key, s); } const p = P(x, y, 0), z = S / s.S; g.drawImage(s.c, p[0] + s.dx * z, p[1] + s.dy * z, s.w * z, s.h * z);
+      if (s.live) { fn(); return; } if (s.c) { stamps.delete(key); stamps.set(key, s); } const p = P(x, y, 0), z = S / s.S; if (E.sharp && Math.abs(z - 1) < 0.002) g.drawImage(s.c, Math.round((p[0] + s.dx) * dpr) / dpr, Math.round((p[1] + s.dy) * dpr) / dpr, s.w, s.h); else g.drawImage(s.c, p[0] + s.dx * z, p[1] + s.dy * z, s.w * z, s.h * z); // 不缩放时对齐屏幕像素，贴出来不虚
     };
     E.tween = (ms, fn, e) => new Promise((ok) => { if (still.matches) { fn(1); ok(); return; } E.tw.push({ a: 0, ms, fn, e: ease[e || 'io'], ok }); });
     E.wait = (ms) => new Promise((ok) => E.tw.push({ a: 0, ms: still.matches ? ms * 0.5 : ms, fn: () => {}, e: ease.lin, ok }));
@@ -309,11 +316,11 @@ class Component extends DCLogic {
     // 金币从一处飞到另一处，from/to 是返回屏幕坐标的函数
     E.coins = (from, to, n) => E.tween(900, (k) => { E.fly = k >= 1 ? null : { k, from, to, n }; }, 'lin');
     const paint = () => {
-      const w = cv.clientWidth, h = cv.clientHeight; dpr = Math.min(2, window.devicePixelRatio || 1);
+      const w = cv.clientWidth, h = cv.clientHeight; const real = window.devicePixelRatio || 1; dpr = Math.min(2, real); if (E.sharp) { const near = window.boardRatio || real; dpr = E.sharp > 2 ? Math.min(E.sharp, near, Math.max(2, Math.sqrt(6.5e6 / (w * h || 1)))) : Math.min(2, near); } // 手机屏多是 3 倍，只画 2 倍会糊
       if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
       if (!w) return;
       E.W = w; E.H = h; S = E.S = E.fix.s; fresh = 0;
-      ox = E.fix.bx - E.fix.cx * S; oy = E.fix.by - E.fix.cy * S;
+      ox = E.fix.bx - E.fix.cx * S; oy = E.fix.by - E.fix.cy * S; if (E.sharp) { ox = Math.round(ox * dpr) / dpr; oy = Math.round(oy * dpr) / dpr; }
       g.setTransform(dpr, 0, 0, dpr, 0, 0); E.draw && E.draw();
       if (E.fly) { const { k, from, to, n } = E.fly, a = from(), b = to(); for (let i = 0; i < n; i++) { const t = Math.max(0, Math.min(1, k * 1.7 - (i / n) * 0.7)); if (t <= 0 || t >= 1) continue; const e = ease.io(t), x = a[0] + (b[0] - a[0]) * e + Math.sin(i * 9) * 14 * (1 - e), y = a[1] + (b[1] - a[1]) * e - Math.sin(e * Math.PI) * 74, q = Math.abs(Math.cos(t * 13 + i)); oval([x, y + 1.5], 8 * Math.max(0.25, q), 8, '#a8690f'); oval([x, y], 8 * Math.max(0.25, q), 8, '#f7c842'); oval([x, y], 4.6 * Math.max(0.25, q), 4.6, '#ffe68f'); } }
       E.bits.forEach((b) => { g.save(); g.translate(b.x, b.y); g.rotate(b.r); g.globalAlpha = Math.min(1, b.life * 2); g.fillStyle = b.c; g.fillRect(-b.w / 2, -b.w / 3, b.w, b.w * 0.66); g.restore(); });
@@ -321,7 +328,7 @@ class Component extends DCLogic {
     const loop = (now) => {
       if (E.dead) return; raf = requestAnimationFrame(loop);
       const dt = Math.min(48, now - last || 16); if (now - last < 14) return; last = now;
-      if (document.hidden || !seen) return;
+      if (document.hidden || !seen) return; if (E.sharp > 2) { E.lag = (E.lag || 16) * 0.98 + dt * 0.02; if (E.lag > 40) { E.sharp = 2; E.wash(); } } // 老机子一直跟不上，才退回 2 倍
       E.t += still.matches ? 0 : dt / 1000; E.now = (E.now || 0) + dt / 1000;
       if (E.cam) { const q = Math.min(0.05, (dt / 1000) * (E.rate || 1)); if (still.matches) { E.cam.x = E.aim.x; E.cam.y = E.aim.y; E.cam.s = E.aim.s; } else { damp(E.cam, 'x', 'vx', E.aim.x, E.aim.slow, q); damp(E.cam, 'y', 'vy', E.aim.y, E.aim.slow, q); damp(E.cam, 's', 'vs', E.aim.s, 0.4, q); } E.settle(); }
       const run = E.tw.slice(); run.forEach((w) => { w.a += dt * (E.rate || 1); const q = Math.min(1, w.a / w.ms); w.fn(w.e(q)); if (q >= 1) { E.tw.splice(E.tw.indexOf(w), 1); w.ok(); } });

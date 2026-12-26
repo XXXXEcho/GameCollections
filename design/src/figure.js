@@ -1,6 +1,8 @@
   // 一个 step 周期（两步）走多远脚才不打滑：阿敏 0.66、老陈 0.47、小林 0.90、大伟 0.79 个单位；骑车时一个周期轮子转一圈，约 1.1 个单位
   // 木偶立体：每个部件都是身体坐标 [前, 右, 上] 里的真体积，转到 o.dir 后投影，按远近画。who：0 阿敏 1 老陈 2 小林 3 大伟；路人（只走路）：4 送财依伯 5 讨债先生 6 包工头 7 扒手
   figure(E, who, o) {
+    // 上桌的八个人都有画。图还没读完时，原来那四个先画木偶顶一下，新来的等一等
+    if (o.cast) { if (this.paintActor(E, o, o.cast)) return; who = { amin: 0, chen: 1, lin: 2, wei: 3 }[o.cast]; if (who == null) return; }
     const Z = [1, 1, 1, 1, 0.9, 0.84, 0.89, 0.92][who], g = E.g, S = E.S, K = S * Math.SQRT2 * Z, PI = Math.PI, TAU = PI * 2, { sin, cos, abs, min, max, hypot, atan2, acos, sqrt, floor, round } = Math;
     const mv = o.move || 0, still = 1 - mv, ride = who > 3 ? '' : o.ride || '', mood = o.mood || '', t = o.t || 0, ph = o.step || 0, dim = max(0, min(1, o.dim || 0)), wave = ph * TAU;
     // ---------- 投影 ----------

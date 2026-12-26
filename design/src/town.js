@@ -4,7 +4,7 @@
   }
   house(E, c, night) {
     const [px, py] = c.plot, F = E.frame(px, py, 0, E.face, 1), { front, side, box, top, q } = F, S = E.S, lv = c.lv, pl = c.own >= 0 && !this.dark ? this.P4[c.own] : null;
-    box(-0.45, -0.45, 0, 0.45, 0.45, 0.05, '#c9bb97', lv ? '#e6d7b4' : '#e9dfc4'); if (!lv) { const w = 0.36; E.line([q(-w, w, 0.055), q(w, w, 0.055), q(w, -w, 0.055), q(-w, -w, 0.055), q(-w, w, 0.055)], '#cdbd97', Math.max(1, S * 0.025)); }
+    if (lv) box(-0.45, -0.45, 0, 0.45, 0.45, 0.05, '#b89f78', '#ecd9ae'); else { box(-0.42, -0.42, 0, 0.42, 0.42, 0.02, '#7f9a4f', '#9dbd68'); const w = 0.33; E.g.setLineDash([S * 0.09, S * 0.09]); E.line([q(-w, w, 0.025), q(w, w, 0.025), q(w, -w, 0.025), q(-w, -w, 0.025), q(-w, w, 0.025)], '#6f8c42', Math.max(1, S * 0.03)); E.g.setLineDash([]); } // 空地是草地，不和路格混
     if (!lv) return;
     const k = c.grow, B = E.frame(px, py, 0.07 + (k < 1 ? (1 - k) * 0.7 : 0), E.face, Math.max(0.02, k)), glow = night > 0.35, win = glow ? '#ffd873' : '#37607a', q2 = B.q;
     const pane = (u0, z0, u1, z1, v) => { B.front(u0 - 0.02, z0 - 0.02, u1 + 0.02, z1 + 0.02, v, '#fff3da', 0.96); B.front(u0, z0, u1, z1, v + 0.002, win, 1); E.line([q2((u0 + u1) / 2, v + 0.002, z0), q2((u0 + u1) / 2, v + 0.002, z1)], '#fff3da', S * 0.014); };
@@ -87,7 +87,7 @@
   }
   // 选落点时立在格子上的号码牌；大屏上直接写后果
   pinAt(E, n) {
-    const c = this.C[n.tile], S = E.S, g = E.g, far = S < E.base * 0.82, held = this.P4.some((q) => q.pos === n.tile), p = E.P(c.x, c.y, held ? 1.95 : 0.18), big = this.auto && n.t, r = big ? Math.max(17, S * 0.36) : Math.max(14, S * 0.36), t = big ? n.k + ' 步，' + n.t : String(n.k), font = '900 ' + r * (big ? 0.95 : t.length > 1 ? 1.05 : 1.25) + "px 'Noto Sans SC',sans-serif"; g.font = font; let w = big ? g.measureText(t).width / 2 + r * 0.7 : r, x = p[0], y = p[1] - (held ? r + 8 : Math.max(30, S * 0.95)); const label = far && !big && c.name ? this.nameOf(c) : ''; g.font = "700 12.5px 'Noto Sans SC',sans-serif"; const lw = label ? g.measureText(label).width + 12 : 0, side = x + w + lw > E.W - 8 ? -1 : 1;
+    const c = this.C[n.tile], S = E.S, g = E.g, far = S < E.base * 0.82, held = this.P4.some((q) => q.pos === n.tile), p = E.P(c.x, c.y, held ? (this.auto || this.city3d ? 1.95 : 2.4) : 0.18), big = this.auto && n.t, r = big ? Math.max(17, S * 0.36) : Math.max(far && !this.city3d ? 11.5 : 14, S * 0.36), t = big ? n.k + ' 步，' + n.t : String(n.k), font = '900 ' + r * (big ? 0.95 : t.length > 1 ? 1.05 : 1.25) + "px 'Noto Sans SC',sans-serif"; g.font = font; let w = big ? g.measureText(t).width / 2 + r * 0.7 : r, x = p[0], y = p[1] - (held ? r + 8 : Math.max(this.auto || this.city3d ? 30 : far ? 22 : 30, S * 0.95)); const label = far && !big && c.name && this.city3d ? this.nameOf(c) : ''; g.font = "700 12.5px 'Noto Sans SC',sans-serif"; const lw = label ? g.measureText(label).width + 12 : 0, side = x + w + lw > E.W - 8 ? -1 : 1;
     // 大屏上不压小地图；牌子互相让开，碰到已经立好的就往上挪
     const [mx, my, mw, mh] = this.mapAt; if (big && x + w > mx - 10 && y - r < my + mh + 10) x = mx - 12 - w; if (big && x - w < 476 && y - r < 300) x = 478 + w; for (let i = 0; i < 8; i++) { const hit = this.boxes.find((b) => Math.abs(b[0] - x - (side * lw) / 2) < b[2] + w + lw / 2 + 6 && Math.abs(b[1] - y) < b[3] + r + 5); if (!hit) break; y = hit[1] - hit[3] - r - 6; } this.boxes.push([x + (side * lw) / 2, y, w + lw / 2, r]); return { n, p, side, held, x, y: y + Math.sin(E.t * 4 + n.i) * S * 0.04, w, r, t, font, label, lw };
   }

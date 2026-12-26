@@ -8,7 +8,7 @@
     const quads = (l, c) => { g.fillStyle = c; g.beginPath(); l.forEach((s) => { s.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath(); }); g.fill(); };
     // 直边圆角的地块，和街道平行，看着才齐整
     const plot = (x, y, c, pts, r) => add(x, y, () => { const l = pts.map((p) => P(p[0], p[1], 0)), n = l.length; g.fillStyle = c; g.beginPath(); g.moveTo((l[0][0] + l[n - 1][0]) / 2, (l[0][1] + l[n - 1][1]) / 2); l.forEach((p, i) => { const q = l[(i + 1) % n]; g.arcTo(p[0], p[1], q[0], q[1], r * E.S); }); g.closePath(); g.fill(); }, -58);
-    const lane = (x, y, l) => add(x, y, () => quads(l.map(([a, b, c, d]) => [P(a, b, 0), P(c, b, 0), P(c, d, 0), P(a, d, 0)]), '#ebe1ca'), -56);
+    const lane = (x, y, l) => add(x, y, () => quads(l.map(([a, b, c, d]) => [P(a, b, 0), P(c, b, 0), P(c, d, 0), P(a, d, 0)]), '#cbbb97'), -56);
     // ---- 树 ----
     const crown = (p, s, B) => {
       blobs(B.map((b) => [p[0] + b[0] * s, p[1] - b[1] * s, b[2] * s, b[2] * s * 0.84]), G1);

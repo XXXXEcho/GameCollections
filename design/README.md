@@ -26,16 +26,16 @@
 ## 源码 `src/`
 
 - `iso.js`：立体小引擎（投影、跟随镜头、贴片缓存、粒子、骰子）。
-- 大富翁：`map.js` 地图和店面位置，`scene.js` 地面、格子、小地图、镜头聚焦，`zone1` 到 `zone5` 五个街区的景，`town.js` 房子、花灯、龙舟，`figure.js` 会走路和骑车开车的人物，`shops.js` 百货行、车行、戏台、空的大地皮，`trades.js` 客栈、车马行、戏园、茶楼，`play.js` 规则和回合，`more.js` 车、商店、行情、路人、委托、天气和小戏，`art/` 牌面插画（改完运行 `node preview/art2js.mjs` 生成 `art.js`），`Tycoon.tpl.html` 页面。
+- 大富翁：`map.js` 地图和店面位置，`scene.js` 地面、格子、小地图、镜头聚焦，`zone1` 到 `zone5` 五个街区的景，`town.js` 房子、花灯、龙舟，`figure.js` 会走路和骑车开车的人物，`sprite.js` 用画好的零件当人物，按关节摆动作（阿敏的零件由 `art-in/amin/amin.py` 画出并写进 `amin.js`，三辆车由同目录的 `ride.py` 写进 `aminride.js`；其余七个男角色由 `art-in/cast/cast.py` 写进 `cast.js`，正面和表情的原画在 `art-in/draft/men.py` 和 `trio.py`；路人还是 `figure.js` 的木偶），`crew.js` 花名册、开局选人、画像和四个新人的本事，`icons.js` 界面图标，`ui.js` 选项配图、头像和界面排布（样式在 `build.py` 的 `SKIN`），`shops.js` 百货行、车行、戏台、空的大地皮，`trades.js` 客栈、车马行、戏园、茶楼，`play.js` 规则和回合，`more.js` 车、商店、行情、路人、委托、天气和小戏，`art/` 牌面插画（改完运行 `node preview/art2js.mjs` 生成 `art.js`），`Tycoon.tpl.html` 页面。
 - 飞行棋：`season.js` 四季画法，`air.js` 棋盘几何、机位和每帧绘制，`fly.js` 规则和回合，`Flying.tpl.html` 页面。
 - 麻将：`face.js` 牌面，`mj.js` 单机练习的规则和回合。
 - 座位和观战席：`seats.js`，麻将、掼蛋共用。
 - 扑克：`cards.js` 牌面，`gd.js` 掼蛋、`bluff.js` 唬牌的规则和回合。
 - 其余 `*.dc.html` 是各自的画板。
 
-从大厅进大富翁时，`online/fit.js` 按屏幕横竖挑版本并铺满窗口。地址后加 `?fixed` 看原尺寸。
+大富翁的 `Tycoon` 和 `TycoonPortrait` 是同一套内容，横竖两套样式都在页里（`build.py` 的 `scope()` 加上 `.land` / `.port` 前缀），`ui.js` 的 `arrange()` 看窗口宽高决定用哪套，转屏不换页。`online/fit.js` 负责铺满窗口、定缩放，并把刘海占的边写成 `--sl --sr --sb`。地图缩放在 `play.js` 的 `scale()` `magnify()`，街册在 `ui.js` 的 `atlas()` `peepView()`。地址后加 `?fixed` 看原尺寸。
 
-麻将、掼蛋、唬牌从大厅进的是立体牌桌 `online/play.html`：`play.js` 把局面摆上桌、接收操作，`table3d.js` 画牌桌和牌，`faces.js` 画牌面。五款共用的音效在 `online/sound.js`，掼蛋的火花、大字、炸弹在 `effects.js`。大富翁规则代码里的 `fx()` 是出声点，画板里是空的，网页版由 `online/city3d.js` 接上。规则仍是上面的 `mj.js`、`gd.js`、`bluff.js`，由 `online/server.mjs` 拼成模块。
+麻将、掼蛋、唬牌从大厅进的是立体牌桌 `online/play.html`：`play.js` 把局面摆上桌、接收操作，`table3d.js` 画牌桌和牌，`faces.js` 画牌面。五款共用的音效在 `online/sound.js`，掼蛋的火花、大字、炸弹在 `effects.js`。大富翁规则代码里的 `fx()`、`cue()` 是出声点：手绘版由 `src/sfx.js` 出声、`src/noise.js` 合成，3D 和电视版由 `online/city3d.js` 接到 `online/sound.js`。脚步和竞价不用在规则里写，`listen()` 每帧看局面自己出声；人物开口要写 `this.speak(p, '场合')`，它同时写气泡和放录音，词在 `src/lines.js`，录法见 `voices/tycoon/make.mjs`。规则仍是上面的 `mj.js`、`gd.js`、`bluff.js`，由 `online/server.mjs` 拼成模块。
 
 `build.py` 在本目录运行，把 `src/` 拼成 `canvas/project/` 里的画板。大厅 `Main` 和房间 `Room` 直接在 `canvas/project/` 里改。`alt/` 是飞行棋另外两种画风的图。
 
@@ -51,3 +51,5 @@
 ## 画布运行环境的一个坑
 
 画布会给模板里的文字多包一层 `span`，所以样式里不要写“某某里面的所有 span”，要写直接下级（`.opt>span`）。拿不准时，把画布的 `artifact-type/dc-runtime.js` 存成 `support.js` 和画板放在同一个文件夹，再用 `shot.mjs` 拍，就是真环境的样子。
+
+大富翁手绘版的画布清晰度由 `iso.js` 的 `E.sharp` 管（上限倍数，不设就是原来的 2 倍），实际倍数取 `fit.js` 给的 `boardRatio`。布景颜色统一过 `E.tone` 调浓，格子、房子和人物不过。街色在 `map.js`，格子画法在 `scene.js` 的 `tile`。

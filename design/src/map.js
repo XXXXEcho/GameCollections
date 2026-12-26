@@ -1,6 +1,6 @@
   // 大地图：外圈 62 格，中间一条过江近路 9 格，共 71 格。北岸老城和码头，南岸船厂和洋楼山，江心一座夜市岛
   city() {
-    const G = { A: '#c07a68', B: '#cfa765', C: '#84996a', D: '#5f938f', E: '#6c86b3', F: '#977fab', G: '#7390a0', H: '#6ba39a', I: '#b28560', J: '#b07f8e', K: '#92a56a', L: '#c49d5c' };
+    const G = { A: '#e0604c', B: '#eda02c', C: '#4c8f34', D: '#1f9e98', E: '#4478cf', F: '#9058bd', G: '#4b8aa6', H: '#2fa57c', I: '#bd6b35', J: '#d4578f', K: '#5f5ac8', L: '#d9a41c' };
     const seg = 'M0,4 V0 H3 V2 H6 V0 H10 V2 H13 V1 H16 V9 H13 V8 H10 V10 H6 V8 H3 V9 H0 V5', xy = []; let x = 0, y = 0;
     seg.split(' ').forEach((s) => { if (s[0] === 'M') { [x, y] = s.slice(1).split(',').map(Number); xy.push([x, y]); return; } const to = +s.slice(1); while ((s[0] === 'H' ? x : y) !== to) { if (s[0] === 'H') x += Math.sign(to - x); else y += Math.sign(to - y); xy.push([x, y]); } });
     for (let k = 1; k <= 9; k++) xy.push([8, k]);
