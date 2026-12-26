@@ -88,18 +88,16 @@ function label(k, x, z, { name, note, count, active, speech, warn, badge, points
     // 站着观战时，点谁就看谁的牌
     // 坐着时，点自己说话，点别人送东西
     node.onclick = () => game.auto ? game.watch(seatOf(k)) : chat?.open(k);
-    if (kind !== 'bluff') {
-      node.tabIndex = 0;
-      node.setAttribute('role', 'button');
-      node.onkeydown = event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); node.onclick(); } };
-    }
+    node.tabIndex = 0;
+    node.setAttribute('role', 'button');
+    node.onkeydown = event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); node.onclick(); } };
     node.append(face, tag('b'), tag('span'), tag('em'));
     if (k === 1) node.classList.add('east');
     if (side) node.classList.add('side', side);
     el('labels').append(node);
   }
   if (isEmpty(k)) [name, look] = ['空位', 'calm'];
-  if (kind !== 'bluff') node.setAttribute('aria-label', game.auto ? '看' + name + '的牌' : k ? '送东西给' + name : '说点什么');
+  node.setAttribute('aria-label', game.auto ? '看' + name + '的牌' : k ? '送东西给' + name : '说点什么');
   if (kind !== 'guandan') showFace(node.firstChild, name === '空位' ? -1 : personAt(k), look);
   node.classList.toggle('mine', !!game.auto && k === 0);
   const mark = game.online?.mark(seatOf(k));
@@ -1111,7 +1109,7 @@ const guandan = {
     if (head) return talk(by, head + rank);
     const bomb = /^(\d+) 张炸/.exec(kind);
     if (over === kind && to !== by && !bomb && kind !== '同花顺' && Math.random() < .4 && talk(by, '大你')) return;
-    talk(by, bomb ? '炸' + bomb[1] : kind);
+    talk(by, bomb ? '炸' + (bomb[1] > 6 ? 4 : bomb[1]) : kind);
   },
   // 工具条：四门同花顺、理牌、记牌
   tools(s, L, mate) {
@@ -1204,125 +1202,296 @@ const guandan = {
 const labelUnit = () => table.project(.5, 0)[0] - table.project(-.5, 0)[0];
 
 // ============ 唬牌 ============
+// 扣牌时的小动作：脸上什么表情，冒不冒汗
+const tells = { '😅': ['shock', 'sweat'], '😏': ['smug', ''], '😌': ['glad', ''] };
+const drops = '<svg class="drops" viewBox="0 0 40 40" aria-hidden="true"><path d="M12 6Q22 20 12 25Q2 20 12 6Z M29 14Q36 25 29 29Q22 25 29 14Z" fill="#7fd6ff" stroke="#1d6fa5" stroke-width="2"/></svg>';
 const bluff = {
   title: '唬牌',
-  rules: ['轮流扣牌报点数，一圈里大家都得报同一个点数。', '可以说真话，也可以掺假；手里没有也能硬说有。', '不信就掀开：有假，出牌的人收走整堆；全真，掀的人收走整堆。', '最后一手也经得起掀，才算出完。先出完的人赢。', '三家脾气不一样，扣牌时会露出小表情：有人一说假话就冒汗，有人专门演给你看。多掀几次就摸得出来。', '名牌上写着他被抓过几回；你被抓得多，他们也更爱掀你。'],
+  rules: ['轮流扣牌报点数，一圈里大家都得报同一个点数。', '可以说真话，也可以掺假；手里没有也能硬说有。', '不信就掀开：有假，出牌的人收走整堆；全真，掀的人收走整堆。', '最后一手也经得起掀，才算出完。先出完的人赢。', '看脸：三家脾气不一样，扣牌时会露出小表情。有人一说假话就冒汗，有人专门演给你看。多掀几次就摸得出来。', '名牌上写着他被抓过几回；你被抓得多，他们也更爱掀你。', '点一下选牌，按住滑过去能连着选，一次最多四张。绿点的牌就是这一圈要报的点数。', '点自己的头像能说话、发表情，点别人的头像能送花、敬茶、扔鸡蛋。不想看谁的互动，点他的头像选屏蔽。'],
   create() {
     const g = new Bluff({});
     g.again();
     return g;
   },
-  shape(aspect) { return isTall() ? [7.8, Math.max(7, Math.min(9.6, 8.2 * aspect))] : [Math.max(10.4, Math.min(15, 7.6 / aspect / 1.05)), 7.6]; },
+  shape: () => isTall() ? [17 * innerWidth / innerHeight, 17] : [17, 17 * innerHeight / innerWidth],
   hear(s, was) {
     if (s.phase === 'open' && was.phase !== 'open') {
-      // 一张一张翻完，才盖章说真假
-      const flips = s.laid.length * 420, node = el('table').getBoundingClientRect();
-      sound('tense');
+      // 一张一张翻完，才说真假
+      const count = s.laid.length;
       this.told = false;
-      s.laid.forEach((_, i) => setTimeout(() => sound('flip'), 260 + i * 420));
+      talk(s.lifter, '不信', { wait: .05 });
+      s.laid.forEach((_, i) => setTimeout(() => sound('tile', { rate: .8, level: .7 }), 780 + i * 420));
       setTimeout(() => {
-        if (game.state.phase !== 'open') return;
+        if (game.state.phase !== 'open' || game.state.laid !== s.laid) return;
         this.told = true;
-        const ours = s.loser !== 0;
-        flash(s.fake ? '假的！' : '真的！', ours, node.top + node.height * .56);
-        sound(s.loser === 0 ? 'bad' : s.fake ? 'hit' : 'home');
+        const { laid } = this.L, won = s.fake ? s.lifter : s.by;
+        effects.shout(s.fake ? '唬人的' : '是真的', laid.x + (count - 1) / 2 * laid.w * 1.06, laid.y, s.fake ? 'fire' : 'steel', isTall() || innerHeight > 560 ? 1.05 : .85);
+        cue(s.fake ? 'bonk' : 'petal');
         if (s.loser === 0) navigator.vibrate?.([60, 40, 90]);
+        chat?.heat(...(s.loser === 0 ? ['sorry', 'wow', 'peace'] : won === 0 ? ['laugh', 'taunt'] : ['nice', 'wow']));
+        // 输的先叹一句，赢的有时再接一句
+        const long = talk(s.loser, s.fake ? '被抓' : '掀错', { wait: .35 });
+        if (Math.random() < .5) talk(won, s.fake ? '抓到' : '冤枉', { wait: long + .15 });
         game.changed();
-      }, flips + 520);
-    } else if (s.laid !== was.laid && s.laid.length) sound('card');
-    else if (s.phase === 'play' && was.phase !== 'play') sound(s.hands[0].length > was.hands[0].length + 1 ? 'deal' : 'turn');
-    else if (was.phase === 'open' && s.phase !== 'open') sound('fly');
+        // 看清了自己往下走，不用每次都点
+        game.later(2800, () => game.state.phase === 'open' && game.state.laid === s.laid && game.settle());
+      }, count * 420 + 920);
+    } else if (s.laid !== was.laid && s.laid.length) {
+      const n = s.laid.length, head = ['', '一', '两', '三', '四'][n], left = s.hands[s.by].length;
+      sound('land', { seat: s.by });
+      const long = talk(s.by, head + s.rank, { wait: .1 });
+      // 手里只剩一两张，自己得意地提一声
+      if (left && left < 3) talk(s.by, '剩' + left, { wait: long });
+      if (s.by) chat?.heat('think', 'taunt', 'wow');
+    } else if (s.note && s.note !== was.note) talk(game.NAME.indexOf(s.note.replace('不跟', '')), '不跟');
+    else if (was.phase === 'open' && s.phase !== 'open' && s.phase !== 'over') cue('deal', { level: .7 });
+    if (s.phase === 'over' && was.phase !== 'over') talk(s.over, '出完', { wait: .3, now: true });
+    if (s.phase === 'play' && was.phase !== 'play') s.hands[0].length > was.hands[0].length + 1 && was.phase === 'over' ? cue('deal') : sound('turn', { wait: was.phase === 'open' ? .5 : 0 });
+  },
+  // 全按屏幕像素排。正中是“对质”的位置：说话人的脸、他报的话、扣着的牌；牌堆在旁边。手牌和按钮的地方固定
+  layout() {
+    const W = innerWidth, H = innerHeight, tall = isTall(), low = !tall && H <= 560, sl = safeArea('--sl'), sr = safeArea('--sr'), sb = safeArea();
+    const card = tall ? clamp(H * .092, 56, 74) : low ? clamp(H * .2, 60, 80) : clamp(H * .135, 90, 128), peek = card * .64, high = card * 1.4;
+    const foot = low ? -high * .17 : Math.max(8, sb * .7) + (tall ? 0 : 4), hand = H - foot - high - (tall ? peek : 0), rise = card * (low ? .2 : .26);
+    const zone = low ? 44 : tall ? 52 : 66, acts = hand - rise - 4 - zone / 2, floor = acts - zone / 2, top = tall ? 50 : low ? 4 : 12, bar = tall ? 50 : low ? 46 : 76;
+    const at = { W, H, tall, low, sl, sr, card, peek, foot, hand, zone, acts, floor, top, bar, middle: W / 2 + (sl - sr) / 2 };
+    if (tall) {
+      const from = top + bar + 6, room = floor - from - 28, size = clamp(room * .23, 62, 104), w = Math.min((W - 30) / 4.2, 100), h = w * 1.4, spare = Math.max(0, room - 86 - size - h - 16);
+      const pile = from + 44 + spare * .2, claim = pile + 48 + spare * .25 + size / 2, laid = claim + size / 2 + 12 + spare * .2 + h / 2;
+      return { ...at, size, pile: { x: W / 2, y: pile, w: 42 + Math.min(18, spare * .1) }, claim: { x: W / 2, y: claim }, laid: { x: W / 2, y: laid, w, center: true }, say: { x: W / 2, y: floor - 11 }, side: 62, column: from };
+    }
+    const from = top + bar, room = floor - from;
+    // 牌堆是大家的，摆在桌子正中，不靠着谁。横屏手机矮：左边是说话人，中间牌堆，右边扣着的牌
+    if (low) {
+      const size = Math.min(room * .54, 82, W * .102), w = Math.min((room - 14) / 1.4, 82, (W / 2 - sl - 62 - 74) / 4.25), y = from + room / 2, x = at.middle - 58 - size * 1.24;
+      return { ...at, size, pile: { x: at.middle, y, w: 44 }, claim: { x, y: y - 13, right: at.middle - 64 }, laid: { x: at.middle + 66 + w / 2, y, w }, say: { x, y: y + size / 2 + 5 }, side: 62, column: from + 4 };
+    }
+    // 电脑：上面牌堆，下面一排是说话人和扣着的牌，整排居中
+    const h = clamp(room * .4, 120, 250), w = h / 1.4, size = Math.min(h * .72, 160), stack = clamp(room * .13, 54, 84), pile = from + room * .2, y = pile + stack * .9 + 24 + (floor - pile - stack * .9 - 24) * .44, x = at.middle - size * 1.24 - 26;
+    return { ...at, size, pile: { x: at.middle, y: pile, w: stack }, claim: { x, y: y - 18, right: at.middle - 26 }, laid: { x: at.middle + w / 2 + 22, y, w }, say: { x, y: y + size / 2 + 12 }, side: 104, column: from + room * .24 };
   },
   render(s) {
-    const [w, d] = table.shape, [, labelH] = labelSize(), list = [];
+    const L = this.L = this.layout(), { W, H, tall, low, sl, sr, side } = L, list = [], unit = labelUnit(), size = px => px / unit / .98;
     const hash = text => [...text].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 997, 7) / 997;
-    const claimed = s.laid.length, open = s.phase === 'open', told = open && this.told;
-    // 真的有几张就堆几张；刚扣下的单独摆在牌堆前面。
-    s.pile.forEach((code, i) => {
-      const fresh = i >= s.pile.length - claimed, n = i - (s.pile.length - claimed);
-      list.push(fresh ? {
-        id: code, face: faces.poker(code), down: !open, x: (n - (claimed - 1) / 2) * 1.32, z: d / 2 - 1.15, scale: 1.3,
-        y: .02, from: seatAt(s.by), wait: open ? .5 + n * 1.1 : n * .15, glow: told && game.rk(code) !== s.rank
-      } : {
-        id: code, face: faces.poker(code), down: true, x: (hash(code) - .5) * 1.7, z: -.15 + (hash(code + 'z') - .5) * .9, y: i * .036, scale: 1.1,
-        turn: (hash(code + 't') - .5) * 2.4
-      });
-    });
-    // 对手手里还有几张，就在他面前排几张。
-    const fan = (k, x, z, room) => {
-      const n = s.hands[k].length, step = Math.min(.32, room / Math.max(1, n - 1));
-      s.hands[k].forEach((code, i) => list.push({ id: code, face: faces.poker(code), down: true, x: x + (i - (n - 1) / 2) * step, z, y: i * .008, scale: .56, from: [0, 0] }));
+    // 轮到自己出，上一手就算过了，收进牌堆
+    const count = s.phase === 'play' ? 0 : s.laid.length, open = s.phase === 'open', told = open && this.told, homes = [[W / 2, H + 60], [W + 50, H * .4], [W / 2, -60], [-50, H * .4]].map(at => table.at(...at));
+    const put = (item, x, y, px) => {
+      [item.x, item.z] = table.at(x, y);
+      list.push({ scale: size(px), ...item });
     };
-    fan(2, 0, -d / 2 + labelH + .68, w - 2.4);
-    fan(3, -w / 2 + 1.35, -.2, 1.5);
-    fan(1, w / 2 - 1.35, -.2, 1.5);
-    table.place(list, s.loser >= 0 ? seatAt(s.loser) : [0, 0]);
-
-    const view = game.renderVals();
-    const speaking = s.phase === 'play' ? 0 : s.by >= 0 && !s.note ? s.by : s.turn;
-    const who = (k, x, z) => label(k, x, z, {
-      name: game.NAME[k], count: s.hands[k].length + ' 张', note: game.caught[k] ? '被抓 ' + game.caught[k] + ' 回' : '', active: speaking === k && s.phase !== 'over',
-      look: told ? (k === s.loser ? 'sad' : k === (s.fake ? s.lifter : s.by) ? 'glad' : 'calm') : s.phase === 'over' ? (s.over === k ? 'glad' : 'sad') : speaking === k ? 'think' : 'calm',
-      mood: told ? (k === s.loser ? '😭' : k === s.lifter && s.fake || k === s.by && !s.fake ? '😎' : '') : !open && s.by === k ? s.tell : '',
-      speech: s.by === k && claimed ? game.CN[claimed] + '张 ' + s.rank : s.note === game.NAME[k] + '不跟' ? '不跟' : '', warn: s.hands[k].length < 4
+    table.ground(H - L.hand - L.card * (tall ? .95 : .5), '');
+    document.body.style.setProperty('--bar', H - L.floor + 'px');
+    // 真的有几张就堆几张；刚扣下的摆在说话人旁边
+    const { pile, laid } = L, first = laid.x - (laid.center ? (count - 1) / 2 * laid.w * 1.06 : 0);
+    s.pile.forEach((code, i) => {
+      const n = i - (s.pile.length - count), face = faces.rounded(faces.poker(code));
+      if (n >= 0) put({ id: code, face, down: !open, from: homes[s.by], wait: open ? 2.4 + n * 1.4 : n * .15, y: .3 + n * .01 }, first + n * laid.w * 1.06, laid.y, laid.w);
+      else put({ id: code, face, down: true, y: i * .012, turn: (hash(code + 't') - .5) * 2.4 }, pile.x + (hash(code) - .5) * pile.w * 1.1, pile.y + (hash(code + 'z') - .5) * pile.w * .55, pile.w);
     });
-    who(2, 0, -d / 2 + labelH / 2 + .1);
-    who(3, -w / 2 + 1.35, -.65 - labelH / 2);
-    who(1, w / 2 - 1.35, -.65 - labelH / 2);
-    const count = el('pile') || el('labels').appendChild(Object.assign(tag('div'), { id: 'pile' }));
-    count.hidden = !s.pile.length;
-    count.textContent = '桌上 ' + s.pile.length + ' 张';
-    const [px, py] = table.project(0, -.15, table.top + s.pile.length * .036);
-    count.style.left = px + 'px';
-    count.style.top = py + 'px';
-
-    el('status').textContent = s.rank ? '这一圈都报 ' + s.rank : '新的一圈';
-    const mine = s.hands[0].filter(code => game.rk(code) === s.rank).length;
-    el('say').textContent = {
-      ask: game.NAME[s.by] + '说这是' + game.CN[claimed] + '张 ' + s.rank + '，你信吗？' + (mine ? '你手里有 ' + mine + ' 张' : '你手里没有'),
-      open: told ? (s.fake ? '有假' : '全是真的') + '！' + s.pile.length + ' 张全归' + game.NAME[s.loser] : view.said + '……',
-      play: s.by < 0 ? (s.sel.length ? '报哪个点数？' : '你起头：选一到四张扣下') : '跟着报 ' + s.rank + '，选几张扣下，真假随你',
-      wait: s.note || (s.by === 0 ? '你说是' + game.CN[claimed] + '张 ' + s.rank + '，看有没有人掀' : s.by < 0 ? '等' + game.NAME[s.turn] + '起头' : '等' + game.NAME[s.turn])
-    }[s.phase] || '';
-    el('say').classList.toggle('call', ['ask', 'play', 'open'].includes(s.phase));
-    buttons(s.phase === 'over' || open && !told ? [] : view.acts.map(a => a.bg === '#3d1a59' ? { text: a.t } : { text: a.t, go: a.go, look: a.bg === '#512a6d' ? 'second' : 'main' }));
-
-    const extra = el('extra');
-    extra.replaceChildren();
-    if (view.choosing) {
-      const row = tag('div', 'ranks');
-      row.append(...view.ranks.map(({ r, go, bg }) => {
-        const node = tag('button', bg === '#ffe0cb' ? 'on' : '', r);
-        node.type = 'button';
-        node.onclick = go;
-        return node;
-      }));
-      extra.append(row);
+    // 四家的名牌；对手手里还有几张，就在他旁边排几张
+    const speaking = s.phase === 'play' ? 0 : s.by >= 0 && !s.note ? s.by : s.turn;
+    const places = [[(tall ? 6 : 8) + sl, L.acts], [W - sr, L.column], [tall ? 6 + sl : L.middle - (low ? 120 : 190), L.top + L.bar / 2], [sl, L.column]];
+    for (const k of [0, 1, 2, 3]) {
+      const passed = s.note === game.NAME[k] + '不跟';
+      label(k, 0, 0, { name: game.NAME[k], count: s.hands[k].length + ' 张', note: game.caught[k] && (k || !tall) ? '被抓 ' + game.caught[k] : '', active: speaking === k && s.phase !== 'over', side: k === 1 ? 'right' : k === 3 ? 'left' : '', look: this.mood(s, k), warn: s.hands[k].length < 4, speech: passed ? '不跟' : '' });
+      const node = labels[k], w = node.offsetWidth, h = node.offsetHeight, [x, y] = places[k], upright = k % 2;
+      node.classList.add('p' + k);
+      const left = k === 1 ? x - 3 - Math.max(w, side - 6) / 2 : k === 3 ? x + 3 + Math.max(w, side - 6) / 2 : x + w / 2, middle = upright ? y + h / 2 : y;
+      node.style.left = left + 'px';
+      node.style.top = middle + 'px';
+      if (!k) continue;
+      const n = s.hands[k].length, px = low ? 24 : tall ? 27 : upright ? 46 : 52, space = k === 2 ? (tall ? W - left - w / 2 - 24 : low ? 150 : 300) : side - 6, step = Math.min(px * .55, (space - px) / Math.max(1, n - 1)), long = px + step * (n - 1);
+      const from = k === 2 ? left + w / 2 + 10 : left - long / 2, line = k === 2 ? y : middle + h / 2 + 6 + px * .7;
+      s.hands[k].forEach((code, i) => put({ id: code, face: faces.rounded(faces.poker(code)), down: true, y: i * .008 }, from + px / 2 + i * step, line, px));
     }
-    const cards = s.hands[0], rows = isTall() && cards.length > 13 ? 2 : 1, per = Math.ceil(cards.length / rows);
-    const hand = el('hand');
-    hand.className = 'fan';
-    const width = Math.min(rows === 2 ? 58 : 74, innerWidth / 5.4);
-    hand.style.setProperty('--w', width + 'px');
-    hand.style.setProperty('--step', Math.min(width + 5, (Math.min(innerWidth - sideArea(), 900) - 20 - width) / Math.max(1, per - 1)) + 'px');
-    hand.replaceChildren(...Array.from({ length: rows }, (_, r) => {
-      const row = tag('div');
-      row.append(...cards.slice(r * per, (r + 1) * per).map((code, n) => {
-        const i = r * per + n, on = s.sel.includes(i);
-        const node = tag('button', 'poker' + (on ? ' up' : '') + (game.rk(code) === s.rank ? ' use' : ''));
-        node.type = 'button';
-        node.style.backgroundImage = 'url(' + faces.url(faces.poker(code)) + ')';
-        node.setAttribute('aria-label', game.card(code === '8h' ? '7h' : code).name.replace('7', code === '8h' ? '8' : '7'));
-        node.setAttribute('aria-pressed', String(on));
-        node.onclick = () => view.hand[i].tap();
-        return node;
-      }));
-      return row;
-    }));
+    table.place(list, s.loser >= 0 ? homes[s.loser] : table.at(pile.x, pile.y));
+
+    // 掀完，每张盖上真假；收牌的那家头上冒出收了几张
+    const marks = el('marks') || el('labels').appendChild(Object.assign(tag('div'), { id: 'marks' }));
+    marks.replaceChildren(...(told ? s.laid.map((code, n) => {
+      const fake = game.rk(code) !== s.rank, one = tag('i', fake ? 'fake' : 'true', fake ? '假' : '真');
+      one.style.left = first + n * laid.w * 1.06 + 'px';
+      one.style.top = laid.y + laid.w * .7 + 'px';
+      one.style.animationDelay = n * 70 + 'ms';
+      return one;
+    }) : []));
+    const total = el('pile') || el('labels').appendChild(Object.assign(tag('div'), { id: 'pile' }));
+    total.hidden = !s.pile.length && !s.rank;
+    total.replaceChildren(...(s.rank ? [tag('span', '', '这圈报'), tag('b', '', s.rank)] : []), tag('span', '', '桌上 ' + s.pile.length + ' 张'));
+    total.style.left = pile.x + 'px';
+    total.style.top = pile.y + 'px';
+    el('status').hidden = true;
+    this.speak(s);
+    this.controls(s);
+    this.hand(s);
     finish(s.phase === 'over' && {
-      good: s.over === 0, shout: s.over ? game.NAME[s.over] + '出完了' : '出完了！', title: s.over ? game.NAME[s.over] + '赢了' : '你赢了', text: s.over ? '下局多掀几次试试' : '牌全出完，没被掀翻',
-      tally: [0, 1, 2, 3].sort((a, b) => s.hands[a].length - s.hands[b].length).map(k => [k, game.NAME[k], '剩 ' + s.hands[k].length + ' 张'])
+      good: s.over === 0, shout: '出完了', next: '再来一局', build: () => this.ending(s),
+      reveal: () => {
+        if (s.over) return;
+        effects.behind(el('over'));
+        effects.confetti(.15);
+      }
     }, () => game.again());
+  },
+  // 眼下是什么神色。扣牌时露出来的小动作最要紧，互动的表情不能盖住它
+  mood(s, k) {
+    const told = s.phase === 'open' && this.told;
+    if (s.phase === 'over') return s.over === k ? 'glad' : 'sad';
+    if (told && (k === s.loser || k === (s.fake ? s.lifter : s.by))) return k === s.loser ? 'sad' : 'glad';
+    if (s.by === k && s.tell && s.phase === 'ask') return tells[s.tell][0];
+    if (this.moods?.[k]) return this.moods[k].look;
+    return s.phase === 'open' && k === s.by ? 'shock' : s.phase === 'wait' && s.turn === k && s.by !== k ? 'think' : 'calm';
+  },
+  look(k, look, time = 2600) {
+    this.moods ||= [];
+    const show = () => {
+      if (labels[k]) showFace(labels[k].firstChild, personAt(k), this.mood(game.state, k));
+      this.speak(game.state);
+    };
+    clearTimeout(this.moods[k]?.timer);
+    this.moods[k] = { look, timer: setTimeout(() => { this.moods[k] = null; show(); }, time) };
+    show();
+  },
+  // 对质：大头像、报的话。没人说话时写该报什么
+  speak(s) {
+    const L = this.L;
+    if (!L) return;
+    const node = el('claim') || el('labels').appendChild(Object.assign(tag('div'), { id: 'claim' }));
+    if (!node.firstChild) node.append(tag('div', 'pic'), tag('p'));
+    const [face, words] = node.children, talking = s.by >= 0 && s.laid.length && s.phase !== 'play', lead = s.phase === 'play' && s.by < 0;
+    node.hidden = s.phase === 'over' || lead || !talking && s.phase !== 'play';
+    if (node.hidden) return;
+    node.className = talking ? 'said' + (s.by ? '' : ' mine') : 'turn';
+    face.hidden = !talking;
+    // 点数是 10 时字宽，往左长，不碰右边的牌
+    const edge = !L.tall && (talking || L.low);
+    node.style.cssText = `left:${edge ? L.claim.right : L.middle}px;top:${L.claim.y}px;--s:${L.size}px;` + (edge ? 'translate:-100% -50%' : '');
+    if (talking) showFace(face, personAt(s.by), this.mood(s, s.by));
+    const sweat = talking && s.phase === 'ask' && tells[s.tell]?.[1];
+    if (sweat && !face.querySelector('.drops')) face.insertAdjacentHTML('beforeend', drops);
+    else if (!sweat) face.querySelector('.drops')?.remove();
+    const key = talking ? s.by + s.laid.join() : 'turn' + s.rank;
+    if (node.dataset.key === key) return;
+    node.dataset.key = key;
+    words.replaceChildren(tag('small', '', talking ? (s.by ? nameOf(s.by) + '说这是' : '你说这是') : '轮到你，扣几张都得说是'), tag('b', '', talking ? game.CN[s.laid.length] + '张 ' + s.rank : s.rank));
+    node.style.animation = 'none';
+    node.offsetWidth;
+    node.style.animation = '';
+  },
+  // 按钮、提示、选点数。选牌时只动这些
+  controls(s) {
+    const L = this.L, view = game.renderVals(), told = s.phase === 'open' && this.told, mine = s.hands[0].filter(code => game.rk(code) === s.rank).length;
+    const list = s.phase === 'over' || s.phase === 'open' && !told ? [] : view.acts.filter(a => a.bg !== '#3d1a59');
+    buttons(list.map(a => ({ text: a.t, go: a.go, look: a.bg === '#512a6d' ? '' : told ? 'main auto' : a.t === '我不信！' || a.t === '唬他们' ? 'win' : 'main' })));
+    const acts = el('acts'), say = el('say'), picked = s.sel.length;
+    // 竖屏左边是自己的名牌，按钮在剩下的地方居中
+    acts.style.cssText = `left:${L.tall ? (124 + L.W) / 2 : L.middle}px;right:auto;top:${L.acts}px;translate:-50% -50%`;
+    const words = {
+      ask: '你手里' + (mine ? '有 ' + mine + ' 张 ' : '没有 ') + s.rank,
+      open: told ? s.pile.length + ' 张全归' + game.NAME[s.loser] : game.NAME[s.lifter] + '不信，掀开看看',
+      play: picked ? (s.by < 0 ? '说它们是什么？点一个' : view.note) : s.by < 0 ? '你起头：选一到四张扣下' : '选牌扣下，真假随你' + (mine ? '。你有 ' + mine + ' 张 ' + s.rank : ''),
+      wait: s.note || (s.by === 0 ? '看有没有人掀你' : s.by < 0 ? '等' + game.NAME[s.turn] + '起头' : '')
+    }[s.phase] || '';
+    if (say.textContent !== words) say.textContent = words;
+    const lead = s.phase === 'play' && s.by < 0;
+    say.classList.toggle('call', ['ask', 'play'].includes(s.phase));
+    say.style.cssText = `left:${lead || s.phase === 'play' && !L.low ? L.middle : L.say.x}px;top:${lead && !L.tall ? L.claim.y - L.size / 2 - (L.low ? 2 : 6) : L.say.y}px;translate:-50% -50%`;
+    // 起头时在正中挑点数，一直摆着，选了牌才亮
+    const extra = el('extra'), key = lead ? (picked ? view.ranks.find(r => r.bg === '#ffe0cb')?.r : '-') : '';
+    extra.style.cssText = `left:${L.middle}px;top:${L.tall ? (L.claim.y + L.laid.y) / 2 : L.claim.y + L.size * .1 + (L.low ? 14 : 30)}px;translate:-50% -50%`;
+    if (extra.dataset.key === key) return;
+    extra.dataset.key = key;
+    if (!key) return extra.replaceChildren();
+    const row = tag('div', 'ranks' + (picked ? '' : ' idle'));
+    row.append(...game.RANKS.map(rank => {
+      const node = tag('button', rank === key ? 'on' : '', rank);
+      node.type = 'button';
+      node.disabled = !picked;
+      node.onclick = () => { game.setState({ claim: rank }); cue('pick'); };
+      return node;
+    }));
+    extra.replaceChildren(row);
+  },
+  hand(s) {
+    const cards = s.hands[0], { W, sl, sr, tall, low, card, peek, foot } = this.L, rows = tall && cards.length > 8 ? 2 : 1, per = Math.ceil(cards.length / rows), hand = el('hand'), key = cards.join() + rows;
+    const wide = Math.min(W - sl - sr - (tall ? 16 : low ? 150 : 300), low ? 760 : 1240);
+    hand.className = 'fan';
+    hand.style.cssText = `--w:${card}px;--step:${Math.min(card + 5, (wide - card) / Math.max(1, per - 1))}px;--peek:${peek}px;bottom:${foot}px`;
+    if (hand.dataset.key !== key) {
+      hand.dataset.key = key;
+      hand.replaceChildren(...Array.from({ length: rows }, (_, r) => {
+        const row = tag('div');
+        row.append(...cards.slice(r * per, (r + 1) * per).map((code, n) => {
+          const node = tag('button', 'poker'), i = r * per + n;
+          node.type = 'button';
+          node.dataset.i = i;
+          node.style.zIndex = i + 1;
+          node.style.backgroundImage = 'url(' + faces.url(faces.poker(code)) + ')';
+          node.setAttribute('aria-label', game.card(code === '8h' ? '7h' : code).name.replace('7', code === '8h' ? '8' : '7'));
+          node.onclick = event => { if (!event.detail) this.pick(i); };
+          return node;
+        }));
+        return row;
+      }));
+    }
+    hand.querySelectorAll('.poker').forEach((node, i) => {
+      const on = s.sel.includes(i), look = 'poker' + (on ? ' up' : '') + (s.phase !== 'over' && game.rk(cards[i]) === s.rank ? ' use' : '');
+      if (node.className !== look) node.className = look;
+      node.setAttribute('aria-pressed', String(on));
+    });
+  },
+  // 选或放下一张。on 不给就反过来
+  pick(i, on) {
+    const { phase, sel } = game.state;
+    if (phase !== 'play' || on === sel.includes(i)) return;
+    if (!sel.includes(i) && sel.length > 3) return notice('一次最多扣四张'), cue('nope');
+    cue('pick', { rate: sel.includes(i) ? .75 : 1 });
+    game.renderVals().hand[i].tap();
+  },
+  // 点一下选一张，按住滑过去，经过的都跟着选上或放下
+  fingers() {
+    let drag = null;
+    const under = event => document.elementFromPoint(event.clientX, event.clientY)?.closest?.('#hand .poker');
+    el('hand').addEventListener('pointerdown', event => {
+      const hit = event.target.closest('.poker');
+      if (!event.isPrimary || event.button || !hit || game.state.phase !== 'play') return;
+      const i = +hit.dataset.i;
+      drag = { id: event.pointerId, on: !game.state.sel.includes(i), last: i };
+      this.pick(i, drag.on);
+    });
+    addEventListener('pointermove', event => {
+      if (!drag || event.pointerId !== drag.id) return;
+      if (event.pointerType === 'mouse' && !event.buttons) return drag = null;
+      const hit = under(event), i = hit ? +hit.dataset.i : -1;
+      if (i < 0 || i === drag.last) return;
+      drag.last = i;
+      this.pick(i, drag.on);
+    });
+    for (const type of ['pointerup', 'pointercancel']) addEventListener(type, () => { drag = null; });
+  },
+  quick(s, was) {
+    if (!this.L || s === was || Object.keys(s).some(key => !['sel', 'claim'].includes(key) && s[key] !== was[key])) return false;
+    this.controls(s);
+    this.hand(s);
+    return true;
+  },
+  // 结算铺在牌桌上，按剩几张排
+  ending(s) {
+    const won = s.over === 0, box = tag('div', 'end tally ' + (won ? 'win' : 'lose')), top = tag('div', 'banner'), title = tag('h1', '', won ? '赢了' : '输了');
+    title.dataset.text = title.textContent;
+    top.innerHTML = ribbon;
+    top.append(title);
+    const four = tag('div', 'four');
+    four.append(...[0, 1, 2, 3].sort((a, b) => (b === s.over) - (a === s.over) || s.hands[a].length - s.hands[b].length).map(k => {
+      const one = tag('section', k === s.over ? 'best' : ''), face = tag('div', 'pic'), left = s.hands[k].length;
+      face.innerHTML = portrait(personAt(k), k === s.over ? 'glad' : 'sad');
+      one.append(face, tag('b', 'name', nameOf(k)), tag('strong', k === s.over ? 'up' : '', k === s.over ? '出完' : '剩 ' + left), tag('small', '', '抓到 ' + game.right[k] + ' · 被抓 ' + game.caught[k]));
+      if (k === s.over) one.insertAdjacentHTML('beforeend', crown);
+      return one;
+    }));
+    const best = [1, 2, 3].reduce((a, b) => game.caught[b] > game.caught[a] ? b : a);
+    box.append(top, tag('p', 'why', won ? '牌全出完，没被掀翻' : nameOf(s.over) + '先出完了' + (game.caught[best] > 1 ? '。这局最爱唬人的是' + nameOf(best) : '')), four);
+    return box;
   }
 };
 
@@ -1520,14 +1689,17 @@ else {
     el('help').before(full);
   }
   // 声音一进门就开始备，选好玩法时第一手就能报
-  if (kind !== 'bluff') {
-    loadKit();
-    [0, 1, 2, 3, 4].forEach(person => loadVoice(person, kind === 'mahjong' ? 'mahjong/' : ''));
-  }
+  loadKit();
+  // 唬牌只有四个人
+  (kind === 'bluff' ? [0, 1, 2, 3] : [0, 1, 2, 3, 4]).forEach(person => loadVoice(person, kind === 'guandan' ? '' : kind + '/'));
   await faces.ready();
   table = new Table(el('stage'), el('table'), kind);
   // 麻将、掼蛋先选怎么玩：匹配、和朋友一桌，或者自己练
-  if (kind !== 'bluff') session = await together(kind, screen.title);
+  if (kind !== 'bluff') {
+    const choice = together(kind, screen.title);
+    if (el('gate')) window.loading?.done();
+    session = await choice;
+  }
   showRules();
   game = screen.create();
   let queued = false, wasMine = false, heard = turned(game.state), sat = game.me;
@@ -1545,6 +1717,7 @@ else {
     const box = el('table').getBoundingClientRect();
     table.setShape(...screen.shape(box.height / box.width));
     screen.render(turned(game.state));
+    window.loading?.done();
     const mine = !el('say').classList.contains('call') ? false : true;
     if (mine && !wasMine && navigator.userActivation?.hasBeenActive) navigator.vibrate?.(25);
     wasMine = mine;
@@ -1556,46 +1729,44 @@ else {
   };
   game.changed = update;
   table.onfit = update;
-  if (kind !== 'bluff') {
-    chat = makeChat({
-      skip: kind === 'mahjong' ? ['mate'] : [],
-      // 麻将对家的名牌在左上角，话往右边冒
-      side: kind === 'mahjong' ? k => k === 2 ? 'right' : '' : null,
-      seat: k => labels[k], person: personAt, name: nameOf, empty: isEmpty, sitting: () => !game.auto && !game.state.over,
-      look: (k, look, time) => screen.look(k, look, time), voice: talk, cue, tell: notice,
-      send: session && (message => session.do('chat', message.type === 'gift' ? { ...message, to: seatOf(message.to) } : message))
-    });
-    if (session) session.onchat = message => labels.length && chat.show({ ...message, from: placeOf(message.from), to: placeOf(message.to) });
-    setTimeout(() => chat.volunteer(1 + Math.floor(Math.random() * 3), { type: 'say', what: 'hello' }, 0, .7, 0), 2200);
-    // 第一次来，说一声怎么用
-    if (!remember.get('chatted')) setTimeout(() => {
-      remember.set('chatted', true);
-      notice('点自己的头像说话，点别人的头像送东西');
-    }, 5000);
-    if (kind === 'guandan') swipe();
-    else {
-      screen.fingers();
-      // 自己想太久，有人会催；等别人等久了，“催一下”排到最前
-      let turn, since = 0;
-      setInterval(() => {
-        const s = game.state, now = [s.phase, s.turn, s.asked, s.pools.flat().length].join(), mine = (s.phase === 'discard' ? s.turn : s.asked) === game.me && s.phase !== 'wait';
-        if (turn !== now) [turn, since] = [now, 0];
-        else if (++since === 12 && mine) chat.volunteer(1 + Math.floor(Math.random() * 3), { type: 'say', what: 'hurry' }, 0, .6);
-        else if (since === 7 && !mine) chat.heat('hurry', 'think');
-      }, 1000);
-    }
-    // 点按钮轻轻一声；选得不对时按“出牌”，闷闷两下
-    addEventListener('click', ({ target }) => {
-      const node = target.closest?.('button');
-      if (!node || node.disabled) return;
-      if (node.closest('#acts')) return node.textContent === '提示' && sound('tap');
-      if (node.id === 'help' || node.closest('#over, dialog') || node.textContent === '记牌') sound('tap');
-    }, true);
-    addEventListener('pointerdown', ({ target }) => {
-      const node = target.closest?.('#acts button');
-      if (kind === 'guandan' && node?.disabled && game.state.turn === game.me && game.state.sel.length) cue('nope');
-    }, true);
+  chat = makeChat({
+    skip: kind === 'guandan' ? [] : ['mate'],
+    // 麻将、唬牌对家的名牌在左上角，话往右边冒
+    side: kind !== 'guandan' ? k => k === 2 ? 'right' : '' : null,
+    seat: k => labels[k], person: personAt, name: nameOf, empty: isEmpty, sitting: () => !game.auto && (kind === 'bluff' ? game.state.phase !== 'over' : !game.state.over),
+    look: (k, look, time) => screen.look(k, look, time), voice: talk, cue, tell: notice,
+    send: session && (message => session.do('chat', message.type === 'gift' ? { ...message, to: seatOf(message.to) } : message))
+  });
+  if (session) session.onchat = message => labels.length && chat.show({ ...message, from: placeOf(message.from), to: placeOf(message.to) });
+  setTimeout(() => chat.volunteer(1 + Math.floor(Math.random() * 3), { type: 'say', what: 'hello' }, 0, .7, 0), 2200);
+  // 第一次来，说一声怎么用
+  if (!remember.get('chatted')) setTimeout(() => {
+    remember.set('chatted', true);
+    notice('点自己的头像说话，点别人的头像送东西');
+  }, 5000);
+  if (kind === 'guandan') swipe();
+  else {
+    screen.fingers();
+    // 自己想太久，有人会催；等别人等久了，“催一下”排到最前
+    let turn, since = 0;
+    setInterval(() => {
+      const s = game.state, now = [s.phase, s.turn, s.asked, (s.pools || s.hands).flat().length].join(), mine = kind === 'bluff' ? ['ask', 'play'].includes(s.phase) : (s.phase === 'discard' ? s.turn : s.asked) === game.me && s.phase !== 'wait';
+      if (turn !== now) [turn, since] = [now, 0];
+      else if (++since === 12 && mine) chat.volunteer(1 + Math.floor(Math.random() * 3), { type: 'say', what: 'hurry' }, 0, .6);
+      else if (since === 7 && !mine) chat.heat('hurry', 'think');
+    }, 1000);
   }
+  // 点按钮轻轻一声；选得不对时按“出牌”，闷闷两下
+  addEventListener('click', ({ target }) => {
+    const node = target.closest?.('button');
+    if (!node || node.disabled) return;
+    if (node.closest('#acts')) return node.textContent === '提示' && sound('tap');
+    if (node.id === 'help' || node.closest('#over, dialog') || node.textContent === '记牌') sound('tap');
+  }, true);
+  addEventListener('pointerdown', ({ target }) => {
+    const node = target.closest?.('#acts button');
+    if (kind === 'guandan' && node?.disabled && game.state.turn === game.me && game.state.sel.length) cue('nope');
+  }, true);
   render();
   if (session) {
     session.onerror = notice;

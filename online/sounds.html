@@ -10,6 +10,7 @@ body { margin: 0; padding: 0 max(16px, env(safe-area-inset-right)) 60px max(16px
 main { max-width: 860px; margin: auto }
 header { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 12px; padding: 12px 0; background: #07443f }
 h1 { flex: 1; margin: 0; font-size: 20px }
+header { flex-wrap: wrap } nav { order: 1; display: flex; gap: 6px; width: 100% } nav a { flex: 1; text-align: center } header a[aria-current] { background: #e07a1f; color: #fff }
 header a { padding: 8px 14px; border-radius: 12px; background: #0a5a51; color: #ffd98a; font-weight: 600; text-decoration: none }
 h2 { margin: 26px 0 10px; font-size: 16px; color: #ffd98a }
 button { min-height: 48px; padding: 8px 14px; border: 0; border-radius: 12px; background: #0f7a6c; color: #fff; font: inherit; font-weight: 600; text-align: left; cursor: pointer; touch-action: manipulation }
@@ -30,7 +31,7 @@ button.on small { color: #fff }
 </head>
 <body>
 <main>
-<header><h1 id="title"></h1><a id="swap"></a></header>
+<header><h1 id="title"></h1><nav id="swap"></nav></header>
 <p id="state" role="status">正在准备声音…</p>
 <div id="effects"></div>
 <h2>报牌</h2>
@@ -43,11 +44,17 @@ import { portrait } from './portraits.js';
 import { wording } from './banter.js';
 
 const tag = (name, className = '', text = '') => Object.assign(document.createElement(name), { className, textContent: text });
-const mahjong = new URLSearchParams(location.search).get('game') === 'mahjong', set = mahjong ? 'mahjong/' : '';
-document.getElementById('title').textContent = (mahjong ? '麻将' : '掼蛋') + '的声音';
-Object.assign(document.getElementById('swap'), { href: mahjong ? '/sounds' : '/sounds?game=mahjong', textContent: mahjong ? '听掼蛋的' : '听麻将的' });
+const games = { '': '掼蛋', mahjong: '麻将', bluff: '唬牌' }, asked = new URLSearchParams(location.search).get('game'), kind = asked in games ? asked : '', mahjong = kind === 'mahjong', set = kind && kind + '/';
+document.getElementById('title').textContent = games[kind] + '的声音';
+document.getElementById('swap').append(...Object.entries(games).map(([key, name]) => {
+  const link = Object.assign(tag('a', '', name), { href: key ? '/sounds?game=' + key : '/sounds' });
+  if (key === kind) link.setAttribute('aria-current', 'page');
+  return link;
+}));
 const social = [['petal', '送花、点赞、敬茶'], ['bonk', '扔鸡蛋、扔拖鞋'], ['crackers', '放鞭炮']];
-const effects = mahjong ? [
+const effects = kind === 'bluff' ? [
+  ['land', '扣牌'], ['pick', '选牌'], ['tile', '翻牌'], ['bonk', '是假的'], ['petal', '是真的'], ['deal', '收牌'], ['turn', '轮到你'], ['win', '赢了'], ['lose', '输了'], ['tap', '点按钮'], ...social.slice(2)
+] : mahjong ? [
   ['shuffle', '洗牌'], ['tile', '出牌'], ['pick', '选牌'], ['turn', '轮到你'], ['tick', '倒计时'], ['win', '胡了'], ['lose', '输了'], ['tap', '点按钮'], ...social
 ] : [
   ['pick', '选牌'], ['deal', '发牌'], ['land', '出牌'], ['turn', '轮到你'], ['tick', '倒计时'], ['boom1', '炸弹', '四张、五张'], ['boom3', '大炸弹', '同花顺、六张以上、天王炸'],
@@ -75,8 +82,8 @@ document.querySelector('header').append(soundButton());
 // 报牌：选人，再点一句
 const people = ['你', '小林', '大伟', '老陈', '小橘'], ranks = { J: '勾', Q: '圈', K: '老K', A: '尖', SJ: '小王', BJ: '大王' };
 const suits = { w: '万', t: '筒', s: '索' };
-const shown = key => /^牌/.test(key) ? '一二三四五六七八九'[key[1] - 1] + suits[key[2]] : key.replace(/^(单|对|三)(\d+|[JQKA]|SJ|BJ)$/, (_, head, rank) => ({ 单: '', 对: '对', 三: '三个' })[head] + (ranks[rank] || rank)).replace(/^剩(\d+)$/, '剩 $1 张').replace(/^炸(\d+)$/, '$1 张炸');
-const kinds = mahjong ? [['牌名', /^牌/], ['吃碰杠', /^(吃|碰|杠|暗杠|补花)$/], ['胡牌', /^(胡|自摸|抢|三金倒|天胡|金|点炮)/], ['互动', /^聊/], ['其他', /./]] : [['单张', /^单/], ['对子', /^对(\d|[JQKA]|SJ|BJ)/], ['三张', /^三(\d|[JQKA])/], ['牌型', /^(顺子|三带二|三连对|钢板|大你)$/], ['炸弹', /^(炸|同花顺|四大)/], ['不要', /^不要$/], ['剩几张', /^剩/], ['互动', /^聊/], ['其他', /./]];
+const shown = key => kind === 'bluff' && /^[一两三四][\dAJQK]/.test(key) ? key[0] + '张 ' + key.slice(1) : /^牌/.test(key) ? '一二三四五六七八九'[key[1] - 1] + suits[key[2]] : key.replace(/^(单|对|三)(\d+|[JQKA]|SJ|BJ)$/, (_, head, rank) => ({ 单: '', 对: '对', 三: '三个' })[head] + (ranks[rank] || rank)).replace(/^剩(\d+)$/, '剩 $1 张').replace(/^炸(\d+)$/, '$1 张炸');
+const kinds = kind === 'bluff' ? [['一张', /^一/], ['两张', /^两/], ['三张', /^三/], ['四张', /^四/], ['不跟', /^不跟/], ['我不信', /^不信/], ['被抓、掀错', /^(被抓|掀错)/], ['抓到、被冤枉', /^(抓到|冤枉)/], ['剩几张、出完', /^(剩|出完)/], ['互动', /^聊/]] : mahjong ? [['牌名', /^牌/], ['吃碰杠', /^(吃|碰|杠|暗杠|补花)$/], ['胡牌', /^(胡|自摸|抢|三金倒|天胡|金|点炮)/], ['互动', /^聊/], ['其他', /./]] : [['单张', /^单/], ['对子', /^对(\d|[JQKA]|SJ|BJ)/], ['三张', /^三(\d|[JQKA])/], ['牌型', /^(顺子|三带二|三连对|钢板|大你)$/], ['炸弹', /^(炸|同花顺|四大)/], ['不要', /^不要$/], ['剩几张', /^剩/], ['互动', /^聊/], ['其他', /./]];
 let book;
 function show(who) {
   document.querySelectorAll('#who button').forEach((node, k) => node.setAttribute('aria-pressed', String(k === who)));
@@ -94,7 +101,7 @@ function show(who) {
     if (mine.length) box.append(tag('h2', '', title), row);
   }
 }
-people.forEach((name, k) => {
+people.slice(0, kind === 'bluff' ? 4 : 5).forEach((name, k) => {
   const node = tag('button');
   node.type = 'button';
   node.innerHTML = portrait(k, 'glad');
@@ -103,7 +110,7 @@ people.forEach((name, k) => {
   document.getElementById('who').append(node);
 });
 loadKit();
-const loaded = Promise.all(people.map((_, k) => loadVoice(k, set)));
+const loaded = Promise.all(people.slice(0, kind === 'bluff' ? 4 : 5).map((_, k) => loadVoice(k, set)));
 book = await (await fetch('/voices/' + set + 'lines.json')).json();
 show(3);
 const wait = setInterval(() => {

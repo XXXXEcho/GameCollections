@@ -1,17 +1,18 @@
-// 录报牌：node design/voices/make.mjs [只录谁，如 0,3] [mahjong]
-// 不写玩法就是掼蛋。麻将的台词在 mahjong.mjs，录到 online/voices/mahjong/，互动的话从掼蛋那套里剪过来，不重录
+// 录报牌：node design/voices/make.mjs [只录谁，如 0,3] [mahjong 或 bluff]
+// 不写玩法就是掼蛋。麻将、唬牌的台词在同名的 .mjs，录到 online/voices/ 下同名的文件夹；和掼蛋一样的话从掼蛋那套里剪过来，不重录
 // 1 造嗓子（种子在 voices.json）→ 2 按语气一组组念 → 3 按停顿切开，一个人的全拼在一起让语音识别听一遍，哪组不对就换种子重录哪组 → 4 拼成 online/voices/
 // 中间文件放 raw/，不进仓库。同样的内容重跑时，平台直接给回已经做好的任务。
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { people, scripts as guandan } from './lines.mjs';
-import { scripts as mahjong } from './mahjong.mjs';
+import { people, scripts as guandan, keep as few } from './lines.mjs';
+import { scripts as mahjong, keep as fewTiles } from './mahjong.mjs';
+import { scripts as bluff, borrow, keep as fewBluffs } from './bluff.mjs';
 import { call, job, finished, fetchOutput, upload } from './platform.mjs';
 import { load, cut, pack, save, spaced, tighten, polish, RATE } from './cut.mjs';
 import { alike } from './heard.mjs';
 
 const disk = path => new URL(path, import.meta.url).pathname.replace(/^\/([A-Z]:)/i, '$1');
 mkdirSync(disk('raw'), { recursive: true });
-const other = process.argv[3] === 'mahjong', scripts = other ? mahjong : guandan, home = '../../online/voices/' + (other ? 'mahjong/' : ''), mark = other ? 'mj-' : '';
+const other = { mahjong: [mahjong, 'mj-', fewTiles, name => /^聊(?!mate)/.test(name)], bluff: [bluff, 'bl-', fewBluffs, borrow] }[process.argv[3]], [scripts, mark, keep, wanted] = other || [guandan, '', few], home = '../../online/voices/' + (other ? process.argv[3] + '/' : '');
 mkdirSync(disk(home), { recursive: true });
 const { throats, takes: chosen = {} } = JSON.parse(readFileSync(disk('voices.json'), 'utf8'));
 const who = process.argv[2] ? process.argv[2].split(',').map(Number) : people.map((_, k) => k), tries = +(process.env.TRIES || 4);
@@ -88,14 +89,15 @@ function hash(text) {
   return a.toString(36) + text.length;
 }
 
-// 掼蛋那套里已经录好的互动
-function chats(k) {
+// 掼蛋那套里已经录好、这里也用得上的
+function shared(k) {
   const { total, ...list } = JSON.parse(readFileSync(disk('../../online/voices/lines.json'), 'utf8'))[k], all = load(disk('../../online/voices/' + k + '.mp3'));
-  return Object.entries(list).filter(([name]) => name.startsWith('聊')).flatMap(([name, takes]) => takes.map(([from, long]) => [name, all.slice(Math.round(from * RATE), Math.round((from + long) * RATE))]));
+  return Object.entries(list).filter(([name]) => wanted(name)).flatMap(([name, takes]) => takes.map(([from, long]) => [name, all.slice(Math.round(from * RATE), Math.round((from + long) * RATE))]));
 }
 const index = disk(home + 'lines.json'), book = {};
 await Promise.all(who.map(async k => {
-  const clips = [...await person(k), ...(other ? chats(k) : [])];
+  const count = {}, own = (await person(k)).filter(([name]) => (count[name] = (count[name] || 0) + 1) <= (keep[name] ?? 9));
+  const clips = [...own, ...(other ? shared(k) : [])];
   book[k] = pack(clips, disk(home + k + '.mp3'));
   said(people[k].name, clips.length + ' 句，共 ' + book[k].total + ' 秒');
 }));

@@ -5,6 +5,7 @@ import { Server } from 'socket.io';
 import { connectRooms } from './rooms.mjs';
 import { connectTables } from './tables.mjs';
 import { source } from './rules.mjs';
+import { send as deliver } from './send.mjs';
 
 const port = Number(process.env.PORT || 8767);
 const interfaces = Object.entries(networkInterfaces()).filter(([name]) =>
@@ -18,7 +19,6 @@ const file = path => new URL(path, import.meta.url);
 const read = path => readFileSync(file(path), 'utf8');
 const pages = new Set(readdirSync(file('../design/canvas/project/')).filter(n => n.endsWith('.dc.html')));
 const publicFiles = new Map([
-  ['/table', ['text/html', 'table.html']],
   ['/table.css', ['text/css', 'table.css']],
   ['/table.js', ['text/javascript', 'table.js']],
   ['/fit.js', ['text/javascript', 'fit.js']],
@@ -26,7 +26,6 @@ const publicFiles = new Map([
   ['/city.css', ['text/css', 'city.css']],
   ['/city3d.js', ['text/javascript', 'city3d.js']],
   ['/cities.js', ['text/javascript', 'cities.js']],
-  ['/play', ['text/html', 'play.html']],
   ['/play.css', ['text/css', 'play.css']],
   ['/play.js', ['text/javascript', 'play.js']],
   ['/effects.js', ['text/javascript', 'effects.js']],
@@ -46,12 +45,16 @@ const publicFiles = new Map([
   ['/foley.js', ['text/javascript', 'foley.js']],
   ['/sounds', ['text/html', 'sounds.html']],
   ['/voices/lines.json', ['application/json', 'voices/lines.json']],
+  ['/voices/bluff/lines.json', ['application/json', 'voices/bluff/lines.json']],
   ['/voices/mahjong/lines.json', ['application/json', 'voices/mahjong/lines.json']],
   ['/voices/tycoon/lines.json', ['application/json', 'voices/tycoon/lines.json']],
   ['/toy.js', ['text/javascript', 'toy.js']],
   ['/maps.mjs', ['text/javascript', 'maps.mjs']],
   ['/sheet.html', ['text/html', '../design/preview/sheet.html']]
 ]);
+
+// 加载画面放在页面最前头，脚本还没到就先动起来
+const withLoading = page => page.replace('<body>', () => '<body>\n' + read('loading.html'));
 
 // 网络字体改成后台加载，连不上时先用系统字体，不让整页白着等。
 const solo = /^(Mahjong|Guandan|Tycoon|Flying(?!Glass|Scroll)|Bluff)/;
@@ -75,11 +78,7 @@ function readPage(name) {
 }
 
 const server = createServer((req, res) => {
-  const send = (mime, body, status = 200, cache = 'no-store') => {
-    const contentType = mime.startsWith('text/') ? mime + '; charset=utf-8' : mime;
-    res.writeHead(status, { 'Content-Type': contentType, 'Cache-Control': cache });
-    res.end(body);
-  };
+  const send = (mime, body, status, cache) => deliver(req, res, { mime, body, status, cache });
   try {
     const { pathname, searchParams } = new URL(req.url, 'http://localhost');
     // 大厅输房号：是牌桌就去牌桌，不然按飞行棋的房号进
@@ -88,22 +87,23 @@ const server = createServer((req, res) => {
       res.writeHead(302, { Location: kind ? '/play?game=' + kind + '&room=' + code : '/table?join=' + code, 'Cache-Control': 'no-store' });
       return res.end();
     }
-    if (pathname === '/tycoon.html') return send('text/html', readPage('Tycoon.dc.html'));
+    if (pathname === '/tycoon.html') return send('text/html', withLoading(readPage('Tycoon.dc.html')));
     if (pathname === '/logic.js') return send('text/javascript', source());
     const vendor = /^\/three\/(build|examples\/jsm)\/([\w./-]+\.js)$/.exec(pathname);
     if (vendor && !pathname.includes('..')) {
       return send('text/javascript', readFileSync(file('../node_modules' + pathname)), 200, 'public, max-age=604800');
     }
     if (pathname === '/icon.png') return send('image/png', readFileSync(file('./icon.png')), 200, 'public, max-age=86400');
-    const voice = /^\/voices\/((?:mahjong\/)?[0-4]|tycoon\/[a-z]+)\.mp3$/.exec(pathname);
-    if (voice) return send('audio/mpeg', readFileSync(file('./voices/' + voice[1] + '.mp3')), 200, 'no-cache');
+    const voice = /^\/voices\/((?:(?:mahjong|bluff)\/)?[0-4]|tycoon\/[a-z]+)\.mp3$/.exec(pathname);
+    if (voice) return send('audio/mpeg', readFileSync(file('./voices/' + voice[1] + '.mp3')));
     const picture = /^\/maps\/(\w+)\.webp$/.exec(pathname);
     if (picture) return send('image/webp', readFileSync(file('./maps/' + picture[1] + '.webp')));
     if (pathname === '/support.js') {
       return send('text/javascript', 'window.onlineTables = true;\n' + read('../design/preview/support.js'));
     }
     const page = pathname === '/' ? 'Main.dc.html' : pathname.slice(1);
-    if (pages.has(page)) return send('text/html', readPage(page));
+    if (pages.has(page)) return send('text/html', /^Tycoon/.test(page) ? withLoading(readPage(page)) : readPage(page));
+    if (pathname === '/play' || pathname === '/table') return send('text/html', withLoading(read(pathname.slice(1) + '.html')));
     const entry = publicFiles.get(pathname);
     if (entry) return send(entry[0], readFileSync(file(entry[1])));
     send('text/plain', '找不到页面', 404);

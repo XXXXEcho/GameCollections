@@ -29,6 +29,9 @@ const own = {
 };
 const group = (who, ...keys) => keys.flatMap(key => own[key][who].map(text => [key, text]));
 const chat = (who, ...keys) => keys.map(key => ['聊' + key, (talks[key] || replies[key]).say[who]]);
+// 录了但嫌多、不装进游戏的：每个场合只装前几种说法，没写的全装。词别从上面删，删了整组都得重录
+// 剩三四张时手快出完了，来不及报；七张以上的炸弹极少，喊“炸弹！”就行
+export const keep = { 大你: 1, 炸4: 1, 不要: 2, 赢: 1, 夸: 1, 输: 1, 挨炸: 1, 剩3: 0, 剩4: 0, 炸7: 0, 炸8: 0, 炸9: 0, 炸10: 0 };
 // budget 是一句最多念几秒，报牌要赶在下一家出手之前说完
 export const scripts = who => [
   { budget: .75, tone: '牌桌上报牌，干脆利落，每个词单独说，说完停一停，不拖长音。', lines: [...table('单', t => t), ['单SJ', '小王'], ['单BJ', '大王！']] },

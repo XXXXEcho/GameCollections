@@ -1,0 +1,125 @@
+<!-- 打开游戏时的加载画面。服务器把这一段直接塞进页面开头（server.mjs 的 withLoading），不等任何脚本和图片就能看到。
+     三块牌轮流翻出“凑一桌”；飞行棋、大富翁是小飞机、骰子一格一格跳过去。准备好了，页面调 loading.done() 收起。 -->
+<div id="loading" role="status">
+<style>
+#loading { --u: clamp(58px, 19vmin, 96px); --gap: calc(var(--u) * .2); position: fixed; inset: 0; z-index: 99; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * .5); background: radial-gradient(circle at 50% 42%, #1ba088, #0a6e63 52%, #06504a); color: #eafff8; font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; user-select: none; -webkit-user-select: none; transition: opacity .28s }
+#loading.out { opacity: 0; pointer-events: none }
+#loading .set { position: relative; display: flex; gap: var(--gap); perspective: 900px; animation: loading-in .3s .15s both }
+#loading .set span { display: grid; width: var(--u); aspect-ratio: 3 / 4; transform-style: preserve-3d; animation: loading-flip 2.8s calc(var(--n) * .17s) infinite both }
+#loading .set span > * { grid-area: 1 / 1; display: grid; place-items: center; position: relative; border-radius: calc(var(--u) * .14); backface-visibility: hidden; -webkit-backface-visibility: hidden; font-style: normal }
+#loading b { background: linear-gradient(#fffef9, #f7f0dc); color: #1d3c78; font: 900 calc(var(--u) * .62)/1 "PingFang SC", "Microsoft YaHei", sans-serif; box-shadow: 0 calc(var(--u) * .06) 0 #ddd0a8, 0 calc(var(--u) * .12) 0 #2f69b5, 0 calc(var(--u) * .24) calc(var(--u) * .2) #0004 }
+#loading.as-tile .set span:nth-child(3) b { color: #c62f28 }
+#loading i { transform: rotateY(180deg); background: linear-gradient(135deg, #4a86cf, #2a5da6); box-shadow: 0 calc(var(--u) * .06) 0 #ddd0a8, 0 calc(var(--u) * .12) 0 #fffdf2, 0 calc(var(--u) * .24) calc(var(--u) * .2) #0004 }
+#loading p { margin: 0; min-height: 1.5em; font-size: 16px; font-weight: 700; line-height: 1.5; text-align: center; animation: loading-in .3s .15s both }
+#loading p:not(.slow)::after { content: '…'; display: inline-block; width: 1.1em; margin-right: -1.1em; overflow: hidden; text-align: left; vertical-align: bottom; animation: loading-dots 1.2s steps(4, jump-none) infinite }
+#loading button { display: block; margin: 12px auto 0; min-height: 44px; padding: 0 26px; border: 0; border-radius: 22px; background: #fff; color: #1d2b45; font: inherit; cursor: pointer }
+/* 扑克 */
+#loading.as-card .set span { aspect-ratio: 5 / 7 }
+#loading.as-card .set span > * { border-radius: calc(var(--u) * .11); box-shadow: 0 0 0 1px #0002, 0 calc(var(--u) * .1) calc(var(--u) * .2) #0005 }
+#loading.as-card b { background: #fff; color: #1f2430 }
+#loading.as-card .set span:nth-child(2) b { color: #d8322b }
+#loading.as-card b::before, #loading.as-card b::after { content: '♠\FE0E'; position: absolute; left: 9%; top: 7%; font: calc(var(--u) * .24)/1 Georgia, "Segoe UI Symbol", serif }
+#loading.as-card b::after { left: auto; top: auto; right: 9%; bottom: 7%; rotate: 180deg }
+#loading.as-card .set span:nth-child(2) b::before, #loading.as-card .set span:nth-child(2) b::after { content: '♥\FE0E' }
+#loading.as-card .set span:nth-child(3) b::before, #loading.as-card .set span:nth-child(3) b::after { content: '♣\FE0E' }
+#loading.as-card i { background: radial-gradient(circle, #fff 0 17%, #0000 18%), linear-gradient(135deg, var(--back, #4f86e8, #2c56b8)); border: calc(var(--u) * .07) solid #fff; box-sizing: border-box }
+#loading.bluff { background: radial-gradient(circle at 50% 42%, #a2506c, #883e5c 34%, #692a48 68%, #431a33); color: #ffe9ee; --back: #ff7a59, #d63e5c }
+/* 棋盘：格子躺着，棋子从左边跳到右边，踩一格亮一格 */
+#loading.as-board .set { --step: calc(var(--u) + var(--gap)); perspective: none; padding-top: calc(var(--u) * .5) }
+#loading.as-board .set span { aspect-ratio: 1; transform-style: flat; animation: loading-press 2.592s calc(var(--n) * .432s) infinite both }
+#loading.as-board i { display: none }
+#loading.as-board b { color: #fff; border-radius: calc(var(--u) * .24); box-shadow: inset 0 0 0 calc(var(--u) * .06) #ffffffd9, 0 calc(var(--u) * .1) 0 var(--under), 0 calc(var(--u) * .18) calc(var(--u) * .18) #0002; background: var(--on) }
+#loading .token { position: absolute; left: calc(50% - var(--u) * .36); bottom: calc(var(--u) * .5); width: calc(var(--u) * .72); animation: loading-walk 2.592s linear infinite both }
+#loading .token svg { display: block; width: 100%; overflow: visible; animation: loading-hop .216s cubic-bezier(.3, .7, .6, 1) infinite alternate }
+#loading.fly .token { left: calc(50% - var(--u) * .46); width: calc(var(--u) * .92) }
+#loading.fly { background: radial-gradient(circle at 50% 42%, #f2fbff, #d6eefa 60%, #bfe2f4); color: #12344d }
+#loading.fly .set span:nth-child(1) { --on: #ffb21a; --under: #c97f00 }
+#loading.fly .set span:nth-child(2) { --on: #ef5a4c; --under: #b8352a }
+#loading.fly .set span:nth-child(3) { --on: #3f9be0; --under: #246fa8 }
+#loading.rich { background: #f3e8cd; color: #3a2430 }
+#loading.rich b { color: #3a2430; border-radius: calc(var(--u) * .16); box-shadow: inset 0 0 0 calc(var(--u) * .045) #3a2430, 0 calc(var(--u) * .1) 0 #3a2430 }
+#loading.rich .set span:nth-child(1) { --on: #ffc94d }
+#loading.rich .set span:nth-child(2) { --on: #f08a72 }
+#loading.rich .set span:nth-child(3) { --on: #8ec9a6 }
+@keyframes loading-in { from { opacity: 0 } }
+@keyframes loading-dots { from { clip-path: inset(0 100% 0 0) } to { clip-path: inset(0) } }
+@keyframes loading-flip {
+  0%, 6% { transform: rotateY(180deg); animation-timing-function: cubic-bezier(.3, .6, .6, 1) }
+  14% { transform: translateY(-32%) rotateY(90deg); animation-timing-function: cubic-bezier(.4, 0, .8, .5) }
+  22% { transform: none }
+  26% { transform: scale(1.05, .94) }
+  31%, 74% { transform: none; animation-timing-function: cubic-bezier(.3, .6, .6, 1) }
+  82% { transform: translateY(-32%) rotateY(-90deg); animation-timing-function: cubic-bezier(.4, 0, .8, .5) }
+  90%, 100% { transform: rotateY(-180deg) }
+}
+@keyframes loading-press {
+  0%, 15.500% { opacity: .38; transform: none }
+  17.500% { opacity: 1; transform: translateY(8%) scale(1.04, .95) }
+  23%, 62% { opacity: 1; transform: none }
+  68%, 100% { opacity: .38; transform: none }
+}
+@keyframes loading-walk {
+  0% { translate: calc(var(--step) * -2); opacity: 0 }
+  8%, 58% { opacity: 1 }
+  66.667%, 100% { translate: calc(var(--step) * 2); opacity: 0 }
+}
+@keyframes loading-hop { from { transform: none } to { transform: translateY(-62%) rotate(var(--lean, 0deg)) } }
+@media (prefers-reduced-motion: reduce) { #loading *, #loading p::after { animation: none !important } #loading .token { display: none } }
+</style>
+<div class="set" aria-hidden="true"><span style="--n:0"><b>凑</b><i></i></span><span style="--n:1"><b>一</b><i></i></span><span style="--n:2"><b>桌</b><i></i></span></div>
+<p></p>
+<script>
+{
+  const box = document.getElementById('loading'), words = box.querySelector('p'), game = new URLSearchParams(location.search).get('game');
+  const plane = '<svg viewBox="0 0 64 46"><g stroke="#12344d" stroke-width="3" stroke-linejoin="round"><path d="M12 22 5 7c-1-2 0-4 3-4h5c2 0 3 1 4 2l11 13z" fill="#ef5a4c"/><path d="M10 18h34c10 0 17 5 17 11s-7 10-17 10H25C14 39 6 30 10 18z" fill="#fff"/><path d="M25 28h16c2 0 3 2 2 3l-9 11c-1 1-2 2-4 2h-5c-2 0-3-1-2-3z" fill="#ef5a4c"/></g><path d="M47 21c5 1 8 3 10 6H47c-2 0-3-1-3-3s1-3 3-3z" fill="#8fd0f0"/><g fill="#12344d"><circle cx="22" cy="24" r="2"/><circle cx="30" cy="24" r="2"/><circle cx="38" cy="24" r="2"/></g></svg>';
+  const dice = '<svg viewBox="0 0 40 40"><rect x="3" y="3" width="34" height="34" rx="9" fill="#fffdf4" stroke="#3a2430" stroke-width="3"/><g fill="#3a2430"><circle cx="12" cy="12" r="3.200"/><circle cx="28" cy="12" r="3.200"/><circle cx="12" cy="28" r="3.200"/><circle cx="28" cy="28" r="3.200"/></g><circle cx="20" cy="20" r="4" fill="#e2483d"/></svg>';
+  const [look, text, token] = location.pathname === '/table' ? ['as-board fly', '飞机正在起飞', plane] : /tycoon/i.test(location.pathname) ? ['as-board rich', '正在铺街道', dice]
+    : { mahjong: ['as-tile', '正在洗牌'], guandan: ['as-card', '正在发牌'], bluff: ['as-card bluff', '正在发牌'] }[game] || ['as-tile', '马上就好'];
+  box.className = look;
+  words.textContent = text;
+  if (token) {
+    const node = document.createElement('div');
+    node.className = 'token';
+    node.style.setProperty('--lean', look.endsWith('fly') ? '-12deg' : '45deg');
+    node.innerHTML = token;
+    box.querySelector('.set').append(node);
+  }
+  const say = (text, retry) => {
+    words.className = 'slow';
+    words.textContent = text;
+    if (!retry) return;
+    const node = document.createElement('button');
+    node.type = 'button';
+    node.textContent = '重新打开';
+    node.onclick = () => location.reload();
+    words.append(node);
+  };
+  const waits = [setTimeout(say, 9000, '网有点慢，再等等'), setTimeout(say, 25000, '等得有点久了', true)];
+  // 有一个文件没取到，页面就起不来，别让人干等
+  const fail = () => { waits.forEach(clearTimeout); say('没连上，检查一下网络', true); };
+  const broken = event => { if (event.target.localName === 'script') fail(); };
+  addEventListener('error', broken, true);
+  window.loading = { done() {
+    this.done = () => {};
+    waits.forEach(clearTimeout);
+    removeEventListener('error', broken, true);
+    box.classList.add('out');
+    setTimeout(() => box.remove(), 300);
+  } };
+  // 大富翁的页面自己不会报信：进门的画面摆好了，或者不用进门，就收起来
+  if (look.endsWith('rich')) {
+    const gate = window.tycoonGate;
+    let asked = false;
+    if (gate) window.tycoonGate = game => { asked = true; return gate(game); };
+    addEventListener('DOMContentLoaded', () => setTimeout(() => {
+      if (!window.__c) return fail();
+      const watch = setInterval(() => {
+        if (asked && !document.getElementById('party')?.childElementCount) return;
+        clearInterval(watch);
+        window.loading.done();
+      }, 50);
+    }, 200));
+  }
+}
+</script>
+</div>

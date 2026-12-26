@@ -444,6 +444,24 @@ export function guandan(code, wild, flat = false) {
   });
 }
 
+// 圆角的牌面，铺在平桌上用
+const rounds = new Map();
+export function rounded(from) {
+  if (!rounds.has(from)) {
+    const canvas = Object.assign(document.createElement('canvas'), { width: from.width, height: from.height }), g = canvas.getContext('2d');
+    g.beginPath();
+    g.roundRect(1, 1, from.width - 2, from.height - 2, 17);
+    g.save();
+    g.clip();
+    g.drawImage(from, 0, 0);
+    g.restore();
+    g.lineWidth = 2;
+    g.strokeStyle = '#0003';
+    g.stroke();
+    rounds.set(from, canvas);
+  }
+  return rounds.get(from);
+}
 export function back(kind) {
   return draw('b' + kind, 200, 280, (g, w, h) => {
     const [a, b] = kind === 'bluff' ? ['#ff7a59', '#d63e5c'] : ['#4f86e8', '#2c56b8'];

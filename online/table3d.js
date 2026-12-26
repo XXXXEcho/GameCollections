@@ -7,12 +7,12 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const looks = {
   mahjong: { sky: ['#0f8d7b', '#064a46'], felt: ['#4d8f84', '#396f67'], sun: '#fff6e6', open: true, tilt: .2, pace: 260 },
   guandan: { sky: ['#edf0f6', '#c6cfe0'], felt: ['#5a76a3', '#435c86'], rim: '#dfb27c', edge: '#a8743f', sun: '#fff4e4', flat: true, pace: 210 },
-  bluff: { tilt: .5, sky: ['#f7efe9', '#e2cdc4'], felt: ['#8a6485', '#684a66'], rim: '#e6b887', edge: '#a96f45', sun: '#fff0de' }
+  bluff: { sky: ['#93455f', '#431a33'], felt: ['#8a6485', '#684a66'], sun: '#fff0de', flat: true, pace: 300, cloth: ['#a2506c', '#883e5c', '#692a48', '#431a33'] }
 };
 export const size = { mahjong: [.74, .98, .46], card: [.98, 1.37, .035] };
 
 // 掼蛋、麻将的桌面：绿绒布，下沿一圈缝线皮边，中间压印。整张画好当背景，牌的影子另外落上去。
-function paintFelt(g, W, H, { bar, mark }) {
+function paintFelt(g, W, H, { bar, mark, colors = ['#19a58f', '#0f8d7b', '#0a6e63', '#064a46'] }) {
   const deep = Math.min(W * .1, H * .13), radius = W * (W > H ? .78 : .95), cx = W / 2, bottom = H - bar - 2;
   // 椭圆桌沿：正中最低，到两边抬高 deep
   const tall = deep / (1 - Math.sqrt(1 - (W / 2 / radius) ** 2)), oval = (inset = 0) => { g.beginPath(); g.ellipse(cx, bottom - tall, radius - inset, tall - inset, 0, 0, Math.PI); };
@@ -29,7 +29,7 @@ function paintFelt(g, W, H, { bar, mark }) {
   g.rect(0, -10, W, Math.max(0, bottom - tall) + 10);
   g.clip();
   const cloth = g.createRadialGradient(cx, H * .36, 0, cx, H * .36, Math.hypot(W, H) * .62);
-  ['#19a58f', '#0f8d7b', '#0a6e63', '#064a46'].forEach((c, i) => cloth.addColorStop(i / 3, c));
+  colors.forEach((c, i) => cloth.addColorStop(i / 3, c));
   g.fillStyle = cloth;
   g.fillRect(0, 0, W, H);
   // 斜纹布
@@ -146,7 +146,7 @@ export class Table {
     this.scene.background.dispose();
     this.scene.background = canvasTexture(W * ratio, H * ratio, g => {
       g.scale(ratio, ratio);
-      paintFelt(g, W, H, { bar, mark });
+      paintFelt(g, W, H, { bar, mark, colors: looks[this.kind].cloth });
     });
     this.dirty = true;
   }
@@ -252,7 +252,7 @@ export class Table {
       this.faceShape ||= new T.PlaneGeometry(w * (looks[this.kind].flat ? 1 : .97), h * (looks[this.kind].flat ? 1 : .975)).rotateX(-Math.PI / 2);
       this.backShape ||= new T.PlaneGeometry(w * .97, h * .975).rotateX(Math.PI / 2);
       put(node, new T.Mesh(this.faceShape, this.material(item.face)), 0, t * .56, 0).receiveShadow = true;
-      put(node, new T.Mesh(this.backShape, this.material(faces.back(this.kind))), 0, -t * .56, 0).receiveShadow = true;
+      put(node, new T.Mesh(this.backShape, this.material(this.kind === 'bluff' ? faces.rounded(faces.back('bluff')) : faces.back(this.kind))), 0, -t * .56, 0).receiveShadow = true;
     }
     this.scene.add(node);
     return node;

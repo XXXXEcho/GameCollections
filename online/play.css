@@ -372,8 +372,6 @@ dialog::backdrop { background: #14203a8c }
   #say { position: fixed; left: calc(8px + var(--sl)); top: 50px; margin: 0; max-width: 140px; padding: 5px 12px; border-radius: 14px; font-size: 13px }
   #acts { position: fixed; right: calc(10px + var(--sr)); top: 54%; width: min(38vw, 330px); min-height: 0 }
   #acts button { height: 42px; font-size: 16px; padding: 0 6px }
-  /* 唬牌报点数时，按钮放高一点，不压住 10 到 K */
-  [data-game=bluff] #acts { top: 37% }
   #hand { padding: 10px 4px 4px; gap: 4px }
 }
 @media (min-aspect-ratio: 1/1) and (min-height: 561px) { [data-game=guandan] .seat { --side: 70px } [data-game=guandan] .seat.p0 { --side: 50px } [data-game=guandan] .seat b { font-size: 14px } }
@@ -558,7 +556,6 @@ body:has(#gate) header > :not(#home) { visibility: hidden }
 #gate .tip { margin: 2px 0 0; font-size: 13px; font-weight: 600; text-align: center; color: #d8f0e6 }
 .full { margin: 0 6px 0 0 !important; font-size: 20px }
 @media (max-aspect-ratio: 1/1) { .full { display: none } }
-@media (min-aspect-ratio: 1/1) and (max-height: 560px) { [data-game=bluff] #say { max-width: 108px } }
 /* 没放大时不许双指放大；放大了就全放开，好缩回来（见 zoom.js） */
 html:not(.zoomed) body { touch-action: pan-x pan-y }
 html.zoomed, html.zoomed * { touch-action: auto !important }
@@ -584,57 +581,57 @@ html.zoomed, html.zoomed * { touch-action: auto !important }
 
 /* ============ 麻将：和掼蛋同一张绒布桌，牌还是立体的 ============ */
 [data-game=mahjong] { background: #0a6e63; overflow: hidden }
-[data-game=mahjong] main { display: block; padding: 0 }
-[data-game=mahjong] :is(#table, #acts, #say, #extra, #hand) { position: fixed; margin: 0 }
-[data-game=mahjong] #table { inset: 0 }
-[data-game=mahjong] :is(#table, #hand, #labels) { touch-action: none }
-[data-game=mahjong] header :is(#home, #help, .sound) { background: #04302ca8; color: #e9fff8; box-shadow: inset 0 1px 0 #ffffff26, 0 2px 5px #0003 }
-[data-game=mahjong] #flash { display: none }
+:is([data-game=mahjong], [data-game=bluff]) main { display: block; padding: 0 }
+:is([data-game=mahjong], [data-game=bluff]) :is(#table, #acts, #say, #extra, #hand) { position: fixed; margin: 0 }
+:is([data-game=mahjong], [data-game=bluff]) #table { inset: 0 }
+:is([data-game=mahjong], [data-game=bluff]) :is(#table, #hand, #labels) { touch-action: none }
+:is([data-game=mahjong], [data-game=bluff]) header :is(#home, #help, .sound) { background: #04302ca8; color: #e9fff8; box-shadow: inset 0 1px 0 #ffffff26, 0 2px 5px #0003 }
+:is([data-game=mahjong], [data-game=bluff]) #flash { display: none }
 /* 名牌 */
-[data-game=mahjong] .seat { --team: #ffce54; column-gap: 6px; padding: 2px 12px 2px 3px; background: #04302cc7; color: #f2fffb; box-shadow: inset 0 0 0 1px #ffffff1f }
-[data-game=mahjong] .seat .pic { width: 40px; margin: -1px 0 }
-[data-game=mahjong] .seat b small { color: #ffdf7a; font-weight: 700 }
-[data-game=mahjong] .seat span { color: #a9dccf }
-[data-game=mahjong] .seat.side { min-width: 54px; padding: 3px 3px 4px }
-[data-game=mahjong] .seat.side.right b i:not(.mark) { right: -1px }
-[data-game=mahjong] .seat.active { box-shadow: 0 0 0 2.5px #ffd23f, 0 0 16px 2px #ffd23f73 }
-[data-game=mahjong] .seat em { left: calc(100% + 5px); top: 50%; translate: 0 -50%; z-index: 2; background: #fff; color: #14574f; padding: 2px 10px; border-radius: 10px; white-space: nowrap }
-[data-game=mahjong] .seat.side.right em { left: auto; right: calc(100% + 5px) }
-[data-game=mahjong] #center b { font-size: 15px }
-[data-game=mahjong] #center span { font-size: 13px; opacity: .92 }
+:is([data-game=mahjong], [data-game=bluff]) .seat { --team: #ffce54; column-gap: 6px; padding: 2px 12px 2px 3px; background: #04302cc7; color: #f2fffb; box-shadow: inset 0 0 0 1px #ffffff1f }
+:is([data-game=mahjong], [data-game=bluff]) .seat .pic { width: 40px; margin: -1px 0 }
+:is([data-game=mahjong], [data-game=bluff]) .seat b small { color: #ffdf7a; font-weight: 700 }
+:is([data-game=mahjong], [data-game=bluff]) .seat span { color: #a9dccf }
+:is([data-game=mahjong], [data-game=bluff]) .seat.side { min-width: 54px; padding: 3px 3px 4px }
+:is([data-game=mahjong], [data-game=bluff]) .seat.side.right b i:not(.mark) { right: -1px }
+:is([data-game=mahjong], [data-game=bluff]) .seat.active { box-shadow: 0 0 0 2.5px #ffd23f, 0 0 16px 2px #ffd23f73 }
+:is([data-game=mahjong], [data-game=bluff]) .seat em { left: calc(100% + 5px); top: 50%; translate: 0 -50%; z-index: 2; background: #fff; color: #14574f; padding: 2px 10px; border-radius: 10px; white-space: nowrap }
+:is([data-game=mahjong], [data-game=bluff]) .seat.side.right em { left: auto; right: calc(100% + 5px) }
+:is([data-game=mahjong], [data-game=bluff]) #center b { font-size: 15px }
+:is([data-game=mahjong], [data-game=bluff]) #center span { font-size: 13px; opacity: .92 }
 /* 提示、按钮、听的牌 */
-[data-game=mahjong] #say { z-index: 2; min-height: 0; width: max-content; max-width: calc(100vw - 24px); padding: 5px 16px; background: #04302ce0; color: #ffeab0; font-size: 15px; pointer-events: none }
-[data-game=mahjong] #say:empty[data-left]:not([data-left=""]) { visibility: visible }
-[data-game=mahjong] #acts { z-index: 2; translate: 0 -50%; justify-content: flex-end; align-items: center; gap: 8px; width: auto; min-height: 0; padding: 0; pointer-events: none }
-[data-game=mahjong] #acts button { pointer-events: auto; flex: 0 1 auto; width: 88px; min-width: 46px; height: 44px; border-radius: 22px; background: linear-gradient(#f5f8f7, #cbd8d4); color: #23423c; font-size: 20px; box-shadow: inset 0 2px 1px #fff, 0 3px 0 #7f958e, 0 7px 12px #0004 }
-[data-game=mahjong] #acts .second { background: linear-gradient(#bfe2ff, #6cb0fb 55%, #6f97f6); color: #10325f; box-shadow: inset 0 2px 1px #ffffffc4, 0 3px 0 #3c5fb4, 0 7px 12px #0004 }
-[data-game=mahjong] #acts .main { background: linear-gradient(#ffe695, #ffc23c 50%, #ffa92b); color: #5b2b00; box-shadow: inset 0 2px 1px #ffffffd0, 0 3px 0 #c06a08, 0 7px 12px #0004 }
-[data-game=mahjong] #acts .win { width: 112px; background: linear-gradient(#ff9a6b, #ee3f2c 55%, #d42a1f); color: #fff; box-shadow: inset 0 2px 1px #ffffff9c, 0 3px 0 #8e130f, 0 0 16px #ff7a4a99; animation: nudge .7s infinite alternate }
-[data-game=mahjong] #acts .run { display: flex; align-items: center; justify-content: center; gap: 1px; flex: 0 1 auto; width: auto; min-width: 0; height: 48px; padding: 3px 9px; border-radius: 12px }
-[data-game=mahjong] #acts .run .tile { height: 40px; border-radius: 3px }
-[data-game=mahjong] #acts .what { height: 46px; margin-right: 4px; border-radius: 5px; box-shadow: 0 0 0 2.5px #ffd23f, 0 4px 9px #0006 }
-[data-game=mahjong] #extra { z-index: 2; flex-wrap: nowrap; translate: 0 -50%; pointer-events: none }
-[data-game=mahjong] .waits { gap: 6px; padding: 7px 12px 5px 10px; border-radius: 14px; background: #04302ce6; color: #ffeab0; box-shadow: inset 0 0 0 1px #ffffff24 }
-[data-game=mahjong] .waits b { white-space: nowrap; font-size: 16px }
-[data-game=mahjong] .waits span { display: grid; justify-items: center; gap: 4px }
-[data-game=mahjong] .waits small { font: 700 13px/1 "Microsoft YaHei", sans-serif; color: #fff }
-[data-game=mahjong] .waits .gone { opacity: .45 }
-[data-game=mahjong] .waits .only { color: #ff9d86; font-size: 12px; white-space: normal; width: 2.1em; line-height: 1.15; text-align: center }
-[data-game=mahjong] #extra .tile { height: 48px }
+:is([data-game=mahjong], [data-game=bluff]) #say { z-index: 2; min-height: 0; width: max-content; max-width: calc(100vw - 24px); padding: 5px 16px; background: #04302ce0; color: #ffeab0; font-size: 15px; pointer-events: none }
+:is([data-game=mahjong], [data-game=bluff]) #say:empty[data-left]:not([data-left=""]) { visibility: visible }
+:is([data-game=mahjong], [data-game=bluff]) #acts { z-index: 2; translate: 0 -50%; justify-content: flex-end; align-items: center; gap: 8px; width: auto; min-height: 0; padding: 0; pointer-events: none }
+:is([data-game=mahjong], [data-game=bluff]) #acts button { pointer-events: auto; flex: 0 1 auto; width: 88px; min-width: 46px; height: 44px; border-radius: 22px; background: linear-gradient(#f5f8f7, #cbd8d4); color: #23423c; font-size: 20px; box-shadow: inset 0 2px 1px #fff, 0 3px 0 #7f958e, 0 7px 12px #0004 }
+:is([data-game=mahjong], [data-game=bluff]) #acts .second { background: linear-gradient(#bfe2ff, #6cb0fb 55%, #6f97f6); color: #10325f; box-shadow: inset 0 2px 1px #ffffffc4, 0 3px 0 #3c5fb4, 0 7px 12px #0004 }
+:is([data-game=mahjong], [data-game=bluff]) #acts .main { background: linear-gradient(#ffe695, #ffc23c 50%, #ffa92b); color: #5b2b00; box-shadow: inset 0 2px 1px #ffffffd0, 0 3px 0 #c06a08, 0 7px 12px #0004 }
+:is([data-game=mahjong], [data-game=bluff]) #acts .win { width: 112px; background: linear-gradient(#ff9a6b, #ee3f2c 55%, #d42a1f); color: #fff; box-shadow: inset 0 2px 1px #ffffff9c, 0 3px 0 #8e130f, 0 0 16px #ff7a4a99; animation: nudge .7s infinite alternate }
+:is([data-game=mahjong], [data-game=bluff]) #acts .run { display: flex; align-items: center; justify-content: center; gap: 1px; flex: 0 1 auto; width: auto; min-width: 0; height: 48px; padding: 3px 9px; border-radius: 12px }
+:is([data-game=mahjong], [data-game=bluff]) #acts .run .tile { height: 40px; border-radius: 3px }
+:is([data-game=mahjong], [data-game=bluff]) #acts .what { height: 46px; margin-right: 4px; border-radius: 5px; box-shadow: 0 0 0 2.5px #ffd23f, 0 4px 9px #0006 }
+:is([data-game=mahjong], [data-game=bluff]) #extra { z-index: 2; flex-wrap: nowrap; translate: 0 -50%; pointer-events: none }
+:is([data-game=mahjong], [data-game=bluff]) .waits { gap: 6px; padding: 7px 12px 5px 10px; border-radius: 14px; background: #04302ce6; color: #ffeab0; box-shadow: inset 0 0 0 1px #ffffff24 }
+:is([data-game=mahjong], [data-game=bluff]) .waits b { white-space: nowrap; font-size: 16px }
+:is([data-game=mahjong], [data-game=bluff]) .waits span { display: grid; justify-items: center; gap: 4px }
+:is([data-game=mahjong], [data-game=bluff]) .waits small { font: 700 13px/1 "Microsoft YaHei", sans-serif; color: #fff }
+:is([data-game=mahjong], [data-game=bluff]) .waits .gone { opacity: .45 }
+:is([data-game=mahjong], [data-game=bluff]) .waits .only { color: #ff9d86; font-size: 12px; white-space: normal; width: 2.1em; line-height: 1.15; text-align: center }
+:is([data-game=mahjong], [data-game=bluff]) #extra .tile { height: 48px }
 /* 手牌：抬起放下有动画，往上推时跟着手指 */
-[data-game=mahjong] #hand { left: 0; right: 0; z-index: 1; gap: 13px; padding: 0 }
-[data-game=mahjong] #hand .tile { touch-action: none; transition: transform .1s ease-out }
-[data-game=mahjong] #hand .tile[style*=translate] { z-index: 2; transition: none }
+:is([data-game=mahjong], [data-game=bluff]) #hand { left: 0; right: 0; z-index: 1; gap: 13px; padding: 0 }
+:is([data-game=mahjong], [data-game=bluff]) #hand .tile { touch-action: none; transition: transform .1s ease-out }
+:is([data-game=mahjong], [data-game=bluff]) #hand .tile[style*=translate] { z-index: 2; transition: none }
 /* 牌推上来时盖在按钮上面 */
-[data-game=mahjong] #hand:has([style*=translate]) { z-index: 3 }
-[data-game=mahjong] #hand .up { transform: translateY(calc(var(--w) * -.24)) }
-[data-game=mahjong] #hand .use { transform: translateY(calc(var(--w) * -.14)) }
-[data-game=mahjong] #hand .fresh { animation: deal .16s ease-out }
+:is([data-game=mahjong], [data-game=bluff]) #hand:has([style*=translate]) { z-index: 3 }
+:is([data-game=mahjong], [data-game=bluff]) #hand .up { transform: translateY(calc(var(--w) * -.24)) }
+:is([data-game=mahjong], [data-game=bluff]) #hand .use { transform: translateY(calc(var(--w) * -.14)) }
+:is([data-game=mahjong], [data-game=bluff]) #hand .fresh { animation: deal .16s ease-out }
 @keyframes deal { from { opacity: 0; translate: 0 -22px } }
 [data-game=mahjong].standing #hand .tile { cursor: default }
 /* 结算 */
-[data-game=mahjong] #over { overflow: hidden; background: radial-gradient(circle at 50% 40%, #0a5c50e6, #021a18f7 75%); animation: dim .3s both }
-[data-game=mahjong] #over:has(.lose) { background: radial-gradient(circle at 50% 38%, #35475cf0, #0c131cf8 75%) }
+:is([data-game=mahjong], [data-game=bluff]) #over { overflow: hidden; background: radial-gradient(circle at 50% 40%, #0a5c50e6, #021a18f7 75%); animation: dim .3s both }
+:is([data-game=mahjong], [data-game=bluff]) #over:has(.lose) { background: radial-gradient(circle at 50% 38%, #35475cf0, #0c131cf8 75%) }
 .tally .banner { width: min(80%, 340px) }
 .tally .banner h1 { font-size: clamp(46px, 14vw, 64px) }
 .tally .why { margin: 2px 0 12px }
@@ -676,55 +673,122 @@ html.zoomed, html.zoomed * { touch-action: auto !important }
   .four small { grid-area: t; font-size: 11px; white-space: nowrap }
   .tally .next { margin-top: 10px !important }
   .tally .choose .next { margin-top: 0 !important }
-  [data-game=mahjong] #say { left: auto; top: auto; max-width: 60vw; border-radius: 99px; padding: 3px 14px; font-size: 13.5px }
-  [data-game=mahjong] #acts button { height: 38px; font-size: 18px; width: 70px }
-  [data-game=mahjong] #acts .win { width: 82px }
-  [data-game=mahjong] #acts .run { width: auto; height: 42px }
-  [data-game=mahjong] #acts .run .tile { height: 35px }
-  [data-game=mahjong] #acts .what { height: 40px }
-  [data-game=mahjong] #extra .tile { height: 38px }
-  [data-game=mahjong] .waits { gap: 8px; padding: 4px 10px }
+  :is([data-game=mahjong], [data-game=bluff]) #say { left: auto; top: auto; max-width: 60vw; border-radius: 99px; padding: 3px 14px; font-size: 13.5px }
+  :is([data-game=mahjong], [data-game=bluff]) #acts button { height: 38px; font-size: 18px; width: 70px }
+  :is([data-game=mahjong], [data-game=bluff]) #acts .win { width: 82px }
+  :is([data-game=mahjong], [data-game=bluff]) #acts .run { width: auto; height: 42px }
+  :is([data-game=mahjong], [data-game=bluff]) #acts .run .tile { height: 35px }
+  :is([data-game=mahjong], [data-game=bluff]) #acts .what { height: 40px }
+  :is([data-game=mahjong], [data-game=bluff]) #extra .tile { height: 38px }
+  :is([data-game=mahjong], [data-game=bluff]) .waits { gap: 8px; padding: 4px 10px }
   .waits.flat span { display: flex; align-items: center; gap: 3px }
-  [data-game=mahjong] .seat .pic { width: 36px }
-  [data-game=mahjong] .seat.side { min-width: 60px }
-  [data-game=mahjong] .seat b { font-size: 13px }
-  [data-game=mahjong] .seat span { font-size: 11.5px }
-  [data-game=mahjong] #hand { gap: 0 }
-  [data-game=mahjong] #center { justify-items: start }
-  [data-game=mahjong] #center b { font-size: 14px }
+  :is([data-game=mahjong], [data-game=bluff]) .seat .pic { width: 36px }
+  :is([data-game=mahjong], [data-game=bluff]) .seat.side { min-width: 60px }
+  :is([data-game=mahjong], [data-game=bluff]) .seat b { font-size: 13px }
+  :is([data-game=mahjong], [data-game=bluff]) .seat span { font-size: 11.5px }
+  :is([data-game=mahjong], [data-game=bluff]) #hand { gap: 0 }
+  :is([data-game=mahjong], [data-game=bluff]) #center { justify-items: start }
+  :is([data-game=mahjong], [data-game=bluff]) #center b { font-size: 14px }
 }
 @media (max-width: 380px) {
-  [data-game=mahjong] #extra .tile { height: 42px }
-  [data-game=mahjong] .waits { gap: 4px; padding: 6px 8px 5px }
+  :is([data-game=mahjong], [data-game=bluff]) #extra .tile { height: 42px }
+  :is([data-game=mahjong], [data-game=bluff]) .waits { gap: 4px; padding: 6px 8px 5px }
 }
 @media (min-width: 900px) and (min-height: 561px) {
-  [data-game=mahjong] .seat .pic { width: 56px }
-  [data-game=mahjong] .seat b { font-size: 16px }
-  [data-game=mahjong] .seat span { font-size: 14px }
-  [data-game=mahjong] .seat { border-radius: 32px }
-  [data-game=mahjong] .seat.side { min-width: 84px; border-radius: 18px }
-  [data-game=mahjong] #acts button { width: 104px; height: 52px; font-size: 22px }
-  [data-game=mahjong] #acts .win { width: 124px }
-  [data-game=mahjong] #extra .tile { height: clamp(58px, 14vh - 54px, 78px) }
-  [data-game=mahjong] .waits { gap: 9px; padding: 11px 18px 9px }
-  [data-game=mahjong] .waits b { font-size: 22px }
-  [data-game=mahjong] .waits small { font-size: 17px }
-  [data-game=mahjong] #acts .what { height: 70px; border-radius: 7px }
-  [data-game=mahjong] #acts .run { width: auto; height: 70px }
-  [data-game=mahjong] #acts .run .tile { height: 58px }
-  [data-game=mahjong] #hand .tile i { font-size: 16px; line-height: 22px; padding: 0 7px; top: -12px }
-  [data-game=mahjong] #center b { font-size: 20px }
-  [data-game=mahjong] #center span { font-size: 16px }
+  :is([data-game=mahjong], [data-game=bluff]) .seat .pic { width: 56px }
+  :is([data-game=mahjong], [data-game=bluff]) .seat b { font-size: 16px }
+  :is([data-game=mahjong], [data-game=bluff]) .seat span { font-size: 14px }
+  :is([data-game=mahjong], [data-game=bluff]) .seat { border-radius: 32px }
+  :is([data-game=mahjong], [data-game=bluff]) .seat.side { min-width: 84px; border-radius: 18px }
+  :is([data-game=mahjong], [data-game=bluff]) #acts button { width: 104px; height: 52px; font-size: 22px }
+  :is([data-game=mahjong], [data-game=bluff]) #acts .win { width: 124px }
+  :is([data-game=mahjong], [data-game=bluff]) #extra .tile { height: clamp(58px, 14vh - 54px, 78px) }
+  :is([data-game=mahjong], [data-game=bluff]) .waits { gap: 9px; padding: 11px 18px 9px }
+  :is([data-game=mahjong], [data-game=bluff]) .waits b { font-size: 22px }
+  :is([data-game=mahjong], [data-game=bluff]) .waits small { font-size: 17px }
+  :is([data-game=mahjong], [data-game=bluff]) #acts .what { height: 70px; border-radius: 7px }
+  :is([data-game=mahjong], [data-game=bluff]) #acts .run { width: auto; height: 70px }
+  :is([data-game=mahjong], [data-game=bluff]) #acts .run .tile { height: 58px }
+  :is([data-game=mahjong], [data-game=bluff]) #hand .tile i { font-size: 16px; line-height: 22px; padding: 0 7px; top: -12px }
+  :is([data-game=mahjong], [data-game=bluff]) #center b { font-size: 20px }
+  :is([data-game=mahjong], [data-game=bluff]) #center span { font-size: 16px }
 }
 
-/* ============ 掼蛋、麻将的互动（chat.js）============ */
-:is([data-game=guandan], [data-game=mahjong]):not(.standing) .seat { pointer-events: auto; cursor: pointer }
-:is([data-game=guandan], [data-game=mahjong]) .seat { touch-action: manipulation; -webkit-tap-highlight-color: transparent }
-:is([data-game=guandan], [data-game=mahjong]) .seat:focus { outline: none }
-:is([data-game=guandan], [data-game=mahjong]) .seat:focus-visible .pic { outline: 3px solid #fff3b0; outline-offset: 2px }
+/* ============ 唬牌：酒红绒布，正中是对质的位置 ============ */
+[data-game=bluff] { background: #692a48; overflow: hidden }
+[data-game=bluff] header :is(#home, #help, .sound), [data-game=bluff] .seat { background: #2b0f1fc4 }
+[data-game=bluff] .seat span { color: #f0c3d0 }
+[data-game=bluff] .seat.warn span { color: #ffd23f }
+[data-game=bluff] .seat em { color: #692a48 }
+[data-game=bluff] #say { background: #2b0f1fdb }
+[data-game=bluff] #say:not(.call) { background: #2b0f1f8c }
+[data-game=bluff] #over { background: radial-gradient(circle at 50% 40%, #7a3352e6, #240c1af7 75%) }
+[data-game=bluff] #over:has(.lose) { background: radial-gradient(circle at 50% 38%, #35475cf0, #0c131cf8 75%) }
+[data-game=bluff] .four strong { white-space: nowrap; font-family: "Microsoft YaHei", "PingFang SC", sans-serif; font-size: 20px }
+[data-game=bluff] #acts { gap: 12px }
+[data-game=bluff] #acts button { width: 104px }
+[data-game=bluff] #acts .win { width: 132px; animation: none }
+@media (max-width: 380px) { [data-game=bluff] #acts { gap: 8px } [data-game=bluff] #acts button { width: 94px } [data-game=bluff] #acts .win { width: 112px } }
+[data-game=bluff] #acts .auto { position: relative; overflow: hidden }
+[data-game=bluff] #acts .auto::after { height: 4px; animation-duration: 2.8s }
+/* 说话人的大头像和他报的话 */
+#claim { position: fixed; z-index: 1; display: flex; align-items: center; gap: calc(var(--s) * .16); translate: -50% -50%; pointer-events: none; animation: speak .3s cubic-bezier(.2, 1.4, .4, 1) }
+#claim[hidden], #claim .pic[hidden] { display: none }
+@keyframes speak { from { scale: .7; opacity: 0 } }
+#claim .pic { --team: #ffd23f; flex: none; width: var(--s); filter: drop-shadow(0 5px 8px #0006) }
+#claim .drops { position: absolute; right: -14%; top: 4%; width: 44%; animation: sweat .8s infinite alternate ease-in }
+@keyframes sweat { to { translate: 1px 7px } }
+#claim p { position: relative; display: grid; margin: 0; padding: calc(var(--s) * .08) calc(var(--s) * .2) calc(var(--s) * .1); border-radius: calc(var(--s) * .2); background: #fff; color: #4a1a30; white-space: nowrap; box-shadow: 0 6px 14px #0005 }
+#claim.said p::before { content: ''; position: absolute; left: calc(var(--s) * -.07); top: 50%; width: calc(var(--s) * .16); height: calc(var(--s) * .16); translate: 0 -50%; rotate: 45deg; background: #fff }
+#claim small { font: 700 max(12px, calc(var(--s) * .15))/1.3 "Microsoft YaHei", "PingFang SC", sans-serif; color: #8d5a70 }
+#claim b { font: 400 calc(var(--s) * .44)/1.05 var(--big); letter-spacing: .03em }
+#claim.turn p { justify-items: center; background: #2b0f1f73; color: #fff; box-shadow: none }
+#claim.turn small { color: #f3c9d5 }
+#claim.turn b { font-size: calc(var(--s) * .62); color: #ffdf7a }
+/* 牌堆上写这一圈报什么、桌上几张 */
+[data-game=bluff] #pile { display: grid; justify-items: center; padding: 3px 12px 5px; border-radius: 12px; background: #2b0f1fd9; font-size: 12.5px; line-height: 1.25; white-space: nowrap }
+[data-game=bluff] #pile[hidden] { display: none }
+#pile b { font: 400 25px/1.05 var(--big); color: #ffdf7a }
+/* 掀开后每张盖个章 */
+#marks i { position: fixed; z-index: 2; translate: -50% -50%; rotate: -10deg; min-width: 34px; padding: 1px 8px; border: 2.5px solid #fff; border-radius: 9px; background: #2f9e5b; color: #fff; font: 400 22px/1.2 var(--big); text-align: center; box-shadow: 0 3px 7px #0006; pointer-events: none; animation: stamp .3s cubic-bezier(.2, 1.6, .4, 1) both }
+#marks .fake { background: #e2382a }
+/* 起头时挑点数 */
+[data-game=bluff] #extra { flex-wrap: wrap }
+[data-game=bluff] .ranks { pointer-events: auto; display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; width: min(352px, calc(100vw - 24px)) }
+[data-game=bluff] .ranks button { width: 44px; height: 50px; border-radius: 10px; background: linear-gradient(#fff, #f1e4e8); color: #4a1a30; font: 900 21px Georgia, serif; box-shadow: 0 3px 0 #c99cae, 0 5px 8px #0004 }
+[data-game=bluff] .ranks .on { background: linear-gradient(#ffe695, #ffb52f); color: #5b2b00; box-shadow: 0 3px 0 #b96a0b, 0 0 0 3px #fff6 }
+[data-game=bluff] .ranks.idle button { opacity: .38; box-shadow: none; cursor: default }
+/* 手牌：左右叠着，抬起来也不盖住旁边的点数 */
+[data-game=bluff] #hand { gap: 0; touch-action: none }
+[data-game=bluff] #hand > div + div { margin-top: calc(var(--peek) - var(--w) * 1.4) }
+[data-game=bluff] #hand .poker { position: relative; touch-action: none; border-radius: calc(var(--w) * .1); transition: transform .1s ease-out }
+[data-game=bluff] #hand .up { transform: translateY(calc(var(--w) * -.22)); box-shadow: 0 0 0 3px #ffb800, 0 3px 8px #0005 }
+[data-game=bluff] #hand .use::after { left: calc(var(--w) * .1); right: auto; bottom: auto; top: calc(var(--w) * .57); width: calc(var(--w) * .16); height: calc(var(--w) * .16); transform: none; border: 1.5px solid #fff }
+@media (min-aspect-ratio: 1/1) and (max-height: 560px) {
+  [data-game=bluff] .four strong { font-size: 16px }
+  [data-game=bluff] .ranks { gap: 5px; width: min(640px, calc(100vw - 170px)); flex-wrap: nowrap }
+  [data-game=bluff] .ranks button { flex: 0 1 42px; width: auto; height: 46px; padding: 0 }
+  #marks i { font-size: 18px }
+}
+@media (min-width: 900px) and (min-height: 561px) {
+  [data-game=bluff] #acts button { width: 150px }
+  [data-game=bluff] #acts .win { width: 186px }
+  [data-game=bluff] .ranks { width: min(980px, 80vw); gap: 10px }
+  [data-game=bluff] .ranks button { width: 62px; height: 74px; font-size: 30px }
+  [data-game=bluff] #pile { padding: 6px 20px 9px; border-radius: 16px; font-size: 17px }
+  #pile b { font-size: 42px }
+  #marks i { font-size: 32px; padding: 2px 13px }
+}
+@media (prefers-reduced-motion: reduce) { #claim, #claim .drops, #marks i { animation: none } }
+
+/* ============ 互动（chat.js）============ */
+body:not(.standing) .seat { pointer-events: auto; cursor: pointer }
+body .seat { touch-action: manipulation; -webkit-tap-highlight-color: transparent }
+body .seat:focus { outline: none }
+body .seat:focus-visible .pic { outline: 3px solid #fff3b0; outline-offset: 2px }
 /* 自己头像角上的小气泡，提示这里能说话 */
-:is([data-game=guandan], [data-game=mahjong]):not(.standing) .seat.p0 .pic::after { content: ''; position: absolute; right: -5px; top: -3px; width: 21px; height: 17px; border-radius: 9px 9px 9px 2px; background: radial-gradient(circle, #1267ab 1.7px, #0000 2.2px) 0 0 / 5px 100% content-box, #fff; padding: 0 3px; box-sizing: border-box; box-shadow: 0 2px 4px #0006 }
-:is([data-game=guandan], [data-game=mahjong]) .seat .pic { position: relative }
+body:not(.standing) .seat.p0 .pic::after { content: ''; position: absolute; right: -5px; top: -3px; width: 21px; height: 17px; border-radius: 9px 9px 9px 2px; background: radial-gradient(circle, #1267ab 1.7px, #0000 2.2px) 0 0 / 5px 100% content-box, #fff; padding: 0 3px; box-sizing: border-box; box-shadow: 0 2px 4px #0006 }
+body .seat .pic { position: relative }
 #chat { position: fixed; z-index: 6; box-sizing: border-box; padding: 10px; border-radius: 18px; background: #06302cf5; color: #eafff8; box-shadow: 0 0 0 1.5px #ffffff2e, 0 12px 30px #0008; animation: chat .16s ease-out both; touch-action: manipulation }
 @keyframes chat { from { opacity: 0; scale: .94 } }
 #chat button { border: 0; font: 700 15px/1.2 "Microsoft YaHei", "PingFang SC", sans-serif; color: #fff; cursor: pointer; -webkit-tap-highlight-color: transparent }
@@ -733,7 +797,7 @@ html.zoomed, html.zoomed * { touch-action: auto !important }
 #chat h2 { margin: 0 0 8px; font: 400 18px/1.2 var(--big); text-align: center; letter-spacing: .06em }
 #chat .mute { width: 100%; min-height: 36px; margin-top: 8px; border-radius: 10px; background: none; color: #9fd0c4; font-size: 13px; font-weight: 400 }
 .talks { left: calc(8px + var(--sl)); bottom: calc(var(--bar) + 6px); width: min(400px, calc(100vw - 16px)); display: flex; flex-direction: column; max-height: min(330px, calc(100vh - var(--bar) - 70px)) }
-:is([data-game=guandan], [data-game=mahjong]) .seat.p0 .pic.emote::after { display: none !important }
+body .seat.p0 .pic.emote::after { display: none !important }
 .talks .looks { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px }
 .talks .looks button { display: grid; justify-items: center; gap: 1px; padding: 2px 0 4px; border-radius: 12px; background: none; font-size: 12px !important; color: #cfeee5 !important }
 .talks .looks svg { width: 50px; height: 50px; overflow: visible }
@@ -755,13 +819,13 @@ html.zoomed, html.zoomed * { touch-action: auto !important }
 .thing { position: fixed; z-index: 5; left: -28px; top: -28px; width: 56px; height: 56px; pointer-events: none; filter: drop-shadow(0 4px 5px #0006) }
 .thing svg { display: block; width: 100%; height: 100% }
 .thing.splat { left: calc(var(--size) / -2); top: calc(var(--size) / -2); width: var(--size); height: var(--size); filter: drop-shadow(0 2px 2px #0004) }
-:is([data-game=guandan], [data-game=mahjong]) .seat:has(.emote) { z-index: 5 }
-:is([data-game=guandan], [data-game=mahjong]) .seat .pic.emote { z-index: 3; animation: emote 2.3s both }
+body .seat:has(.emote) { z-index: 5 }
+body .seat .pic.emote { z-index: 3; animation: emote 2.3s both }
 @keyframes emote { 0% { transform: scale(1) } 10% { transform: scale(2.1) rotate(-7deg) } 18% { transform: scale(1.8) rotate(5deg) } 26%, 84% { transform: scale(1.9) } 42% { transform: scale(1.9) rotate(-5deg) } 58% { transform: scale(1.9) rotate(5deg) } 72% { transform: scale(1.9) rotate(-3deg) } 100% { transform: scale(1) } }
-:is([data-game=guandan], [data-game=mahjong]) .seat.p0 .pic.emote { transform-origin: 0 100% }
-:is([data-game=guandan], [data-game=mahjong]) .seat.p1 .pic.emote { transform-origin: 100% 50% }
-:is([data-game=guandan], [data-game=mahjong]) .seat.p2 .pic.emote { transform-origin: 50% 0 }
-:is([data-game=guandan], [data-game=mahjong]) .seat.p3 .pic.emote { transform-origin: 0 50% }
+body .seat.p0 .pic.emote { transform-origin: 0 100% }
+body .seat.p1 .pic.emote { transform-origin: 100% 50% }
+body .seat.p2 .pic.emote { transform-origin: 50% 0 }
+body .seat.p3 .pic.emote { transform-origin: 0 50% }
 @media (orientation: landscape) and (max-height: 560px) {
   .talks { left: calc(82px + var(--sl)); bottom: 8px; width: min(560px, calc(100vw - 170px - var(--sl))); max-height: calc(100vh - 16px) }
   .talks .words { grid-template-columns: repeat(3, 1fr) }
@@ -771,4 +835,4 @@ html.zoomed, html.zoomed * { touch-action: auto !important }
   .gifts svg { width: 38px; height: 38px }
 }
 @media (min-width: 900px) and (min-height: 561px) { .talks .words { grid-template-columns: 1fr 1fr } }
-@media (prefers-reduced-motion: reduce) { .bubble, #chat, :is([data-game=guandan], [data-game=mahjong]) .seat .pic.emote { animation-name: none } }
+@media (prefers-reduced-motion: reduce) { .bubble, #chat, body .seat .pic.emote { animation-name: none } }

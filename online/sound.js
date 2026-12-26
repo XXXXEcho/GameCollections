@@ -157,14 +157,14 @@ export function play(name, { take, level = 1, rate = 1, ...rest } = {}) {
 }
 
 // ============ 报牌的配音 ============
-// 一个人一个文件，几十句连着放，lines.json 记着每句从第几秒起、多长。掼蛋的在 voices/，麻将的在 voices/mahjong/，一页只用一套。
+// 一个人一个文件，几十句连着放，lines.json 记着每句从第几秒起、多长。掼蛋的在 voices/，麻将、唬牌的在底下同名的文件夹，一页只用一套。
 const cast = {};
 let book, talking = [];
 export async function loadVoice(person, set = '') {
   if (cast[person]) return;
   cast[person] = {};
   try {
-    // 麻将那套还取不到时（服务没重启），先用掼蛋那套，互动的话两边都有
+    // 自己那套还取不到时（服务没重启），先用掼蛋那套，互动的话都有
     const get = from => fetch('/voices/' + from + 'lines.json').then(async r => r.ok ? { from, all: await r.json() } : from ? get('') : null);
     book ||= get(set);
     const found = await book, list = found?.all[person];

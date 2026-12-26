@@ -88,7 +88,7 @@ function level(part) {
     return Math.abs(x) < .6 ? x : Math.sign(x) * (.6 + .35 * Math.tanh((Math.abs(x) - .6) / .35));
   });
 }
-// clips：[[话的名字, 波形], ...]
+// clips：[[话的名字, 波形], ...]。平台录出来就是 24 kHz，存得再高也不会更清楚，只会更大
 export function pack(clips, path) {
   const gap = Math.round(RATE * .09), size = clips.reduce((n, [, data]) => n + data.length + gap, gap), all = new Float32Array(size), list = {};
   let at = gap;
@@ -97,7 +97,7 @@ export function pack(clips, path) {
     (list[name] ||= []).push([+(at / RATE).toFixed(3), +(data.length / RATE).toFixed(3)]);
     at += data.length + gap;
   }
-  ffmpeg(['-f', 'f32le', '-ar', String(RATE), '-ac', '1', '-i', '-', '-c:a', 'libmp3lame', '-b:a', '64k', path], Buffer.from(all.buffer));
+  ffmpeg(['-f', 'f32le', '-ar', String(RATE), '-ac', '1', '-i', '-', '-ar', '24000', '-c:a', 'libmp3lame', '-b:a', '40k', path], Buffer.from(all.buffer));
   return { total: +(size / RATE).toFixed(3), ...list };
 }
 export function save(data, path, rate = RATE) {

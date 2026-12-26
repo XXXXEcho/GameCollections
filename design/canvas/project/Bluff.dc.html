@@ -132,7 +132,8 @@ class Component extends DCLogic {
     this.RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K']; this.NAME = ['你', '小林', '大伟', '老陈']; this.CN = ['', '一', '两', '三', '四'];
     // 三个陪练脾气不同。lie 掺假的胆子，pass 没有就不跟的机会；tell 是扣牌时的小动作：说假话、说真话时各多大机会露出来
     this.WAYS = [null, { lie: 0.18, pass: 0.5, tell: ['😅', 0.62, 0.12] }, { lie: 0.4, pass: 0.25, tell: ['😏', 0.55, 0.4] }, { lie: 0.3, pass: 0.4, tell: ['😌', 0.1, 0.55] }];
-    this.caught = [0, 0, 0, 0]; this.seen = [0, 0, 0, 0];
+    // caught 唬人被抓几回，right 掀对几回，seen 被掀过几回
+    this.caught = [0, 0, 0, 0]; this.right = [0, 0, 0, 0]; this.seen = [0, 0, 0, 0];
     this.state = { tell: '', phase: 'ask', hands: [hand, rest.splice(0, 7), rest.splice(0, 12), rest.splice(0, 13)], pile: [...rest, ...laid], laid, by: 3, rank: 'K', turn: 0, sel: [], passes: 0, note: '', loser: -1, over: null };
   }
   componentWillUnmount() { clearTimeout(this.timer); }
@@ -141,7 +142,7 @@ class Component extends DCLogic {
   rk(c) { return c.slice(0, -1); }
   sort(h) { return [...h].sort((a, b) => this.RANKS.indexOf(this.rk(a)) - this.RANKS.indexOf(this.rk(b))); }
   own(k, r) { return this.state.hands[k].filter((c) => this.rk(c) === r).length; }
-  again() { const d = this.deck(); this.caught = [0, 0, 0, 0]; this.seen = [0, 0, 0, 0]; this.setState({ tell: '', phase: 'play', hands: [0, 1, 2, 3].map((k) => { const h = d.splice(0, 13); return k ? h : this.sort(h); }), pile: [], laid: [], by: -1, rank: '', turn: 0, sel: [], passes: 0, note: '', loser: -1, over: null }); }
+  again() { const d = this.deck(); this.caught = [0, 0, 0, 0]; this.right = [0, 0, 0, 0]; this.seen = [0, 0, 0, 0]; this.setState({ tell: '', phase: 'play', hands: [0, 1, 2, 3].map((k) => { const h = d.splice(0, 13); return k ? h : this.sort(h); }), pile: [], laid: [], by: -1, rank: '', turn: 0, sel: [], passes: 0, note: '', loser: -1, over: null }); }
   lay(who, cards, rank) {
     const s = this.state, hands = s.hands.map((h, k) => (k === who ? h.filter((c) => !cards.includes(c)) : h));
     const fake = cards.some((c) => this.rk(c) !== rank), T = who ? this.WAYS[who].tell : null;
@@ -155,7 +156,7 @@ class Component extends DCLogic {
     this.next();
   }
   lift(who) {
-    const s = this.state, fake = s.laid.some((c) => this.rk(c) !== s.rank), loser = fake ? s.by : who; clearTimeout(this.timer); this.seen[s.by]++; if (fake) this.caught[s.by]++;
+    const s = this.state, fake = s.laid.some((c) => this.rk(c) !== s.rank), loser = fake ? s.by : who; clearTimeout(this.timer); this.seen[s.by]++; if (fake) { this.caught[s.by]++; this.right[who]++; }
     this.setState({ phase: 'open', turn: s.by, sel: [], lifter: who, fake, loser });
   }
   settle() {

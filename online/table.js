@@ -30,6 +30,8 @@ function button(text, onclick, style = 'primary') {
 }
 
 function notice(text) {
+  // 有话要说或者有东西可看了，加载画面就收起来
+  window.loading?.done();
   el('notice').textContent = text;
 }
 
