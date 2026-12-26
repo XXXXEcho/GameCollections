@@ -100,7 +100,7 @@ const sounds = {
 const ready = () => !muted && awake && context.state === 'running' && !document.hidden;
 export function sound(name, ...details) {
   if (!ready()) return;
-  // 掼蛋里，界面上那几声也换成它自己那套
+  // 掼蛋、麻将里，界面上那几声也换成素材
   if (kit[name]) return play(name, typeof details[0] === 'object' ? details[0] : {});
   sounds[name](...details);
 }
@@ -108,7 +108,7 @@ export function sound(name, ...details) {
 // ============ 掼蛋：成套素材 ============
 const kit = {};
 // 各种声音的大小：手上的小动作轻，牌落桌实在，炸弹最响
-const levels = { pick: .34, deal: .55, land: .85, turn: .42, tick: .4, boom1: .9, boom3: 1, first: .7, win: .75, lose: .6, tap: .24, nope: .42, petal: .4, bonk: .6, crackers: .55 };
+const levels = { pick: .34, deal: .55, land: .85, turn: .42, tick: .4, boom1: .9, boom3: 1, first: .7, win: .75, lose: .6, tap: .24, nope: .42, petal: .4, bonk: .6, crackers: .55, tile: .6, shuffle: .5 };
 const turns = {};
 let worker;
 export function loadKit() {
@@ -157,17 +157,19 @@ export function play(name, { take, level = 1, rate = 1, ...rest } = {}) {
 }
 
 // ============ 报牌的配音 ============
-// 一个人一个文件，几十句连着放，voices/lines.json 记着每句从第几秒起、多长。
+// 一个人一个文件，几十句连着放，lines.json 记着每句从第几秒起、多长。掼蛋的在 voices/，麻将的在 voices/mahjong/，一页只用一套。
 const cast = {};
 let book, talking = [];
-export async function loadVoice(person) {
+export async function loadVoice(person, set = '') {
   if (cast[person]) return;
   cast[person] = {};
   try {
-    book ||= fetch('/voices/lines.json').then(r => r.ok ? r.json() : null);
-    const list = (await book)?.[person];
+    // 麻将那套还取不到时（服务没重启），先用掼蛋那套，互动的话两边都有
+    const get = from => fetch('/voices/' + from + 'lines.json').then(async r => r.ok ? { from, all: await r.json() } : from ? get('') : null);
+    book ||= get(set);
+    const found = await book, list = found?.all[person];
     if (!list) return;
-    const data = await (await fetch('/voices/' + person + '.mp3')).arrayBuffer();
+    const data = await (await fetch('/voices/' + found.from + person + '.mp3')).arrayBuffer();
     while (!context) await new Promise(go => setTimeout(go, 500));
     const audio = await context.decodeAudioData(data);
     // 有的浏览器解码后开头多出一小段空白，按总长对回来

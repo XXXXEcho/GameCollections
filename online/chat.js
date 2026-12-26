@@ -22,11 +22,12 @@ const art = {
 const icon = what => `<svg viewBox="0 0 64 64" aria-hidden="true">${art[what]}</svg>`;
 const splat = '<svg viewBox="0 0 80 80" aria-hidden="true"><path d="M40 8C50 4 52 15 60 16C72 17 74 28 69 36C78 43 72 54 63 54C62 60 60 72 55 72C50 72 52 60 47 59C44 66 38 66 36 60C32 62 33 70 28 70C23 70 25 59 21 55C10 57 4 47 11 39C3 31 9 20 20 21C24 12 32 6 40 8Z" fill="#fffdf4" stroke="#e3d3ae" stroke-width="2"/><circle cx="40" cy="35" r="13.500" fill="#ffc02e"/><path d="M32 30Q35 25 41 25" fill="none" stroke="#fff2b8" stroke-width="4" stroke-linecap="round"/><path d="M58 47l8 3-5 4zM17 28l-7-3 7-4z" fill="#ffeed6" stroke="#b98a55" stroke-width="1.500"/></svg>';
 
-// host：seat(k) 头像节点，person(k) 坐着谁，name(k)，look(k, 表情, 毫秒)，voice(k, 话)，cue，sitting() 自己坐着没有，empty(k)，tell(字)，send(消息) 联机时发给服务器
+// skip 是这款玩法用不上的话（麻将没有搭档），side(k) 指定话往哪边冒。host：seat(k) 头像节点，person(k) 坐着谁，name(k)，look(k, 表情, 毫秒)，voice(k, 话)，cue，sitting() 自己坐着没有，empty(k)，tell(字)，send(消息) 联机时发给服务器
 export function makeChat(host) {
   const store = { get: () => localStorage.getItem('gamecollections.quiet') === '1', set: on => localStorage.setItem('gamecollections.quiet', on ? '1' : '0') };
   const blocked = new Set(), last = { say: 0, gift: 0 };
-  let quiet = store.get(), hot = ['hello', 'mate'], heated = 0, panel, chatted = 0;
+  const skip = host.skip || [];
+  let quiet = store.get(), hot = ['hello', 'mate'].filter(what => !skip.includes(what)), heated = 0, panel, chatted = 0;
 
   // ---- 弹出的菜单 ----
   function close() {
@@ -65,7 +66,7 @@ export function makeChat(host) {
     } else {
       const row = tag('div', 'looks'), list = tag('div', 'words'), foot = tag('button', 'mute', quiet ? '别人的互动已关，点一下打开' : '不看别人的互动');
       row.append(...Object.entries(faces).map(([what, name]) => choice('', portrait(host.person(0), what), name, () => { close(); send({ type: 'face', what }); })));
-      const first = performance.now() - heated < 25000 ? hot : [], order = [...first, ...Object.keys(talks).filter(what => !first.includes(what))];
+      const first = performance.now() - heated < 25000 ? hot : [], order = [...first, ...Object.keys(talks).filter(what => !first.includes(what) && !skip.includes(what))];
       list.append(...order.map((what, i) => choice(i < first.length ? 'hot' : '', '', wording(what, host.person(0)), () => { close(); send({ type: 'say', what }); })));
       foot.type = 'button';
       foot.onclick = () => {
@@ -118,7 +119,7 @@ export function makeChat(host) {
     document.body.append(node);
     const { offsetWidth: w, offsetHeight: h } = node, tall = innerHeight > innerWidth, middle = at.x + at.width / 2;
     // 左右两家和横屏的自己，话冒在头像上方；对家冒在左边；竖屏的自己冒在右边，不压手牌
-    const side = k === 2 ? 'left' : k === 0 && tall ? 'right' : 'up';
+    const side = host.side?.(k) || (k === 2 ? 'left' : k === 0 && tall ? 'right' : 'up');
     const x = side === 'left' ? at.x - w - 12 : side === 'right' ? at.right + 12 : Math.max(8, Math.min(innerWidth - w - 8, middle - (k === 1 ? w - 24 : 24)));
     node.classList.add(side);
     node.style.left = x + 'px';
@@ -186,7 +187,7 @@ export function makeChat(host) {
 
   // ---- 眼下说什么合适：排到菜单最前面 ----
   function heat(...list) {
-    hot = list;
+    hot = list.filter(what => !skip.includes(what));
     heated = performance.now();
   }
   // 人机自己开口。大家轮流，隔一阵才说一句，不抢戏

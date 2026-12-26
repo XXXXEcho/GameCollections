@@ -5,13 +5,13 @@ import * as faces from './faces.js';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const looks = {
-  mahjong: { sky: ['#eaf3f0', '#c4dcd6'], felt: ['#4d8f84', '#396f67'], rim: '#e7c08c', edge: '#b98452', sun: '#fff6e6' },
+  mahjong: { sky: ['#0f8d7b', '#064a46'], felt: ['#4d8f84', '#396f67'], sun: '#fff6e6', open: true, tilt: .2, pace: 260 },
   guandan: { sky: ['#edf0f6', '#c6cfe0'], felt: ['#5a76a3', '#435c86'], rim: '#dfb27c', edge: '#a8743f', sun: '#fff4e4', flat: true, pace: 210 },
-  bluff: { sky: ['#f7efe9', '#e2cdc4'], felt: ['#8a6485', '#684a66'], rim: '#e6b887', edge: '#a96f45', sun: '#fff0de' }
+  bluff: { tilt: .5, sky: ['#f7efe9', '#e2cdc4'], felt: ['#8a6485', '#684a66'], rim: '#e6b887', edge: '#a96f45', sun: '#fff0de' }
 };
 export const size = { mahjong: [.74, .98, .46], card: [.98, 1.37, .035] };
 
-// 掼蛋的桌面：绿绒布，下沿一圈缝线皮边，中间压印。整张画好当背景，牌的影子另外落上去。
+// 掼蛋、麻将的桌面：绿绒布，下沿一圈缝线皮边，中间压印。整张画好当背景，牌的影子另外落上去。
 function paintFelt(g, W, H, { bar, mark }) {
   const deep = Math.min(W * .1, H * .13), radius = W * (W > H ? .78 : .95), cx = W / 2, bottom = H - bar - 2;
   // 椭圆桌沿：正中最低，到两边抬高 deep
@@ -44,7 +44,7 @@ function paintFelt(g, W, H, { bar, mark }) {
     g.stroke();
   }
   // 压线和压印，暗一道、亮一道
-  for (const [shift, color] of [[0, '#04423f66'], [1.6, '#6fe0cc26']]) {
+  for (const [shift, color] of mark ? [[0, '#04423f66'], [1.6, '#6fe0cc26']] : []) {
     g.save();
     g.translate(0, shift);
     g.strokeStyle = g.fillStyle = color;
@@ -121,7 +121,8 @@ export class Table {
       }
     });
     this.body = paint(kind === 'mahjong' ? '#fdf7e6' : '#ffffff', { roughness: .35 });
-    this.under = paint('#23906a', { roughness: .4 });
+    // 牌背用蓝的，和绿桌布分得开
+    this.under = paint('#2f69b5', { roughness: .4 });
     this.gold = paint('#ffd44f', { roughness: .35 });
     this.build();
     this.resize = () => this.fit();
@@ -152,7 +153,8 @@ export class Table {
 
   build() {
     const [w, d] = this.shape, look = looks[this.kind];
-    if (look.flat) {
+    // 掼蛋、麻将的桌子铺满屏幕，桌面画在背景上，这里只接影子
+    if (look.flat || look.open) {
       this.top = .08;
       if (!this.furniture) {
         this.furniture = new T.Mesh(new T.PlaneGeometry(60, 60).rotateX(-Math.PI / 2), new T.ShadowMaterial({ opacity: .34 }));
@@ -189,7 +191,7 @@ export class Table {
     camera.up.set(0, looks[this.kind].flat ? 0 : 1, looks[this.kind].flat ? -1 : 0);
     camera.aspect = W / H;
     camera.clearViewOffset();
-    const direction = new T.Vector3(0, 1, looks[this.kind].flat ? 0 : .5).normalize();
+    const direction = new T.Vector3(0, 1, looks[this.kind].tilt || 0).normalize();
     const corners = [[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([x, z]) => new T.Vector3(x * (w / 2 + .35), 0, z * (d / 2 + .35)));
     const bounds = distance => {
       camera.position.copy(direction).multiplyScalar(distance);
@@ -256,15 +258,15 @@ export class Table {
     return node;
   }
 
-  // stand：牌竖着立，背朝桌心。
+  // stand：牌竖着立，背朝桌心；lean 是往下倒多少（弧度），倒一点才看得见牌背。
   // away：收走的牌滑向哪里（比如唬牌输的那家），不给就直接拿掉。单张牌可以用 home 指定自己的去处。
   place(list, away) {
     const keep = new Set();
     for (const item of list) {
       keep.add(item.id);
       const target = {
-        x: item.x, z: item.z, y: this.top + (item.y || 0) + (this.kind === 'mahjong' ? size.mahjong[item.stand ? 1 : 2] * .5 * (item.scale || 1) : .03),
-        tilt: item.stand ? -Math.PI / 2 : 0, turn: item.turn || 0, flip: item.down ? Math.PI : 0, scale: item.scale || 1
+        x: item.x, z: item.z, y: this.top + (item.y || 0) + (this.kind === 'mahjong' ? (item.stand ? size.mahjong[1] * Math.cos(item.lean || 0) + size.mahjong[2] * Math.sin(item.lean || 0) : size.mahjong[2]) * .5 * (item.scale || 1) : .03),
+        tilt: item.stand ? -Math.PI / 2 - (item.lean || 0) : 0, turn: item.turn || 0, flip: item.down ? Math.PI : 0, scale: item.scale || 1
       };
       let entry = this.items.get(item.id);
       if (entry && entry.face !== item.face) {
@@ -305,6 +307,20 @@ export class Table {
       }
       this.scene.remove(entry.node);
       this.items.delete(id);
+    }
+    this.dirty = this.shadows = true;
+  }
+
+  // 选中手里一张时，桌上一样的牌跟着亮（麻将）；正亮着的别的牌不管
+  light(face, on) {
+    for (const entry of this.items.values()) {
+      const lit = on && entry.face === face && !entry.leaving && entry.to?.tilt === 0;
+      if (entry.lit && !lit) {
+        entry.glow = false;
+        this.pose(entry, entry.now);
+      }
+      if (lit && !entry.glow) entry.glow = entry.lit = true;
+      else if (!lit) entry.lit = false;
     }
     this.dirty = this.shadows = true;
   }

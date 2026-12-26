@@ -25,6 +25,7 @@ let table, game, chat, session = null;
 
 // 画面总把 game.me 那家放在下方。规则里的座位号是固定的，画之前先转成“从下方数第几家”：0 下方，1 右手，2 对面，3 左手
 const seatOf = k => ((game.me || 0) + k) % 4;
+const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
 const placeOf = k => k >= 0 ? (k - (game.me || 0) + 4) % 4 : k;
 const isEmpty = k => !!game.auto && !game.state.over && game.vacant === seatOf(k);
 const nameOf = k => game.NAME[seatOf(k)];
@@ -51,7 +52,7 @@ function turned(state) {
     if (s.out) out.out = once(s.out, x => x.map(placeOf));
     if (s.trick) out.trick = once(s.trick, x => ({ ...x, by: placeOf(x.by) }));
     if (s.tribute) out.tribute = once(s.tribute, x => ({ ...x, givers: x.givers.map(placeOf), gifts: x.gifts.map(g => ({ ...g, from: placeOf(g.from), to: placeOf(g.to) })) }));
-    if (s.over) out.over = once(s.over, x => kind === 'mahjong' ? { ...x, who: x.who == null ? null : placeOf(x.who), dealer: placeOf(x.dealer), pays: spin(x.pays) }
+    if (s.over) out.over = once(s.over, x => kind === 'mahjong' ? { ...x, who: x.who == null ? null : placeOf(x.who), from: placeOf(x.from ?? -1), dealer: placeOf(x.dealer), pays: spin(x.pays) }
       : { ...x, order: x.order.map(placeOf), us: !isRed(placeOf(x.order[0])), from: sides(x.from), to: sides(x.to) });
     return out;
   });
@@ -87,7 +88,7 @@ function label(k, x, z, { name, note, count, active, speech, warn, badge, points
     // 站着观战时，点谁就看谁的牌
     // 坐着时，点自己说话，点别人送东西
     node.onclick = () => game.auto ? game.watch(seatOf(k)) : chat?.open(k);
-    if (kind === 'guandan') {
+    if (kind !== 'bluff') {
       node.tabIndex = 0;
       node.setAttribute('role', 'button');
       node.onkeydown = event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); node.onclick(); } };
@@ -98,7 +99,7 @@ function label(k, x, z, { name, note, count, active, speech, warn, badge, points
     el('labels').append(node);
   }
   if (isEmpty(k)) [name, look] = ['空位', 'calm'];
-  if (kind === 'guandan') node.setAttribute('aria-label', game.auto ? '看' + name + '的牌' : k ? '送东西给' + name : '说点什么');
+  if (kind !== 'bluff') node.setAttribute('aria-label', game.auto ? '看' + name + '的牌' : k ? '送东西给' + name : '说点什么');
   if (kind !== 'guandan') showFace(node.firstChild, name === '空位' ? -1 : personAt(k), look);
   node.classList.toggle('mine', !!game.auto && k === 0);
   const mark = game.online?.mark(seatOf(k));
@@ -285,6 +286,12 @@ function finish(over, again) {
   panel.replaceChildren(card);
 }
 
+// 记在这台设备上的小开关，各玩法分开记
+const remember = {
+  get: name => localStorage.getItem(kind + '.' + name) === '1',
+  set: (name, on) => localStorage.setItem(kind + '.' + name, on ? '1' : '0')
+};
+
 // ============ 麻将 ============
 const mahjong = {
   title: '福州麻将',
@@ -293,14 +300,23 @@ const mahjong = {
     '开金后，加上翻出的那张金就成牌，可以抢金。', '手里拿齐三张金，不成牌也能胡，叫三金倒。', '别人碰过又补杠，正好是你要的那张，可以抢杠胡。',
     '手里只差配一张金、摸什么都能胡时，只能自摸；打出过金也只能自摸。',
     '算分：底 5 加花、杠、金和连庄。谁胡了，另外三家都付一份，自摸翻倍。', '奖分只取最高一项，也翻倍：一张花 15，无花无杠、天胡、抢金 30，三金倒 40，金雀（两张金做将）60，金龙（三张金一组）120。',
-    '庄家胡了或流局就接着坐庄，否则轮到下家。', '右上角是观战席。点“站起”，位子空五秒，还能坐回来；之后观战席上的人坐下，接着打你的牌。站着时点谁的头像就看谁的牌。想再打就点“排队”，一局打完有人起身，才有位子坐。', '点一下手牌抬起，再点一下或往上划就打出。带“听”字的牌，打掉它就差一张胡。'],
+    '庄家胡了或流局就接着坐庄，否则轮到下家。', '右上角是观战席。点“站起”，位子空五秒，还能坐回来；之后观战席上的人坐下，接着打你的牌。站着时点谁的头像就看谁的牌。想再打就点“排队”，一局打完有人起身，才有位子坐。', '点一下手牌抬起，再点一下或往上推就打出；按住左右滑能换一张。带“听”字的牌，打掉它就差一张胡。', '点自己的头像能说话、发表情，点别人的头像能送花、敬茶、扔鸡蛋。不想看谁的互动，点他的头像选屏蔽。'],
   create() {
     const g = new Mahjong({});
+    // 打出去的牌从手里原来的位置飞上桌
+    const toss = g.throwOut.bind(g);
+    g.throwOut = i => {
+      const at = el('hand').querySelector(`[data-i="${i}"]`)?.getBoundingClientRect();
+      if (at) this.tossed = table.at(at.x + at.width / 2, at.y + at.height / 2);
+      remember.set('threw', true);
+      toss(i);
+    };
     if (session) return session.drive(g);
     g.deal();
     return g;
   },
-  shape(aspect) { return isTall() ? [8, Math.max(8.9, Math.min(11, 8.6 * aspect))] : [Math.max(11.4, Math.min(15, 8.6 / aspect / 1.05)), 8.6]; },
+  // 桌子铺满屏幕，长边算 17 格
+  shape() { return isTall() ? [17 * innerWidth / innerHeight, 17] : [17, 17 * innerHeight / innerWidth]; },
   waitsOf(rest) {
     const key = rest.join();
     if (this.memo?.key !== key) this.memo = { key, list: game.waits(rest) };
@@ -320,174 +336,399 @@ const mahjong = {
     }
     return this.readySet;
   },
+  // 只留几声：洗牌、牌落桌（吃碰杠重一点）、轮到你、胡和没胡
   hear(s, was) {
+    const said = s.calls !== was.calls ? s.calls.findIndex(text => /^(吃|碰|杠|暗杠|补杠)/.test(text)) : -1;
     if (s.wall.length > was.wall.length) sound('shuffle');
-    else if (s.opening && !was.opening) sound('gold');
-    else if (s.calls !== was.calls && s.calls.some(Boolean)) {
-      const text = s.calls.find(Boolean);
-      sound(text[0] === '补' && text[1] === '花' ? 'jump' : text[0] === '摸' ? 'tile' : 'slam');
-    } else if (s.pools.flat().length > was.pools.flat().length) sound('tile');
-    else if (s.phase !== was.phase && ['claim', 'offer'].includes(s.phase)) sound('turn');
-    else if (s.phase === 'discard' && was.phase !== 'discard') sound('tap');
+    else if (said >= 0) {
+      const text = s.calls[said], word = /^(暗杠|补杠)/.test(text) ? '杠' : text[0], [x, y] = this.spot(said);
+      sound('tile', { seat: said, level: 1.5, rate: .84 });
+      talk(said, text.startsWith('暗杠') ? '暗杠' : word, { wait: .03 });
+      effects.shout(word, x, y, { 吃: 'run', 碰: 'gold', 杠: 'fire' }[word], isTall() || innerHeight > 560 ? .95 : .75);
+      if (said) chat?.heat(word === '杠' ? 'wow' : 'nice', 'laugh');
+      if (word === '杠') chat?.volunteer([1, 2, 3].filter(k => k !== said)[Math.floor(Math.random() * 2)], { type: 'say', what: 'wow' }, 900, .4);
+    } else if (s.pools.flat().length > was.pools.flat().length) {
+      // 谁打出一张，报牌名
+      sound('tile', { seat: s.from });
+      talk(s.from, '牌' + s.last, { wait: .08 });
+    } else if (game.GOLD && !s.opening && s.calls !== was.calls) {
+      const k = s.calls.findIndex(text => text.startsWith('补花'));
+      if (k >= 0) talk(k, '补花', { level: .8 });
+    }
+    if (s.over && !was.over) {
+      const { who, from, text, title } = s.over, [x, y] = who == null ? [innerWidth / 2, innerHeight * .42] : this.spot(who);
+      effects.shout(who == null ? '流局' : s.over.from < 0 ? '自摸' : '胡', x, y, who == null ? 'steel' : 'fire', who == null ? 1 : 1.3);
+      if (who != null) {
+        // 先喊怎么胡的，金雀、金龙再补一声；点炮的人叹一句
+        const how = /^(天胡|抢金|三金倒)/.exec(text)?.[0] || (text.startsWith('拿齐') ? '三金倒' : text.includes('的杠，胡') ? '抢杠' : from < 0 ? '自摸' : '胡'), long = talk(who, how, { wait: .1 });
+        if (/^金[雀龙]$/.test(title)) talk(who, title, { wait: long });
+        if (from >= 0) talk(from, '点炮', { wait: long + .35 });
+      }
+    } else if (!s.over && !watching() && s.phase !== was.phase && ['claim', 'offer', 'discard'].includes(s.phase)) sound('turn', { wait: s.phase === 'discard' ? 0 : .15 });
+  },
+  // 谁那边的桌面：大字冒在这儿
+  spot(k) {
+    const L = this.L || this.layout([0, 0, 0, 0]), x = L.W / 2, y = (L.top + L.bottom) / 2;
+    return [[x, L.bottom - L.own - 26], [L.W - L.sr - L.side - 54, y], [x, L.top + L.edge + 34], [L.sl + L.side + 54, y]][k];
+  },
+  // 全按屏幕像素排：四家的名牌、手牌、吃碰杠靠四边，中间一整块放打出的牌，正中是金。
+  // 手牌和按钮的地方是固定的，牌多牌少、冒不冒按钮，桌子都不跟着动
+  layout(pools) {
+    const W = innerWidth, H = innerHeight, tall = isTall(), low = !tall && H <= 560, sl = safeArea('--sl'), sr = safeArea('--sr'), sb = safeArea();
+    const free = Math.min(W - sl - sr, 1240) - 22, tile = Math.min(tall ? Math.min(62, H * .072) : low ? clamp(H * .15, 40, 54) : clamp(H * .105, 60, 84), free / (tall ? 9 : 17) - 3);
+    const foot = Math.max(5, sb * .6) + 9, hand = H - foot - tile * 4 / 3 * (tall ? 2 : 1) - (tall ? 13 : 0), zone = tall ? 54 : 0;
+    const top = tall ? 50 : low ? 5 : 10, bottom = hand - 13 - zone, edge = low ? 44 : tall ? 50 : 72, side = low ? 66 : tall ? 68 : clamp(W * .1, 128, 160), wing = low ? 62 : 0;
+    // 自己那一条：名牌、吃碰杠，中间是按钮和听的牌。高度固定，打出的牌再多也不占这里
+    const own = low ? 48 : tall ? 50 : clamp(H * .14, 106, 134);
+    const column = top + edge + (low ? 2 : 5), inner = W - sl - sr - (side + wing) * 2 - (tall || low ? 12 : 60), room = bottom - top - edge - own - 6;
+    const hub = low ? [116, 46] : tall ? [70, 88] : [104, 128], counts = pools.map(n => Math.max(8, n)), gap = low ? 6 : 9;
+    let p = Math.min(tall ? 44 : low ? 42 : 74, tile * 1.02) + .5, across, beside, lines, core;
+    do {
+      p -= .5;
+      across = Math.min(17, Math.floor(inner / p));
+      beside = Math.min(9, Math.floor((inner - hub[0]) / 2 / p));
+      lines = [Math.ceil(counts[0] / across), Math.ceil(Math.max(counts[1], counts[3]) / Math.max(1, beside)), Math.ceil(counts[2] / across)];
+      core = Math.max(hub[1], lines[1] * p * 1.34);
+    } while (p > 13 && (beside < 2 || (lines[0] + lines[2]) * p * 1.34 + core + gap * 2 > room));
+    const q = p * 1.34, start = top + edge + 3 + (room - (lines[0] + lines[2]) * q - core - gap * 2) / 2, middle = start + lines[2] * q + gap;
+    return { W, H, tall, low, sl, sr, tile, foot, hand, zone, top, bottom, edge, own, side, wing, column, inner, hub, p, q, across, beside, core, rivers: { 2: start, 1: middle, 3: middle, 0: middle + core + gap } };
   },
   render(s) {
-    const [w, d] = table.shape, [tw, th] = [.77, 1.03], gold = game.GOLD;
-    const tile = code => faces.mahjong(code, code === gold);
-    const mine = s.hands[0], list = [], picked = s.sel >= 0 ? mine[s.sel] : '';
-    const [, , ux, uz] = labelSize();
-    // 四家各占一条桌边：名牌、立着的手牌、吃碰杠。中间一整块放打出的牌，正中是金。
-    const plate = 128 * ux, edge = Math.max(50 * uz + .22, 1.2), tallPlate = 92 * uz, side = Math.max(58 * ux, isTall() ? 1.28 : 1.75) + .12;
-    const inner = w - side * 2 - .2, room = d - edge * 2 - .1;
+    const L = this.L = this.layout(s.pools.map(pool => pool.length)), { W, H, tall, low, sl, sr, top, bottom, edge, own, side, p, q } = L, gold = game.GOLD, unit = labelUnit();
+    const tile = code => faces.mahjong(code, code === gold), size = px => px / unit / .77;
+    const mine = s.hands[0], list = [];
+    const put = (item, x, y, px) => {
+      [item.x, item.z] = table.at(x, y);
+      list.push({ ...item, scale: size(px) });
+    };
+    table.ground(H - L.hand - L.tile * (tall ? 1.05 : .5), '');
+    document.body.style.setProperty('--bar', H - bottom + 'px');
     const signed = n => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n);
     const dealer = s.over ? s.over.dealer : placeOf(game.dealer), streak = s.over ? s.over.streak : game.streak;
     const badge = k => k !== dealer ? '' : streak ? '庄 ' + (streak + 1) : '庄';
+    const homes = [table.at(W / 2, H + 40), table.at(W + 40, H * .4), table.at(W / 2, -40), table.at(-40, H * .4)];
 
-    // 打出的牌：各在自己那一侧，全都正着摆。先试大的，摆不下再缩。
-    const counts = s.pools.map(pool => Math.max(8, pool.length)), hub = Math.max(1.25, 66 * ux);
-    const least = th * .8 + 46 * uz; // 正中的金和两行字至少要这么高
-    let zoom = 1.04, across, beside, lines, core;
-    do {
-      zoom -= .04;
-      across = Math.min(8, Math.floor(inner / tw / zoom));
-      beside = Math.min(5, Math.floor((inner - hub) / 2 / tw / zoom));
-      lines = [Math.ceil(counts[2] / across), Math.max(2, Math.ceil(Math.max(counts[1], counts[3]) / Math.max(1, beside))), Math.ceil(counts[0] / across)];
-      core = Math.max(least, lines[1] * th * zoom);
-    } while (zoom > .5 && (beside < 2 || (lines[0] + lines[2]) * th * zoom + core + .3 > room));
-    const px = tw * zoom, pz = th * zoom, height = (lines[0] + lines[2]) * pz + core + .3;
-    const top = -d / 2 + edge + (room + .1 - height) / 2, middle = top + lines[0] * pz + .15, bottom = middle + core + .15;
-    const river = (k, x0, z0, columns) => s.pools[k].forEach((code, i) => {
-      const fresh = s.last && !s.rob && s.from === k && i === s.pools[k].length - 1;
-      list.push({
-        id: k + '-' + i, face: tile(code), gold: code === gold, x: x0 + (i % columns + .5) * px, z: z0 + (Math.floor(i / columns) + .5) * pz,
-        from: seatAt(k), glow: fresh && s.phase !== 'over' || code === picked, scale: (fresh ? 1.16 : 1) * zoom, y: fresh ? .2 : 0
+    // 打出的牌：各在自己那一侧，全都正着摆。刚打出的那张放大、抬高
+    for (const k of [0, 1, 2, 3]) {
+      const pool = s.pools[k], flat = k % 2 === 0, columns = flat ? L.across : L.beside, wide = Math.min(columns, Math.max(8, pool.length)) * p;
+      const half = L.inner / 2 - L.hub[0] / 2, x0 = flat ? W / 2 + (sl - sr) / 2 - wide / 2 : W / 2 + (sl - sr) / 2 + (k === 1 ? L.hub[0] / 2 + (half - wide) / 2 : -L.hub[0] / 2 - (half + wide) / 2);
+      const y0 = L.rivers[k] + (flat ? 0 : Math.max(0, (L.core - Math.ceil(Math.max(8, s.pools[1].length, s.pools[3].length) / columns) * q) / 2));
+      pool.forEach((code, i) => {
+        const fresh = s.last && !s.rob && s.from === k && i === pool.length - 1;
+        put({ id: k + '-' + i, face: tile(code), gold: code === gold, from: k === 0 && this.tossed || homes[k], glow: fresh && s.phase !== 'over', y: fresh ? .35 : 0 },
+          x0 + (i % columns + .5) * p, y0 + (Math.floor(i / columns) + .5) * q, p * (fresh ? 1.3 : 1));
       });
-    });
-    river(2, -across * px / 2, top, across);
-    river(0, -across * px / 2, bottom, across);
-    river(3, -hub / 2 - beside * px, middle, beside);
-    river(1, hub / 2, middle, beside);
+    }
+    this.tossed = null;
 
     // 吃碰杠：杠的第四张叠在中间那张上面，暗杠扣着
-    const set3 = (k, set, n, x, z, scale) => set.tiles.forEach((code, i) => list.push({
-      id: 'm' + k + '-' + n + '-' + i, face: tile(code), down: set.kind === 'hidden' && s.phase !== 'over' && (k > 0 || i !== 3), x: x + ((i === 3 ? 1 : i) + .5) * tw * scale, z, y: i === 3 ? .48 * scale : 0,
-      scale, from: seatAt(k), glow: s.rob && s.from === k && code === s.last && i === 3
-    }));
-    // 对家和自己：名牌在左，牌往右排
-    const start = -w / 2 + plate + .3, long = w / 2 - .2 - start;
-    const backs = Math.min(.5, long / 17 / tw);
-    s.hands[2].forEach((code, i) => list.push({ id: 'h2-' + i, face: faces.mahjongBack(), stand: true, x: start + (i + .5) * tw * backs, z: -d / 2 + .17, scale: backs, from: [0, 0] }));
-    const flat = (k, z, most) => {
-      const scale = Math.min(most, long / Math.max(3, s.sets[k].length) / (tw * 3 + .2));
-      s.sets[k].forEach((set, n) => set3(k, set, n, start + n * (tw * 3 + .2) * scale, z, scale));
+    const set3 = (k, set, n, x, y, px) => set.tiles.forEach((code, i) => put({
+      id: 'm' + k + '-' + n + '-' + i, face: tile(code), down: set.kind === 'hidden' && s.phase !== 'over' && (k > 0 || i !== 3), y: i === 3 ? .48 * size(px) : 0,
+      from: homes[k], glow: s.rob && s.from === k && code === s.last && i === 3
+    }, x + ((i === 3 ? 1 : i) + .5) * px, y, px));
+    const signs = this.names(s, { badge, signed }), row = (k, x, y, room, most) => {
+      const px = Math.min(most, room / Math.max(3, s.sets[k].length) / 3.3);
+      s.sets[k].forEach((set, n) => set3(k, set, n, x + n * px * 3.3, y, px));
     };
-    flat(2, -d / 2 + edge - .4, .56);
-    flat(0, d / 2 - edge / 2 - .02, .86);
-    // 左右两家：名牌在上，手牌贴着桌边竖着排，吃碰杠在里侧
-    const column = -d / 2 + edge + tallPlate + .1, deep = d / 2 - edge - column, narrow = Math.min(.45, deep / 17 / tw), small = Math.min(.62, (side - .36) / tw / 3, deep / 5 / (th + .1));
-    for (const [k, sign] of [[3, -1], [1, 1]]) {
-      s.hands[k].forEach((code, i) => list.push({ id: 'h' + k + '-' + i, face: faces.mahjongBack(), stand: true, turn: -sign * Math.PI / 2, x: sign * (w / 2 - .16), z: column + (i + .5) * tw * narrow, scale: narrow, from: [0, 0] }));
-      s.sets[k].forEach((set, n) => set3(k, set, n, sign < 0 ? -w / 2 + .32 : w / 2 - .32 - tw * 3 * small, column + (n + .5) * (th + .1) * small, small));
+    // 自己：名牌右边是吃碰杠，再右边留够按钮最多时的宽度
+    const mark = signs[0].right + 8, mineWide = (tall ? W - 8 : W - sr - (low ? 398 : 660)) - mark, minePx = Math.min((low ? 46 : tall ? 50 : 78) / 1.5, mineWide / Math.max(3, s.sets[0].length) / 3.3);
+    s.sets[0].forEach((set, n) => set3(0, set, n, mark + n * minePx * 3.3, bottom - own / 2, minePx));
+    L.taken = s.sets[0].length ? mark + s.sets[0].length * minePx * 3.3 : signs[0].right;
+    // 另外三家：手牌斜着立，看得见牌背和张数，吃碰杠接在后面。少三张手牌空出来的地方正好放一组，所以总放得下
+    const lean = .8, thick = 1.36;
+    const stand = (k, i, x, y, px) => put({ id: 'h' + k + '-' + i, face: faces.mahjongBack(), stand: true, lean, turn: [0, -1, 0, 1][k] * Math.PI / 2, from: homes[k] }, x, y, px);
+    // 对家横着排，横屏要躲开右上角的按钮；竖屏窄，吃碰杠另起一行才看得清
+    const far = signs[2].right + (low ? 8 : 12), wide = (tall ? W - 8 : low ? (el('bench')?.getBoundingClientRect().left || W - 280) - 12 : W * .72) - far, open = s.sets[2].length, large = (edge - 4) / 1.38, back = Math.min(wide / 17, tall ? 15 : (edge - 4) / thick * .82, tall || !open ? 99 : Math.max(13, (wide - 12 - open * large * 3.3) / (17 - open * 3)));
+    s.hands[2].forEach((_, i) => stand(2, i, far + (i + .5) * back, tall ? top + 9 : top + edge / 2 + (low ? 1 : 7), back));
+    if (tall) row(2, far, top + 34, wide, 24);
+    else {
+      const start = far + s.hands[2].length * back + 12, px = Math.min(large, (far + wide - start) / Math.max(1, s.sets[2].length) / 3.3);
+      s.sets[2].forEach((set, n) => set3(2, set, n, start + n * px * 3.3, top + edge / 2 + (low ? 1 : 7), px));
+    }
+    // 左右两家竖着排，吃碰杠比手牌大；横屏手机矮，排在名牌里侧
+    for (const k of [1, 3]) {
+      const from = low ? L.column + 2 : signs[k].bottom + 7, deep = bottom - own - (low ? 0 : 4) - from, step = Math.min(deep / 17, tall ? 19 : 30), sign = k === 1 ? -1 : 1, rim = k === 1 ? W - sr : sl;
+      const inside = low ? side + 5 : tall ? 4 : 24;
+      s.hands[k].forEach((_, i) => stand(k, i, rim + sign * (inside + step * thick / 2), from + (i + .5) * step, step));
+      const px = Math.min((step * 3 - 4) / 1.42, ((low ? L.wing : side) - 6) / 3), x = rim + sign * inside - (k === 1 ? px * 3 : 0), start = from + s.hands[k].length * step + 5;
+      s.sets[k].forEach((set, n) => set3(k, set, n, x, start + (n + .5) * px * 1.42, px));
     }
 
     // 正中：翻出来的金，还有几张金没露面，牌还剩几张
-    const hubZ = middle + core / 2, textZ = hubZ + th * .4 + .04;
-    if (gold) list.push({ id: 'gold', face: tile(gold), gold: true, x: 0, z: s.opening ? hubZ : hubZ - 23 * uz, scale: s.opening ? 2.4 : .8, from: [0, hubZ] });
+    const cx = W / 2 + (sl - sr) / 2, cy = L.rivers[1] + L.core / 2, coin = Math.min(low ? 30 : tall ? 34 : 50, p);
+    if (gold) put({ id: 'gold', face: tile(gold), gold: true, from: table.at(cx, cy) }, s.opening || !low ? cx : cx - 34, s.opening ? cy : low ? cy : cy - coin * .62, s.opening ? 84 : coin);
     table.place(list);
+    this.same(s);
     const center = el('center') || el('labels').appendChild(Object.assign(tag('div'), { id: 'center' }));
     center.hidden = !gold || !!s.opening;
     if (gold) {
       const shown = [...mine, ...s.pools.flat()].filter(code => code === gold).length;
       center.replaceChildren(tag('b', '', '金余 ' + Math.max(0, 3 - shown)), tag('span', '', '牌剩 ' + game.left()));
-      const [left, y] = table.project(0, textZ);
-      center.style.left = left + 'px';
-      center.style.top = y + 'px';
+      center.style.left = (low ? cx + 18 : cx) + 'px';
+      center.style.top = (low ? cy : cy + coin * .25 + 20) + 'px';
     }
-
-    const who = (k, x, z, side) => label(k, x, z, {
-      name: nameOf(k), badge: badge(k), points: signed(game.points[seatOf(k)]), count: k ? s.hands[k].length + ' 张' : '', note: '花 ' + s.flowers[k].length,
-      active: s.turn === k && s.phase !== 'over', speech: k || watching() ? s.calls[k] : '', side,
-      look: s.over ? (s.over.who == null ? 'calm' : s.over.who === k ? 'glad' : 'sad') : /^(吃|碰|杠|暗杠|补杠)/.test(s.calls[k]) ? 'glad' : s.last && s.from === k && s.calls.some(text => /^(碰|杠)/.test(text)) ? 'shock' : s.turn === k ? 'think' : 'calm'
-    });
-    who(2, -w / 2 + plate / 2 + .1, -d / 2 + edge / 2 - .02);
-    who(0, -w / 2 + plate / 2 + .1, d / 2 - edge / 2 - .02);
-    who(3, -w / 2 + side / 2 + .02, -d / 2 + edge + tallPlate / 2, 'left');
-    who(1, w / 2 - side / 2 - .02, -d / 2 + edge + tallPlate / 2, 'right');
     el('status').hidden = true;
-
-    const { ask, acts } = game.prompt(), claiming = s.phase === 'claim';
-    el('say').textContent = ask === '再点一次也能打出' ? '打出' + game.face(mine[s.sel]).name + '？' : ask;
-    el('say').classList.toggle('call', ['claim', 'offer', 'discard'].includes(s.phase) && acts.length + (s.phase === 'discard' && s.turn === 0) > 0);
-    buttons(s.phase === 'over' ? [] : acts.map((a, i, all) => ({ text: a.t, go: a.go, look: a.kind === 'dim' ? '' : i === all.length - 1 ? 'main' : 'second' })));
-
-    const extra = el('extra');
-    extra.replaceChildren(...(watching() ? [tag('p', 'seeing', isEmpty(0) ? '位子空着，点“坐下”还能回来' : '正在看' + nameOf(0) + '的牌，点头像换人看')] : []));
-    if (s.phase === 'discard' && s.sel >= 0) {
-      const rest = mine.filter((_, i) => i !== s.sel), waits = this.waitsOf(rest);
-      if (waits.length) {
-        // 别家的暗杠看不到，不算进余张
-        const seen = [gold, ...mine, ...s.sets.flat().filter(set => set.kind !== 'hidden' || s.sets[0].includes(set)).flatMap(set => set.tiles), ...s.pools.flat()];
-        const row = tag('div', 'waits');
-        row.append(tag('b', '', '听'));
-        waits.slice(0, 9).forEach(code => {
-          const one = tag('span'), image = tag('img', 'tile');
-          image.src = faces.url(tile(code));
-          image.alt = game.face(code).name;
-          one.append(image, tag('i', '', String(Math.max(0, 4 - seen.filter(c => c === code).length))));
-          row.append(one);
-        });
-        if (waits.length > 9) row.append(tag('b', '', '等 ' + waits.length + ' 种'));
-        if (picked === gold || s.goldOut[0] || game.idle(rest)) row.append(tag('b', 'only', '只能自摸'));
-        extra.append(row);
-      }
-    }
-
-    // 手牌
-    const order = mine.map((code, i) => ({ code, i })), fresh = s.drawn && s.turn === 0 && !s.fresh ? order.at(-1) : null;
-    const rows = isTall() && order.length > 9 ? 2 : 1, per = Math.ceil(order.length / rows);
-    const claims = claiming ? s.can : null;
-    const useful = code => claims && (claims.peng && !s.chi ? code === s.last : claims.chi.some(p => p.includes(code)));
-    const ready = this.ready(s);
-    const hand = el('hand');
-    hand.className = 'tiles';
-    hand.style.setProperty('--w', Math.min(rows === 2 ? 56 : 62, (Math.min(innerWidth - sideArea(), 1100) - 20 - (fresh ? 10 : 0)) / per - 3) + 'px');
-    hand.replaceChildren(...Array.from({ length: rows }, (_, r) => {
-      const row = tag('div');
-      row.append(...order.slice(r * per, (r + 1) * per).map(({ code, i }) => {
-        const node = tag('button', 'tile' + (code === gold ? ' gold' : '') + (s.sel === i ? ' up' : '') + (useful(code) ? ' use' : '') + (fresh?.i === i ? ' fresh' : ''));
-        node.type = 'button';
-        node.style.backgroundImage = 'url(' + faces.url(tile(code)) + ')';
-        node.setAttribute('aria-label', game.face(code).name + (ready.has(code) ? '，打出后听牌' : ''));
-        if (ready.has(code)) node.append(tag('i', '', '听'));
-        let start;
-        node.onpointerdown = event => { start = event.clientY; };
-        node.onpointerup = event => {
-          if (game.state.phase !== 'discard') return;
-          if (start - event.clientY > 36 && code !== gold) game.throwOut(i);
-          else game.tap(i);
-          start = undefined;
-        };
-        node.onclick = event => { if (!event.detail) game.tap(i); };
-        return node;
-      }));
-      return row;
-    }));
+    this.controls(s);
+    this.hand(s);
 
     const o = s.over;
     finish(o && {
-      good: o.who === 0 && !watching(), shout: o.who == null ? '' : o.who || watching() ? nameOf(o.who) + '胡了' : '胡！', title: o.who == null ? o.big : nameOf(o.who) + '胡了', text: o.text, cards: o.who == null ? null : [...s.sets[o.who].flatMap(set => set.tiles), ...o.hand].map(tile),
-      sum: o.who == null ? null : [['底', 5], ['花 ' + o.flowers + ' 张', o.flower], ['杠', o.kong], ['金', o.gold], ...(o.streak ? [[o.who === o.dealer ? '连庄' : '庄家多付', o.streak]] : [])]
-        .filter(([, value]) => value).map(([name, value], i) => [name, (i ? '+' : '') + value]).concat(o.times > 1 ? [['翻倍', '×2', 'more']] : [], o.bonus ? [[o.title, '+' + o.bonus, 'more']] : []),
-      tally: [0, 1, 2, 3].map(k => [k, nameOf(k), signed(o.pays[k]) || '0', '累计 ' + (signed(game.points[seatOf(k)]) || '0')])
+      good: o.who === 0 && !watching(), shout: o.who == null ? '' : '胡', next: '再来一局', build: () => this.ending(s),
+      reveal: () => {
+        if (o.who !== 0 || watching()) return;
+        effects.behind(el('over'));
+        effects.confetti(.15);
+      }
     }, () => game.deal());
+  },
+  // 四家的名牌，返回各自占的地方，牌从旁边排起
+  names(s, { badge, signed }) {
+    const { W, tall, low, sl, sr, top, bottom, edge, own, side, column } = this.L, head = tall ? 6 + sl : sl + 54;
+    return [0, 1, 2, 3].map(k => {
+      const points = game.points[seatOf(k)];
+      label(k, 0, 0, {
+        name: nameOf(k), badge: badge(k), points: k % 2 || !points ? '' : signed(points), count: '花 ' + s.flowers[k].length, note: k % 2 && points ? signed(points) : '',
+        active: s.turn === k && s.phase !== 'over', speech: /^(补花|摸到)/.test(s.calls[k]) && (k || watching()) ? s.calls[k] : '', side: k === 1 ? 'right' : k === 3 ? 'left' : '', look: this.mood(s, k)
+      });
+      const node = labels[k], w = node.offsetWidth, h = node.offsetHeight;
+      node.classList.add('p' + k);
+      const [x, y] = [[(tall ? 6 : 8) + sl + w / 2, bottom - own / 2], [W - sr - 3 - Math.max(w, side - 6) / 2, column + h / 2], [head + w / 2, top + edge / 2], [sl + 3 + Math.max(w, side - 6) / 2, column + h / 2]][k];
+      node.style.left = x + 'px';
+      node.style.top = y + 'px';
+      return { right: x + w / 2, bottom: y + h / 2 };
+    });
+  },
+  mood(s, k) {
+    if (isEmpty(k)) return 'calm';
+    if (s.over) return s.over.who == null ? 'calm' : s.over.who === k ? 'glad' : 'sad';
+    if (this.moods?.[k]) return this.moods[k].look;
+    return /^(吃|碰|杠|暗杠|补杠)/.test(s.calls[k]) ? 'glad' : s.last && s.from === k && s.calls.some(text => /^(碰|杠)/.test(text)) ? 'shock' : s.turn === k ? 'think' : 'calm';
+  },
+  // 互动时换个表情，过一会儿变回来
+  look(k, look, time = 2600) {
+    this.moods ||= [];
+    const show = () => labels[k] && showFace(labels[k].firstChild, isEmpty(k) ? -1 : personAt(k), this.mood(turned(game.state), k));
+    clearTimeout(this.moods[k]?.timer);
+    this.moods[k] = { look, timer: setTimeout(() => { this.moods[k] = null; show(); }, time) };
+    show();
+  },
+  turn() {
+    this.moods?.forEach(mood => clearTimeout(mood?.timer));
+    this.moods = [];
+  },
+  // 要说的话只留看牌看不出来的
+  words(s, mine) {
+    if (s.over) return '';
+    if (!game.GOLD) return '补花，摸到花牌就亮出来换一张';
+    if (s.opening) return '开金：' + game.face(game.GOLD).name + '，能当任何牌';
+    if (s.phase === 'offer' && mine) return s.offer.ask;
+    if (s.phase === 'claim' && mine) return s.chi ? '' : s.rob ? nameOf(s.from) + '补杠，正好是你要的' : '';
+    if (s.phase === 'discard' && mine) {
+      const got = game.selfWin(game.me);
+      if (s.sel >= 0) return s.hands[0][s.sel] === game.GOLD ? '金能当任何牌，打出后只能自摸' : '';
+      return got === '胡' ? '' : got ? '三张金到手，可以直接胡' : remember.get('threw') ? '' : '点一张牌抬起，再点一下或往上推，就打出去';
+    }
+    return s.final ? '最后几张，摸到就算，不出牌' : '';
+  },
+  // 按钮、提示和听的牌。选牌时只动这些，不重画桌子
+  controls(s) {
+    const L = this.L, { W, H, tall, low, sl, sr, bottom, own, zone } = L, gold = game.GOLD, tile = code => faces.mahjong(code, code === gold), hand = s.hands[0];
+    const picture = (code, name = 'tile') => Object.assign(tag('img', name), { src: faces.url(tile(code)), alt: game.face(code).name });
+    const mine = !watching() && (s.phase === 'discard' ? s.turn : placeOf(s.asked)) === 0 && ['claim', 'offer', 'discard'].includes(s.phase), { acts } = game.prompt();
+    const list = s.over ? [] : acts, bar = el('acts'), key = [s.phase, s.last, s.chi, ...list.map(a => a.t)].join();
+    if (bar.dataset.key !== key) {
+      bar.dataset.key = key;
+      bar.replaceChildren(...(s.phase === 'claim' && !s.chi && s.last ? [picture(s.last, 'tile what')] : []), ...list.map((a, i) => {
+        const node = tag('button', a.kind === 'win' ? 'win' : i && i === list.length - 1 || list.length === 1 ? 'main' : a.kind === 'dim' ? '' : 'second');
+        node.type = 'button';
+        // 有几种吃法时，按钮上直接画那三张
+        const pair = s.chi && i ? s.can.chi[i - 1] : null;
+        if (pair) {
+          node.classList.add('run');
+          node.append(...[...pair, s.last].sort().map(code => picture(code)));
+          node.setAttribute('aria-label', '吃成' + a.t);
+        } else node.textContent = a.t;
+        return node;
+      }));
+    }
+    bar.querySelectorAll('button').forEach((node, i) => { node.onclick = list[i].go; });
+
+    const extra = el('extra'), rest = mine && s.phase === 'discard' && s.sel >= 0 ? hand.filter((_, i) => i !== s.sel) : null, waits = rest ? this.waitsOf(rest) : [];
+    extra.replaceChildren(...(watching() ? [tag('p', 'seeing', isEmpty(0) ? '位子空着，还能坐回来' : '正在看' + nameOf(0) + '，点头像换人')] : []));
+    if (waits.length) {
+      // 别家的暗杠看不到，不算进余张
+      const seen = [gold, ...hand, ...s.sets.flat().filter(set => set.kind !== 'hidden' || s.sets[0].includes(set)).flatMap(set => set.tiles), ...s.pools.flat()];
+      const picked = hand[s.sel], only = picked === gold || s.goldOut[0] || game.idle(rest);
+      // 竖屏窄，放不下就少画两张，写上一共几种
+      const row = tag('div', 'waits' + (low ? ' flat' : '')), most = tall ? only ? 4 : 5 : low ? (W < 760 ? 3 : 5) - (only ? 1 : 0) : 9, shown = waits.length > most ? most - 1 : most;
+      row.append(tag('b', '', '听'), ...waits.slice(0, shown).map(code => {
+        const left = Math.max(0, 4 - seen.filter(c => c === code).length), one = tag('span', left ? '' : 'gone');
+        one.append(picture(code), tag('small', '', left ? '剩 ' + left : '没了'));
+        return one;
+      }));
+      if (waits.length > most) row.append(tag('b', '', '共 ' + waits.length + ' 种'));
+      if (only) row.append(tag('b', 'only', '只能自摸'));
+      extra.append(row);
+    }
+    const say = el('say'), words = waits.length ? '' : this.words(s, mine), early = !game.GOLD || s.opening;
+    if (say.textContent !== words) say.textContent = words;
+    say.classList.toggle('call', mine);
+    // 按钮在手牌正上方中间。竖屏单独一条；横屏在自己那条里，吃碰杠摆到中间来了就往右让
+    const middle = W / 2 + (sl - sr) / 2, y = tall ? bottom + zone / 2 : bottom - own / 2 - (low ? 2 : 0), end = W - sr - 10;
+    if (tall) {
+      // 这一轮有能听的，按钮就一直靠右，左边留给听的牌
+      const aside = s.phase === 'discard' && this.ready(s).size;
+      bar.style.cssText = `right:8px;top:${y}px;` + (aside ? '' : 'left:8px;justify-content:center');
+      extra.style.cssText = waits.length ? `right:110px;bottom:${H - y - 26}px;translate:0` : `left:50%;top:${y}px;translate:-50% -50%`;
+      say.style.cssText = `left:50%;top:${early ? (L.top + bottom) / 2 + 78 : bottom - 4}px;translate:-50% -50%`;
+      return;
+    }
+    const fit = wide => Math.max(sl + 8, Math.min(end - wide, Math.max(middle - wide / 2, (L.taken || 0) + 14)));
+    bar.style.cssText = `left:0;right:auto;top:${y}px`;
+    const left = fit(bar.offsetWidth), after = left + bar.offsetWidth + (bar.childElementCount ? 12 : 0);
+    bar.style.left = left + 'px';
+    extra.style.cssText = `left:0;right:auto;top:${y}px`;
+    extra.style.left = (waits.length ? Math.min(after, end - extra.offsetWidth) : fit(extra.offsetWidth)) + 'px';
+    // 有按钮时话跟在按钮右边，没有就在中间
+    say.style.cssText = `left:0;top:${y}px;translate:0 -50%`;
+    say.style.left = (bar.childElementCount ? Math.min(after, end - say.offsetWidth) : fit(say.offsetWidth)) + 'px';
+  },
+  // 手牌沿用原来的节点，抬起放下才有动画，手指按着时也不会被换掉
+  hand(s) {
+    const mine = s.hands[0], { tile: wide, tall, foot } = this.L, gold = game.GOLD, tile = code => faces.mahjong(code, code === gold), hand = el('hand');
+    const fresh = s.drawn && s.turn === 0 && !s.fresh && !s.over ? mine.length - 1 : -1, rows = tall && mine.length > 9 ? 2 : 1, per = Math.ceil(mine.length / rows), key = mine.length + '/' + rows;
+    const claims = s.phase === 'claim' && !watching() ? s.can : null, useful = code => claims && (claims.peng && !s.chi ? code === s.last : claims.chi.some(pair => pair.includes(code)));
+    const ready = this.ready(s);
+    hand.className = 'tiles';
+    hand.style.cssText = `--w:${wide}px;bottom:${foot}px`;
+    if (hand.dataset.key !== key) {
+      hand.dataset.key = key;
+      hand.replaceChildren(...Array.from({ length: rows }, (_, r) => {
+        const row = tag('div');
+        row.append(...mine.slice(r * per, (r + 1) * per).map((_, n) => {
+          const node = tag('button'), i = r * per + n;
+          node.type = 'button';
+          node.dataset.i = i;
+          node.onclick = event => { if (!event.detail) game.tap(i); };
+          return node;
+        }));
+        return row;
+      }));
+    }
+    hand.querySelectorAll('button').forEach((node, i) => {
+      const code = mine[i], look = 'tile' + (code === gold ? ' gold' : '') + (s.sel === i ? ' up' : '') + (useful(code) ? ' use' : '') + (fresh === i ? ' fresh' : '');
+      if (node.className !== look) node.className = look;
+      if (node.dataset.code !== code + gold) {
+        node.dataset.code = code + gold;
+        node.style.backgroundImage = 'url(' + faces.url(tile(code)) + ')';
+      }
+      const on = ready.has(code), name = game.face(code).name + (on ? '，打出后听牌' : '');
+      if (node.getAttribute('aria-label') !== name) node.setAttribute('aria-label', name);
+      if (on !== !!node.firstChild) node.replaceChildren(...(on ? [tag('i', '', '听')] : []));
+    });
+  },
+  // 手指按下牌就抬起，左右滑换一张，往上推跟着手指走，推过大半张牌松手就打出去；抬起的牌再点一下也打出去
+  fingers() {
+    let drag = null;
+    const node = () => el('hand').querySelector(`[data-i="${drag.i}"]`), still = () => game.state.phase === 'discard' && game.state.turn === game.me && !game.auto;
+    const drop = () => {
+      if (drag) node()?.style.removeProperty('translate');
+      drag = null;
+    };
+    el('hand').addEventListener('pointerdown', event => {
+      const hit = event.target.closest('.tile');
+      if (!event.isPrimary || event.button || !hit || !still()) return;
+      const i = +hit.dataset.i, was = game.state.sel === i;
+      drag = { i, was, id: event.pointerId, x: event.clientX, y: event.clientY, up: 0 };
+      if (!was) {
+        game.setState({ sel: i });
+        cue('pick');
+      }
+    });
+    addEventListener('pointermove', event => {
+      if (!drag || event.pointerId !== drag.id) return;
+      if (!still() || event.pointerType === 'mouse' && !event.buttons) return drop();
+      const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
+      if (drag.up || dy < -10 && -dy > Math.abs(dx)) {
+        drag.up = Math.max(0, -dy) || .1;
+        node().style.translate = dx + 'px ' + Math.min(0, dy) + 'px';
+        return;
+      }
+      const over = document.elementFromPoint(event.clientX, event.clientY)?.closest?.('#hand .tile');
+      if (!over || +over.dataset.i === drag.i) return;
+      Object.assign(drag, { i: +over.dataset.i, was: false, x: event.clientX, y: event.clientY });
+      game.setState({ sel: drag.i });
+      cue('pick');
+    });
+    addEventListener('pointerup', event => {
+      if (!drag || event.pointerId !== drag.id) return;
+      const { i, was, up } = drag, gold = game.state.hands[game.me][i] === game.GOLD, go = still() && (up ? up > Math.max(44, this.L.tile * .9) && !gold : was);
+      // 飞出去的起点按手指松开的地方算，所以先打再放回
+      if (go) game.throwOut(i);
+      drop();
+    });
+    addEventListener('pointercancel', drop);
+  },
+  // 只有选中的牌变了，就不重画桌子
+  quick(s, was) {
+    if (!this.L || s === was || s.sel === was.sel || Object.keys(s).some(key => key !== 'sel' && s[key] !== was[key])) return false;
+    this.controls(s);
+    this.hand(s);
+    this.same(s);
+    return true;
+  },
+  // 选中一张，桌上打过的同一张也亮一下，好数还剩几张
+  same(s) {
+    const code = s.phase === 'discard' && s.sel >= 0 ? s.hands[0][s.sel] : '';
+    table.light(faces.mahjong(code || '1w', code === game.GOLD), !!code);
+  },
+  // 结算铺在牌桌上：绶带、胡的牌一组一组摆开、分怎么来的、四家输赢
+  ending(s) {
+    const o = s.over, us = o.who === 0 && !watching(), draw = o.who == null, box = tag('div', 'end tally ' + (us || watching() && !draw ? 'win' : 'lose')), top = tag('div', 'banner');
+    const signed = n => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n), title = tag('h1', '', draw ? '流局' : us || watching() ? o.from < 0 ? '自摸' : '胡了' : '输了');
+    title.dataset.text = title.textContent;
+    top.innerHTML = ribbon;
+    top.append(title);
+    box.append(top, tag('p', 'why', draw ? o.text : us ? o.text : nameOf(o.who) + o.text));
+    if (!draw) {
+      const shown = tag('div', 'melds'), all = [...s.sets[o.who].map(set => set.tiles), ...game.lay(o.hand)], at = o.tile ? all.findLastIndex((set, n) => n >= s.sets[o.who].length && set.includes(o.tile)) : -1;
+      shown.append(...all.map((set, n) => {
+        const group = tag('span', set.length > 4 ? 'loose' : '');
+        group.append(...set.map((code, i) => {
+          const one = tag('i', 'tile' + (n === at && i === set.lastIndexOf(o.tile) ? ' hit' : ''));
+          one.style.backgroundImage = 'url(' + faces.url(faces.mahjong(code, code === game.GOLD)) + ')';
+          return one;
+        }));
+        return group;
+      }));
+      const lost = o.pays.filter((_, k) => k !== o.who), even = lost.every(n => n === lost[0]);
+      const parts = [['底', 5], ['花 ' + o.flowers + ' 张', o.flower], ['杠', o.kong], ['金', o.gold], ...(o.streak ? [[o.who === o.dealer ? '连庄' : '庄家多付', o.streak]] : [])].filter(([, n]) => n).map(([name, n], i) => [name, (i ? '+' : '') + n]);
+      if (o.times > 1) parts.push(['翻倍', '×2', 'more']);
+      if (o.bonus) parts.push([o.title, '+' + o.bonus, 'more']);
+      if (even) parts.push(['每家付', String(-lost[0]), 'total']);
+      const sum = tag('div', 'sum');
+      sum.append(...parts.map(([name, value, look]) => {
+        const item = tag('span', look, name);
+        item.append(tag('b', '', value));
+        return item;
+      }));
+      box.append(shown, sum);
+    }
+    const four = tag('div', 'four');
+    four.append(...[0, 1, 2, 3].map(k => {
+      const one = tag('section', k === o.who ? 'best' : ''), face = tag('div', 'pic');
+      face.innerHTML = portrait(personAt(k), draw ? 'calm' : k === o.who ? 'glad' : k === o.from ? 'shock' : 'sad');
+      one.append(face, tag('b', 'name', nameOf(k)), tag('strong', o.pays[k] > 0 ? 'up' : '', signed(o.pays[k])), tag('small', '', '累计 ' + signed(game.points[seatOf(k)])));
+      if (k === o.who) one.insertAdjacentHTML('beforeend', crown);
+      else if (k === o.from && !draw) one.append(tag('em', '', '点炮'));
+      return one;
+    }));
+    box.append(four);
+    return box;
   }
 };
 
 // ============ 掼蛋 ============
-const remember = {
-  get: name => localStorage.getItem('guandan.' + name) === '1',
-  set: (name, on) => localStorage.setItem('guandan.' + name, on ? '1' : '0')
-};
-const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
 const symbols = { s: '♠', h: '♥', c: '♣', d: '♦' };
 const suitNames = { s: '黑桃', h: '红桃', c: '梅花', d: '方块' };
 // 下方数第 k 家说一句。话的名字见 voices/lines.json
@@ -1279,9 +1520,9 @@ else {
     el('help').before(full);
   }
   // 声音一进门就开始备，选好玩法时第一手就能报
-  if (kind === 'guandan') {
+  if (kind !== 'bluff') {
     loadKit();
-    [0, 1, 2, 3, 4].forEach(loadVoice);
+    [0, 1, 2, 3, 4].forEach(person => loadVoice(person, kind === 'mahjong' ? 'mahjong/' : ''));
   }
   await faces.ready();
   table = new Table(el('stage'), el('table'), kind);
@@ -1315,8 +1556,11 @@ else {
   };
   game.changed = update;
   table.onfit = update;
-  if (kind === 'guandan') {
+  if (kind !== 'bluff') {
     chat = makeChat({
+      skip: kind === 'mahjong' ? ['mate'] : [],
+      // 麻将对家的名牌在左上角，话往右边冒
+      side: kind === 'mahjong' ? k => k === 2 ? 'right' : '' : null,
       seat: k => labels[k], person: personAt, name: nameOf, empty: isEmpty, sitting: () => !game.auto && !game.state.over,
       look: (k, look, time) => screen.look(k, look, time), voice: talk, cue, tell: notice,
       send: session && (message => session.do('chat', message.type === 'gift' ? { ...message, to: seatOf(message.to) } : message))
@@ -1328,7 +1572,18 @@ else {
       remember.set('chatted', true);
       notice('点自己的头像说话，点别人的头像送东西');
     }, 5000);
-    swipe();
+    if (kind === 'guandan') swipe();
+    else {
+      screen.fingers();
+      // 自己想太久，有人会催；等别人等久了，“催一下”排到最前
+      let turn, since = 0;
+      setInterval(() => {
+        const s = game.state, now = [s.phase, s.turn, s.asked, s.pools.flat().length].join(), mine = (s.phase === 'discard' ? s.turn : s.asked) === game.me && s.phase !== 'wait';
+        if (turn !== now) [turn, since] = [now, 0];
+        else if (++since === 12 && mine) chat.volunteer(1 + Math.floor(Math.random() * 3), { type: 'say', what: 'hurry' }, 0, .6);
+        else if (since === 7 && !mine) chat.heat('hurry', 'think');
+      }, 1000);
+    }
     // 点按钮轻轻一声；选得不对时按“出牌”，闷闷两下
     addEventListener('click', ({ target }) => {
       const node = target.closest?.('button');
@@ -1338,7 +1593,7 @@ else {
     }, true);
     addEventListener('pointerdown', ({ target }) => {
       const node = target.closest?.('#acts button');
-      if (node?.disabled && game.state.turn === game.me && game.state.sel.length) cue('nope');
+      if (kind === 'guandan' && node?.disabled && game.state.turn === game.me && game.state.sel.length) cue('nope');
     }, true);
   }
   render();
@@ -1351,7 +1606,7 @@ else {
     };
     el('leave').querySelector('.go').onclick = () => session.leave();
     if (kind === 'mahjong') setInterval(() => {
-      const left = watching() ? null : session.secondsFor(game.me), text = left == null ? '' : ' · ' + left;
+      const left = watching() ? null : session.secondsFor(game.me), text = left == null || left > 10 ? '' : (el('say').textContent ? ' · ' : '') + '还剩 ' + left + ' 秒';
       if (el('say').dataset.left !== text) {
         el('say').dataset.left = text;
         if (left && left < 6) sound('tick');

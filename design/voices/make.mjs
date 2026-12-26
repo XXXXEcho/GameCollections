@@ -1,15 +1,18 @@
-// 录报牌：node design/voices/make.mjs [只录谁，如 0,3]
+// 录报牌：node design/voices/make.mjs [只录谁，如 0,3] [mahjong]
+// 不写玩法就是掼蛋。麻将的台词在 mahjong.mjs，录到 online/voices/mahjong/，互动的话从掼蛋那套里剪过来，不重录
 // 1 造嗓子（种子在 voices.json）→ 2 按语气一组组念 → 3 按停顿切开，一个人的全拼在一起让语音识别听一遍，哪组不对就换种子重录哪组 → 4 拼成 online/voices/
 // 中间文件放 raw/，不进仓库。同样的内容重跑时，平台直接给回已经做好的任务。
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { people, scripts } from './lines.mjs';
+import { people, scripts as guandan } from './lines.mjs';
+import { scripts as mahjong } from './mahjong.mjs';
 import { call, job, finished, fetchOutput, upload } from './platform.mjs';
-import { load, cut, pack, save, spaced, tighten, polish } from './cut.mjs';
+import { load, cut, pack, save, spaced, tighten, polish, RATE } from './cut.mjs';
 import { alike } from './heard.mjs';
 
 const disk = path => new URL(path, import.meta.url).pathname.replace(/^\/([A-Z]:)/i, '$1');
 mkdirSync(disk('raw'), { recursive: true });
-mkdirSync(disk('../../online/voices'), { recursive: true });
+const other = process.argv[3] === 'mahjong', scripts = other ? mahjong : guandan, home = '../../online/voices/' + (other ? 'mahjong/' : ''), mark = other ? 'mj-' : '';
+mkdirSync(disk(home), { recursive: true });
 const { throats, takes: chosen = {} } = JSON.parse(readFileSync(disk('voices.json'), 'utf8'));
 const who = process.argv[2] ? process.argv[2].split(',').map(Number) : people.map((_, k) => k), tries = +(process.env.TRIES || 4);
 const purpose = 'limited_internal_evaluation', started = Date.now(), said = (...words) => console.log(((Date.now() - started) / 1000).toFixed(0) + 's', ...words);
@@ -35,7 +38,7 @@ async function listen(path, key) {
 async function record(k, n, voice_id, { tone, lines }, turn) {
   const text = lines.map(([, words]) => /[！？]$/.test(words) ? words : words + '。').join(''), instruction = people[k].manner + tone;
   for (; turn < tries; turn++) {
-    const seed = (chosen[k + '-' + n] ?? 42) + turn * 101, name = 'raw/' + k + '-' + n + '-' + seed, body = { voice_id, text, instruction, seed, business_ref: 'guandan-voice' };
+    const seed = (chosen[mark + k + '-' + n] ?? 42) + turn * 101, name = 'raw/' + mark + k + '-' + n + '-' + seed, body = { voice_id, text, instruction, seed, business_ref: 'guandan-voice' };
     if (!existsSync(disk(name + '.json')) || JSON.parse(readFileSync(disk(name + '.json'), 'utf8')).key !== JSON.stringify(body)) {
       const key = 'guandan-say-' + voice_id.slice(0, 8) + '-' + k + '-' + n + '-' + seed + '-' + hash(text + instruction);
       // 任务被取消或出错过，换个编号再交一次
@@ -58,10 +61,10 @@ async function person(k) {
   for (let round = 0; todo.length; round++) {
     const got = (await Promise.all(todo.map(async ([n, turn]) => [n, await record(k, n, voice, parts[n], turn)]))).filter(([, one]) => one);
     if (!got.length) break;
-    const path = disk('raw/check-' + k + '-' + round + '.wav'), rows = got.flatMap(([n]) => parts[n].lines.map(([, words]) => ({ n, words })));
+    const path = disk('raw/check-' + mark + k + '-' + round + '.wav'), rows = got.flatMap(([n]) => parts[n].lines.map(([, words]) => ({ n, words })));
     save(spaced(got.flatMap(([, one]) => one.clips)), path, 16000);
     const heard = await listen(path, 'guandan-asr-' + hash(readFileSync(path).toString('base64'))), { miss } = alike(rows.map(row => row.words), heard);
-    writeFileSync(disk('raw/check-' + k + '-' + round + '.txt'), heard);
+    writeFileSync(disk('raw/check-' + mark + k + '-' + round + '.txt'), heard);
     // 逐句挑：哪一遍念对了就留哪一遍；一直没念对的先留着第一遍
     let at = 0;
     for (const [n, one] of got) one.clips.forEach((clip, i) => {
@@ -85,10 +88,15 @@ function hash(text) {
   return a.toString(36) + text.length;
 }
 
-const index = disk('../../online/voices/lines.json'), book = {};
+// 掼蛋那套里已经录好的互动
+function chats(k) {
+  const { total, ...list } = JSON.parse(readFileSync(disk('../../online/voices/lines.json'), 'utf8'))[k], all = load(disk('../../online/voices/' + k + '.mp3'));
+  return Object.entries(list).filter(([name]) => name.startsWith('聊')).flatMap(([name, takes]) => takes.map(([from, long]) => [name, all.slice(Math.round(from * RATE), Math.round((from + long) * RATE))]));
+}
+const index = disk(home + 'lines.json'), book = {};
 await Promise.all(who.map(async k => {
-  const clips = await person(k);
-  book[k] = pack(clips, disk('../../online/voices/' + k + '.mp3'));
+  const clips = [...await person(k), ...(other ? chats(k) : [])];
+  book[k] = pack(clips, disk(home + k + '.mp3'));
   said(people[k].name, clips.length + ' 句，共 ' + book[k].total + ' 秒');
 }));
 // 只录几个人时，别人的留着

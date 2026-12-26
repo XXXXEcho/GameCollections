@@ -195,7 +195,7 @@ function flower(g, n, suit) {
 }
 export const mahjongBack = () => draw('mb', 180, 240, (g, w, h) => {
   const wash = g.createLinearGradient(0, 0, w, h);
-  ['#37ad80', '#1c7a58'].forEach((c, i) => wash.addColorStop(i, c));
+  ['#4a86cf', '#2a5da6'].forEach((c, i) => wash.addColorStop(i, c));
   g.fillStyle = wash;
   g.fillRect(0, 0, w, h);
 });

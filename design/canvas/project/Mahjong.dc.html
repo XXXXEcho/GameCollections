@@ -281,6 +281,26 @@ class Component extends DCLogic {
     return this.split(rest, g, true) ? '胡' : '';
   }
   wins(hand) { return !!this.shape(hand); }
+  // 结算时把胡的牌一组一组摆开：每组几张牌，金补在它顶替的位置上。不成牌（三金倒）就原样一排
+  lay(hand) {
+    const c = Array(27).fill(0), rest = hand.filter((x) => x !== this.GOLD), total = hand.length - rest.length, G = this.GOLD, shape = this.shape(hand); rest.forEach((t) => c[this.KIND.indexOf(t)]++);
+    const same = (i, n, size) => [...Array(n).fill(this.KIND[i]), ...Array(size - n).fill(G)];
+    const sets = (g) => {
+      const i = c.findIndex((n) => n > 0); if (i < 0) return g % 3 ? null : Array.from({ length: g / 3 }, () => [G, G, G]);
+      const n = Math.min(3, c[i]); if (3 - n <= g) { c[i] -= n; const more = sets(g - 3 + n); c[i] += n; if (more) return [same(i, n, 3), ...more]; }
+      const suit = Math.floor(i / 9) * 9;
+      for (let a = Math.max(suit, i - 2); a <= Math.min(i, suit + 6); a++) {
+        const run = [a, a + 1, a + 2], own = run.filter((k) => c[k] > 0), lack = 3 - own.length; if (lack > g) continue;
+        own.forEach((k) => c[k]--); const more = sets(g - lack); own.forEach((k) => c[k]++); if (more) return [run.map((k) => (own.includes(k) ? this.KIND[k] : G)), ...more];
+      }
+      return null;
+    };
+    if (!shape) return [this.sorted(hand)];
+    if (shape === '金雀') return [...sets(total - 2), [G, G]];
+    const spare = shape === '金龙' ? 0 : total, dragon = shape === '金龙' ? [[G, G, G]] : [];
+    for (let i = 0; i < 27; i++) { const n = Math.min(2, c[i]); if (!n || 2 - n > spare) continue; c[i] -= n; const more = sets(spare - 2 + n); c[i] += n; if (more) return [...more, ...dragon, same(i, n, 2)]; }
+    return [this.sorted(hand)];
+  }
   waits(hand) { return this.KIND.filter((k) => this.wins([...hand, k])); }
   // 闲金：拿开一张金剩下的已经成组，摸什么都能胡，所以别人打的不能胡
   idle(hand) { const rest = hand.filter((c) => c !== this.GOLD), g = hand.length - rest.length; return g > 0 && this.split(rest, g - 1, false); }
@@ -426,7 +446,7 @@ class Component extends DCLogic {
     // 被抢的杠不算数，退回碰；胡走的牌从河里拿掉
     if (rob) this.setState({ sets: this.swap(s.sets, from, s.sets[from].map((m) => (m.kind === 'add' && m.tiles[0] === tile ? { kind: 'peng', tiles: m.tiles.slice(1) } : m))) }); else if (!self) this.setState({ pools: this.swap(s.pools, from, s.pools[from].slice(0, -1)) });
     const sum = this.score(who, hand, { as, self }), how = as || (!self ? (rob ? '抢' + this.NAME[from] + '的杠，胡' : '胡了' + this.NAME[from] + '打的') + name : this.wins(hand) ? '自摸' + name : '拿齐三张金');
-    this.end({ who, big: this.NAME[who] + '胡了', text: how + (sum.title && sum.title !== as ? '，' + sum.title : ''), hand: this.sorted(hand), dealer: this.dealer, streak: this.streak, ...sum });
+    this.end({ who, from, tile: as === '天胡' || how === '拿齐三张金' ? '' : tile, big: this.NAME[who] + '胡了', text: how + (sum.title && sum.title !== as ? '，' + sum.title : ''), hand: this.sorted(hand), dealer: this.dealer, streak: this.streak, ...sum });
   }
   draw() { this.end({ who: null, big: '流局', text: '能摸的牌摸完了，不算分', dealer: this.dealer, streak: this.streak, pays: [0, 0, 0, 0] }); }
   // 庄家胡了或流局就接着坐庄，否则轮到下家

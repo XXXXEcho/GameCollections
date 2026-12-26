@@ -3,13 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>掼蛋的声音 · 试听</title>
+<title>试听 · 凑一桌</title>
 <style>
 * { box-sizing: border-box }
 body { margin: 0; padding: 0 max(16px, env(safe-area-inset-right)) 60px max(16px, env(safe-area-inset-left)); background: #07443f; color: #eafff8; font: 16px/1.5 "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; -webkit-tap-highlight-color: transparent }
 main { max-width: 860px; margin: auto }
 header { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 12px; padding: 12px 0; background: #07443f }
 h1 { flex: 1; margin: 0; font-size: 20px }
+header a { padding: 8px 14px; border-radius: 12px; background: #0a5a51; color: #ffd98a; font-weight: 600; text-decoration: none }
 h2 { margin: 26px 0 10px; font-size: 16px; color: #ffd98a }
 button { min-height: 48px; padding: 8px 14px; border: 0; border-radius: 12px; background: #0f7a6c; color: #fff; font: inherit; font-weight: 600; text-align: left; cursor: pointer; touch-action: manipulation }
 button small { display: block; font-weight: 400; font-size: 13px; color: #bff0e2 }
@@ -29,7 +30,7 @@ button.on small { color: #fff }
 </head>
 <body>
 <main>
-<header><h1>掼蛋的声音</h1></header>
+<header><h1 id="title"></h1><a id="swap"></a></header>
 <p id="state" role="status">正在准备声音…</p>
 <div id="effects"></div>
 <h2>报牌</h2>
@@ -42,9 +43,15 @@ import { portrait } from './portraits.js';
 import { wording } from './banter.js';
 
 const tag = (name, className = '', text = '') => Object.assign(document.createElement(name), { className, textContent: text });
-const effects = [
+const mahjong = new URLSearchParams(location.search).get('game') === 'mahjong', set = mahjong ? 'mahjong/' : '';
+document.getElementById('title').textContent = (mahjong ? '麻将' : '掼蛋') + '的声音';
+Object.assign(document.getElementById('swap'), { href: mahjong ? '/sounds' : '/sounds?game=mahjong', textContent: mahjong ? '听掼蛋的' : '听麻将的' });
+const social = [['petal', '送花、点赞、敬茶'], ['bonk', '扔鸡蛋、扔拖鞋'], ['crackers', '放鞭炮']];
+const effects = mahjong ? [
+  ['shuffle', '洗牌'], ['tile', '出牌'], ['pick', '选牌'], ['turn', '轮到你'], ['tick', '倒计时'], ['win', '胡了'], ['lose', '输了'], ['tap', '点按钮'], ...social
+] : [
   ['pick', '选牌'], ['deal', '发牌'], ['land', '出牌'], ['turn', '轮到你'], ['tick', '倒计时'], ['boom1', '炸弹', '四张、五张'], ['boom3', '大炸弹', '同花顺、六张以上、天王炸'],
-  ['first', '头游'], ['win', '赢了'], ['lose', '输了'], ['tap', '点按钮'], ['nope', '不能这么出'], ['petal', '送花、点赞、敬茶'], ['bonk', '扔鸡蛋、扔拖鞋'], ['crackers', '放鞭炮']
+  ['first', '头游'], ['win', '赢了'], ['lose', '输了'], ['tap', '点按钮'], ['nope', '不能这么出'], ...social
 ];
 const light = (node, time) => {
   node.classList.add('on');
@@ -67,8 +74,9 @@ document.querySelector('header').append(soundButton());
 
 // 报牌：选人，再点一句
 const people = ['你', '小林', '大伟', '老陈', '小橘'], ranks = { J: '勾', Q: '圈', K: '老K', A: '尖', SJ: '小王', BJ: '大王' };
-const shown = key => key.replace(/^(单|对|三)(\d+|[JQKA]|SJ|BJ)$/, (_, head, rank) => ({ 单: '', 对: '对', 三: '三个' })[head] + (ranks[rank] || rank)).replace(/^剩(\d+)$/, '剩 $1 张').replace(/^炸(\d+)$/, '$1 张炸');
-const kinds = [['单张', /^单/], ['对子', /^对(\d|[JQKA]|SJ|BJ)/], ['三张', /^三(\d|[JQKA])/], ['牌型', /^(顺子|三带二|三连对|钢板|大你)$/], ['炸弹', /^(炸|同花顺|四大)/], ['不要', /^不要$/], ['剩几张', /^剩/], ['互动', /^聊/], ['其他', /./]];
+const suits = { w: '万', t: '筒', s: '索' };
+const shown = key => /^牌/.test(key) ? '一二三四五六七八九'[key[1] - 1] + suits[key[2]] : key.replace(/^(单|对|三)(\d+|[JQKA]|SJ|BJ)$/, (_, head, rank) => ({ 单: '', 对: '对', 三: '三个' })[head] + (ranks[rank] || rank)).replace(/^剩(\d+)$/, '剩 $1 张').replace(/^炸(\d+)$/, '$1 张炸');
+const kinds = mahjong ? [['牌名', /^牌/], ['吃碰杠', /^(吃|碰|杠|暗杠|补花)$/], ['胡牌', /^(胡|自摸|抢|三金倒|天胡|金|点炮)/], ['互动', /^聊/], ['其他', /./]] : [['单张', /^单/], ['对子', /^对(\d|[JQKA]|SJ|BJ)/], ['三张', /^三(\d|[JQKA])/], ['牌型', /^(顺子|三带二|三连对|钢板|大你)$/], ['炸弹', /^(炸|同花顺|四大)/], ['不要', /^不要$/], ['剩几张', /^剩/], ['互动', /^聊/], ['其他', /./]];
 let book;
 function show(who) {
   document.querySelectorAll('#who button').forEach((node, k) => node.setAttribute('aria-pressed', String(k === who)));
@@ -95,8 +103,8 @@ people.forEach((name, k) => {
   document.getElementById('who').append(node);
 });
 loadKit();
-const loaded = Promise.all(people.map((_, k) => loadVoice(k)));
-book = await (await fetch('/voices/lines.json')).json();
+const loaded = Promise.all(people.map((_, k) => loadVoice(k, set)));
+book = await (await fetch('/voices/' + set + 'lines.json')).json();
 show(3);
 const wait = setInterval(() => {
   if (!effects.every(([cue]) => has(cue))) return;

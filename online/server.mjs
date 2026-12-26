@@ -46,6 +46,7 @@ const publicFiles = new Map([
   ['/foley.js', ['text/javascript', 'foley.js']],
   ['/sounds', ['text/html', 'sounds.html']],
   ['/voices/lines.json', ['application/json', 'voices/lines.json']],
+  ['/voices/mahjong/lines.json', ['application/json', 'voices/mahjong/lines.json']],
   ['/voices/tycoon/lines.json', ['application/json', 'voices/tycoon/lines.json']],
   ['/toy.js', ['text/javascript', 'toy.js']],
   ['/maps.mjs', ['text/javascript', 'maps.mjs']],
@@ -94,7 +95,7 @@ const server = createServer((req, res) => {
       return send('text/javascript', readFileSync(file('../node_modules' + pathname)), 200, 'public, max-age=604800');
     }
     if (pathname === '/icon.png') return send('image/png', readFileSync(file('./icon.png')), 200, 'public, max-age=86400');
-    const voice = /^\/voices\/([0-4]|tycoon\/[a-z]+)\.mp3$/.exec(pathname);
+    const voice = /^\/voices\/((?:mahjong\/)?[0-4]|tycoon\/[a-z]+)\.mp3$/.exec(pathname);
     if (voice) return send('audio/mpeg', readFileSync(file('./voices/' + voice[1] + '.mp3')), 200, 'no-cache');
     const picture = /^\/maps\/(\w+)\.webp$/.exec(pathname);
     if (picture) return send('image/webp', readFileSync(file('./maps/' + picture[1] + '.webp')));

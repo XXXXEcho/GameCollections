@@ -145,6 +145,16 @@ function slap(hard) {
   add(out, sine(.16, t => (165 + hard * 25) * bend * (.55 + .45 * Math.exp(-t / .02)), .001, .024 + hard * .012, .3 + hard * .35));
   return out;
 }
+// 麻将牌碰桌面：硬塑料一声脆，底下带一点木桌的闷
+function clack(hard) {
+  const out = make(.16), bend = .94 + rnd() * .12;
+  add(out, hiss(.02, 'high', 3200, .8, .0002, .0025, .8 * hard));
+  add(out, sine(.09, 2350 * bend, .0004, .009, .5 * hard));
+  add(out, sine(.09, 3720 * bend, .0004, .006, .3 * hard));
+  add(out, hiss(.06, 'band', 1250 * bend, 1.2, .0005, .009, 1.3));
+  add(out, sine(.14, t => 330 * bend * (1 + .3 * Math.exp(-t / .008)), .0008, .022, .6));
+  return out;
+}
 // 指尖拨一下牌边
 const flick = (pitch, level = 1) => {
   const out = make(.05);
@@ -255,7 +265,17 @@ export const recipes = {
       add(out, crack, at, .5 + rnd() * .5);
     }
     return add(out, hiss(.9, 'band', 3200, .8, .02, .4, .22));
-  })(), .85, 120)]
+  })(), .85, 120)],
+  // 麻将：牌落桌一声脆的；洗牌哗啦啦
+  tile: () => several(4, () => done(clack(.9), .85, 150)),
+  shuffle: () => [done((() => {
+    const out = make(1.5);
+    for (let i = 0; i < 52; i++) {
+      const t = rnd() ** .85 * 1.2;
+      add(out, clack(.25 + rnd() * .5), t, Math.sin(Math.PI * Math.min(1, (t + .1) / 1.35)) * (.35 + rnd() * .5));
+    }
+    return out;
+  })(), .7, 150)]
 };
 // 房间的回声，淡淡一层，声音才像在同一张桌上
 export function room() {
