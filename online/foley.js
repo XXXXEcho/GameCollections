@@ -100,12 +100,6 @@ function string(note, seconds, level = 1, pluck = .5) {
   add(out, sine(.09, note * .5, .001, .02, .12));
   return shape(out, .0006, 60, level);
 }
-// 金属：一组不成倍数的音各自衰减
-const metal = (seconds, modes, level = 1) => {
-  const out = make(seconds);
-  for (const [pitch, loud, fall] of modes) add(out, sine(seconds, pitch, .0008, fall, loud * level));
-  return out;
-};
 // 木鱼、梆子
 const wood = (pitch, level = 1) => {
   const out = make(.16);
@@ -186,19 +180,6 @@ function blast(power) {
   return out;
 }
 
-// 掌声：几十双手各拍各的，先密后稀
-function applause(seconds, hands) {
-  const out = make(seconds);
-  for (let k = 0; k < hands; k++) {
-    const pitch = 900 + rnd() * 1300, every = .13 + rnd() * .09, loud = .35 + rnd() * .65;
-    for (let t = rnd() * .3; t < seconds - .1; t += every * (.85 + rnd() * .3)) {
-      const swell = Math.min(1, t / .25) * Math.min(1, (seconds - t) / (seconds * .55));
-      if (rnd() < .25 + swell) add(out, hiss(.05, 'band', pitch * (.92 + rnd() * .16), 1.3, .0006, .006 + rnd() * .005, 1), t, loud * swell);
-    }
-  }
-  return out;
-}
-
 // 宫商角徵羽，从 D 起
 const D = 293.66, scale = [0, 2, 4, 7, 9];
 const note = n => D * 2 ** (Math.floor(n / 5) + scale[(n % 5 + 5) % 5] / 12);
@@ -210,15 +191,8 @@ const tune = (seconds, notes, tail = 1.1) => {
 
 // ---- 素材表：名字 → 几个版本 ----
 export const recipes = {
-  // 手牌
+  // 选牌、发牌、牌落桌
   pick: () => several(4, i => done(add(add(make(.06), flick(2700 + i * 260)), sine(.05, 620 + i * 40, .001, .008, .3)), .5)),
-  drop: () => several(3, i => done(add(add(make(.07), flick(1500 + i * 150)), sine(.06, 330 + i * 20, .001, .01, .5)), .5)),
-  tidy: () => several(2, () => {
-    const out = make(.42);
-    for (let i = 0; i < 13; i++) add(out, flick(1700 + i * 130 + rnd() * 160), .02 + (i / 13) ** .8 * .3, .45 + i * .035);
-    return done(add(out, slap(.25), .34, .7), .6);
-  }),
-  // 27 张牌一张张发到手里，前后都稍慢，中间最密，最后墩一下
   deal: () => [done((() => {
     const out = make(1.35);
     for (let i = 0; i < 27; i++) {
@@ -228,82 +202,12 @@ export const recipes = {
     }
     return add(add(out, slap(.5), 1.05, .9), slap(.35), 1.16, .7);
   })(), .75)],
-  // 出牌
-  toss: () => several(3, i => done(slide(.2, 700 + i * 90, 2900 + i * 200), .5)),
   land: () => several(5, () => done(slap(.35 + rnd() * .15), .8)),
-  slam: () => several(3, () => done(drive(add(slap(1), slap(.7), .007, .6), 1.4), .95)),
-  sweep: () => several(2, i => done(add(slide(.34, 2300 + i * 200, 700), slide(.2, 1500, 900), .12, .6), .45)),
-  // 不要：指节在桌上敲两下
-  pass: () => several(3, i => {
-    const out = make(.3), one = () => [[hiss(.05, 'band', 1300, 1, .0006, .007, 1.5)], [sine(.12, t => (235 + i * 12) * (1 + .3 * Math.exp(-t / .006)), .001, .017, .55)], [sine(.12, 545 + i * 22, .0008, .016, .8)], [sine(.08, 930 + i * 30, .0006, .009, .45)]].reduce((all, [part]) => add(all, part), make(.12));
-    return done(add(add(out, one()), one(), .115 + i * .008, .72), .75);
-  }),
-  // 顺子每落一张拨一根弦，一路往上
-  pluck: () => several(10, i => done(tune(1, [[i, 0, 1, .55]]), .8, 120)),
-  // 对子两声、三张三声，点数越大音越高
-  duo: () => several(8, i => done(tune(.8, [[i, 0, .8, .45], [i + 2, .05, 1, .5]], .75), .8, 120)),
-  triple: () => several(8, i => done((() => {
-    const out = tune(.9, [[i, 0, .7, .5], [i + 2, .05, .8, .55], [i + 4, .1, 1, .6]], .8);
-    [0, .05, .1].forEach((at, n) => add(out, wood(520 + n * 90, .5), at));
-    return out;
-  })(), .8, 120)),
-  // 尖和级牌一声小铃，小王一声小锣，大王锣鼓一起
-  high: () => several(2, i => done(metal(.9, [[note(12 + i), .6, .22], [note(12 + i) * 2.76, .25, .1], [note(12 + i) * 5.4, .1, .04]]), .7, 200)),
-  king1: () => [done((() => {
-    const out = metal(1.2, [[620, 1, .28], [934, .7, .24], [1420, .5, .18], [2150, .35, .12], [3120, .2, .07]]);
-    return add(add(out, hiss(.05, 'band', 1800, .8, .0005, .01, 1.4)), drum(.7, 1.2), 0, .5);
-  })(), .8)],
-  king2: () => [done(add(add(add(make(1.9), gong(1.8, .9)), drum(1), 0, .9), drum(.8, 1.15), .12, .7), .92)],
-  // 逢人配：一串细碎的亮光
-  wild: () => several(2, i => done((() => {
-    const out = make(1);
-    for (let n = 0; n < 9; n++) {
-      const pitch = note(12 + i + n) * (1 + rnd() * .004);
-      add(out, metal(.5, [[pitch, .6, .12], [pitch * 2.01, .2, .05]]), n * .042, .5 + n * .06);
-    }
-    return out;
-  })(), .6, 300)),
-  // 反炸：别人的炸弹还没凉，鼓点先滚起来
-  roll: () => [done((() => {
-    const out = make(.75);
-    for (let i = 0, t = 0; t < .42; i++, t += .055 - i * .002) add(out, drum(.45 + i * .07, 1.25), t, .5);
-    return out;
-  })(), .8)],
-  // 被炸飞的牌哗啦啦散开
-  scatter: () => several(2, () => done((() => {
-    const out = make(.95);
-    for (let i = 0; i < 16; i++) add(out, flick(1300 + rnd() * 2200), .04 + rnd() ** .8 * .6, .4 + rnd() * .6);
-    for (let i = 0; i < 5; i++) add(out, slap(.2 + rnd() * .3), .35 + rnd() * .4, .5);
-    return add(out, slide(.5, 2600, 900, .5));
-  })(), .7)),
-  // 三连对、钢板、三带二收尾的一声
-  pairs: () => [done(tune(1.4, [[2, 0], [4, .012, .8], [4, .11], [6, .122, .8], [7, .22, 1.1, .7], [9, .232, .9, .7]]), .85, 120)],
-  trio: () => [done(tune(1, [[2, 0, .9], [4, .02, .8], [7, .04, .9, .6]]), .8, 120)],
-  steel: () => [done((() => {
-    const out = make(1.5), plate = big => metal(1.4, [[523, .5, .3], [811, .7, .34], [1247, .8, .4], [1893, .6, .3], [2710, .5, .2], [3560, .35, .12], [4925, .25, .07]].map(([p, l, f]) => [p * big, l, f]));
-    add(add(out, plate(1)), hiss(.05, 'band', 2400, .8, .0004, .008, 2.4));
-    add(add(out, plate(1.122), .13, .95), hiss(.05, 'band', 2700, .8, .0004, .008, 2.2), .13);
-    return drive(add(out, drum(.9), .13, .9), .7);
-  })(), .8)],
-  // 炸弹：引信一路嘶着飞过去，430 毫秒后落地
-  fuse: () => several(2, i => {
-    const out = make(.5);
-    add(out, filter(fillNoise(make(.46)), 'band', t => 3600 + 2600 * t / .46, 1.1), 0, .5);
-    for (let n = 0; n < 26; n++) add(out, hiss(.012, 'high', 4500, .8, .0004, .002, 1), rnd() * .43, rnd() * .9);
-    add(out, sine(.45, t => 620 + i * 60 + 900 * Math.sin(Math.PI * Math.min(1, t / .45) * .62), .05, 9, .24));
-    for (let n = 0; n < out.length; n++) out[n] *= .35 + .65 * Math.min(1, n / RATE / .4);
-    return done(out, .5);
-  }),
+  // 轮到你；倒计时
+  turn: () => [done(tune(1.1, [[5, 0, .8, .4], [7, .1, 1, .45]]), .7, 120)],
+  tick: () => several(2, i => done(wood(i ? 1180 : 940), .7, 200)),
+  // 炸弹两档：五张以内；同花顺、六张以上和天王炸，锣鼓齐上
   boom1: () => several(2, () => done(blast(1), .92)),
-  boom2: () => several(2, () => done(blast(2.2), .97)),
-  // 同花顺：一把弦刮上去，再炸
-  flush: () => [done((() => {
-    const out = make(2.3);
-    add(out, blast(2), 0, 1);
-    for (let i = 0; i < 12; i++) add(out, string(note(3 + i), .8, .55, .8), .04 + i * .034);
-    return add(out, cymbal(1.8, .5, .9), .02);
-  })(), .97)],
-  // 六张以上和天王炸：锣鼓齐上
   boom3: () => [done((() => {
     const out = make(2.9);
     add(out, blast(4), 0, 1.1);
@@ -311,51 +215,13 @@ export const recipes = {
     add(out, cymbal(2, .6, .8), .01);
     return drive(add(add(out, drum(1), .34, .8), drum(1, 1.1), .5, .9), 1.05);
   })(), 1)],
-  // 提醒
-  turn: () => [done(tune(1.1, [[5, 0, .8, .4], [7, .1, 1, .45]]), .7, 120)],
-  tick: () => several(2, i => done(wood(i ? 1180 : 940), .7, 200)),
-  hurry: () => [done(add(add(make(.26), wood(1320)), wood(1320), .09, .8), .85, 200)],
-  // 快出完了：梆子紧敲三下，跟一声亮弦
-  warn: () => [done((() => {
-    const out = make(1.1);
-    [[0, .8], [.085, .85], [.17, 1]].forEach(([at, level]) => add(out, wood(1050, level), at));
-    return add(add(out, string(note(9), .8, .8, .8), .27), string(note(7), .8, .6, .8), .275);
-  })(), .85, 120)],
-  // 有人只剩一两张，又轮到你：两下心跳
-  heart: () => [done((() => {
-    const out = make(.75), beat = pitch => add(sine(.2, t => pitch * (1 + .5 * Math.exp(-t / .02)), .004, .05, 1), hiss(.1, 'band', pitch * 3.4, .8, .003, .022, 1.5));
-    return add(add(out, beat(112)), beat(98), .2, .8);
-  })(), .8, 80)],
-  // 这一轮归你；接风换搭档领出
-  take: () => [done(tune(.9, [[7, 0, .7, .5], [10, .07, .9, .5]], .8), .7, 120)],
-  breeze: () => [done((() => {
-    const out = tune(1.5, [[2, .1, .5], [4, .17, .6], [5, .24, .7], [7, .31, .8], [9, .38, .9]], 1);
-    return add(out, slide(.7, 500, 2400, .55));
-  })(), .75, 120)],
-  // 开局：惊堂木一拍，鼓一敲
-  open: () => [done((() => {
-    const out = add(add(make(1.1), wood(430, 1.2)), hiss(.05, 'band', 1200, .8, .0003, .008, 2));
-    return add(add(out, drum(.8), .2, .8), string(note(5), .8, .8, .7), .2);
-  })(), .8)],
-  // 掌声
-  cheer: () => [done(applause(2.4, 26), .8, 200)],
-  // 进贡、还贡、抗贡
-  gift: () => [done((() => {
-    const out = make(1.1);
-    add(out, slide(.26, 800, 2600, 1.2));
-    add(out, slap(.4), .2, .9);
-    return add(add(out, string(note(4), .8, .5, .4), .22), string(note(2), .8, .5, .4), .34);
-  })(), .7)],
-  refuse: () => [done(add(add(add(make(1.6), drum(1)), drum(1, 1.12), .15), cymbal(1.3, .28, .9), .15), .95)],
-  // 名次
+  // 头游、赢、输
   first: () => [done((() => {
     const out = make(2.2);
     add(out, gong(2.1, .5));
     [[5, .02], [7, .1], [9, .18], [10, .28], [12, .3]].forEach(([n, at]) => add(out, string(note(n), 1.4, .75, .7), at));
     return out;
   })(), .9)],
-  place: () => [done(tune(1.3, [[5, 0, .8], [7, .09, .9], [9, .18, 1, .6]]), .8, 120)],
-  // 结算
   win: () => [done((() => {
     const out = make(3.6);
     [[0, 1], [.16, .7], [.32, 1.1], [.64, 1], [.8, .8], [.96, 1.2]].forEach(([at, level]) => add(out, drum(level), at, .75));
@@ -373,31 +239,23 @@ export const recipes = {
     [[5, 0], [4, .26], [2, .54], [1, .84], [-1, 1.2], [0, 1.24]].forEach(([n, at]) => add(out, string(note(n), 1.7, .8, .28), at));
     return out;
   })(), .75, 60)],
-  star: () => several(3, i => done((() => {
-    const out = make(.9);
-    add(out, metal(.9, [[note(10 + i * 2), .7, .2], [note(10 + i * 2) * 2.76, .3, .09], [note(10 + i * 2) * 5.4, .14, .04]]));
-    add(out, string(note(5 + i * 2), .8, .6, .8));
-    return add(out, slap(.8), 0, .5);
-  })(), .75, 90)),
-  // 结算：绶带落下、升一级、皇冠戴上
-  banner: () => [done(add(add(add(make(.9), slide(.22, 600, 2000, .8)), drum(1), .16, .9), hiss(.3, 'band', 900, .7, .001, .05, .8), .16), .85)],
-  step: () => several(3, i => done(add(string(note(5 + i * 2), .7, .8, .7), wood(700 + i * 130, .6)), .75, 120)),
-  crown: () => [done(add(metal(1.1, [[note(15), .6, .3], [note(17), .5, .28], [note(19), .4, .24], [note(15) * 2.76, .2, .1]]), hiss(.05, 'high', 5000, .8, .0005, .01, .8)), .6, 300)],
-  // 提示：竹筒两声；不能这么出：闷闷两下
-  hint: () => [done(add(add(make(.3), wood(860, .8)), wood(1290, .8), .08), .6, 200)],
+  // 界面上点一下；不能这么出，闷闷两下
+  tap: () => [done(add(add(make(.07), wood(720, .5)), flick(2200), 0, .6), .5, 150)],
   nope: () => [done((() => {
     const out = make(.3), dull = () => add(sine(.12, t => 370 * (1 + .2 * Math.exp(-t / .01)), .001, .025, 1), hiss(.05, 'band', 900, 1, .001, .012, 1.8));
     return add(add(out, dull()), dull(), .11, .9);
   })(), .7)],
-  // 椅子挪一下；规则翻一页
-  chair: () => [done((() => {
-    const out = make(.5), scrape = hiss(.26, 'band', t => 480 + 260 * Math.sin(t * 40), 2.2, .03, .2, 1);
-    for (let i = 0; i < scrape.length; i++) scrape[i] *= .5 + .5 * Math.sin(i / RATE * TAU * 74);
-    return add(add(out, scrape), slap(.6), .27, .8);
-  })(), .7)],
-  page: () => [done(add(slide(.3, 1500, 4200, 1), slap(.15), .2, .3), .5)],
-  // 界面上点一下
-  tap: () => [done(add(add(make(.07), wood(720, .5)), flick(2200), 0, .6), .5, 150)]
+  // 互动：好意的、捣乱的、放鞭炮
+  petal: () => [done(tune(1.1, [[9, 0, .6, .4], [11, .07, .7, .4], [12, .14, .8, .4], [14, .21, .9, .45]], .8), .6, 200)],
+  bonk: () => several(2, i => done(add(add(add(make(.5), hiss(.05, 'band', 1150, .8, .0004, .009, 2)), sine(.4, t => (410 + i * 40) * (1 + .5 * Math.exp(-t / .03) + .03 * Math.sin(t * 90)), .001, .09, .9)), wood(620, .7)), .85, 150)),
+  crackers: () => [done((() => {
+    const out = make(1.25);
+    for (let i = 0; i < 17; i++) {
+      const at = i * .052 + rnd() * .03, crack = add(hiss(.09, 'band', 1300 + rnd() * 1500, .7, .0003, .009, 2.4), sine(.09, t => 190 + 260 * Math.exp(-t / .01), .0005, .014, .8));
+      add(out, crack, at, .5 + rnd() * .5);
+    }
+    return add(out, hiss(.9, 'band', 3200, .8, .02, .4, .22));
+  })(), .85, 120)]
 };
 // 房间的回声，淡淡一层，声音才像在同一张桌上
 export function room() {

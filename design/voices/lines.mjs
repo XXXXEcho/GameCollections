@@ -8,6 +8,8 @@ export const people = [
   { name: '老陈', polish: { pitch: 1.14, bright: 5 }, manner: '沉稳的老大爷，低沉沙哑，不紧不慢。', voice: '一位六十岁左右的老大爷，声音低沉沙哑，慢悠悠的，沉稳老练，有点老谋深算的味道，标准普通话。', hello: '哎，不急，慢慢来。打牌嘛，讲究的是心里有数。你们年轻人，就是太着急。' },
   { name: '小橘', manner: '古灵精怪的女孩，音调高，俏皮夸张。', voice: '动画片里的小猫角色，童声，声音又尖又细又亮，音调非常高，古灵精怪，语气夸张有趣，标准普通话。', hello: '嘿嘿，轮到我上场咯。别看我个子小，我可厉害着呢。等会儿可别哭鼻子哦！' }
 ];
+import { talks, replies } from '../../online/banter.js';
+
 const ranks = { 2: '二', 3: '三', 4: '四', 5: '五', 6: '六', 7: '七', 8: '八', 9: '九', 10: '十', J: '勾', Q: '圈', K: '老K', A: '尖' };
 const names = Object.keys(ranks);
 const table = (head, text) => names.map(rank => [head + rank, text(ranks[rank])]);
@@ -26,6 +28,7 @@ const own = {
   挨炸: [['哎哟！', '这也炸？'], ['呀！吓我一跳', '讨厌！'], ['我去！', '好家伙！'], ['哎哟喂', '有话好说嘛'], ['哇呀！', '好凶哦！']]
 };
 const group = (who, ...keys) => keys.flatMap(key => own[key][who].map(text => [key, text]));
+const chat = (who, ...keys) => keys.map(key => ['聊' + key, (talks[key] || replies[key]).say[who]]);
 // budget 是一句最多念几秒，报牌要赶在下一家出手之前说完
 export const scripts = who => [
   { budget: .75, tone: '牌桌上报牌，干脆利落，每个词单独说，说完停一停，不拖长音。', lines: [...table('单', t => t), ['单SJ', '小王'], ['单BJ', '大王！']] },
@@ -37,5 +40,10 @@ export const scripts = who => [
   { budget: 1.5, tone: '提醒全桌自己快出完了，得意又带点挑衅，每句单独说，说完停一停。', lines: [...group(who, '剩1', '剩2'), ...['三', '四', '五', '六', '七', '八', '九', '十'].map((n, i) => ['剩' + (i + 3), '还剩' + n + '张'])] },
   { budget: 1.7, tone: '赢了，开心得意，声音上扬，每句单独说，说完停一停。', lines: [...group(who, '头游'), ['二游', '二游！'], ['三游', '三游'], ...group(who, '赢', '夸'), ['抗贡', '抗贡！']] },
   { budget: 1.7, tone: '被坑了，懊恼又惊讶，每句单独说，说完停一停。', lines: group(who, '输', '挨炸') },
-  { budget: .9, tone: '把好牌交给别人，不太情愿，每句单独说，说完停一停。', lines: [['进贡', '进贡'], ['还贡', '还你一张']] }
+  { budget: .9, tone: '把好牌交给别人，不太情愿，每句单独说，说完停一停。', lines: [['进贡', '进贡'], ['还贡', '还你一张']] },
+  // 互动的话在 online/banter.js，名字前面加个“聊”
+  { budget: 1.7, tone: '牌桌上和朋友说话，友善轻松，像平时聊天，每句单独说，说完停一停。', lines: chat(who, 'hello', 'nice', 'mate', 'thanks', 'think', 'peace', 'again') },
+  { budget: 1.7, tone: '牌桌上逗朋友，调皮，带点挑衅，每句单独说，说完停一停。', lines: chat(who, 'hurry', 'taunt', 'wow', 'laugh') },
+  { budget: 1.6, tone: '收到朋友的好意，高兴又有点不好意思，每句单独说，说完停一停。', lines: chat(who, 'flower', 'tea', 'sorry') },
+  { budget: 1.5, tone: '突然被东西砸到，吓一跳，又疼又好笑地叫出来，每句单独说，说完停一停。', lines: chat(who, 'egg', 'slipper', 'cracker') }
 ];

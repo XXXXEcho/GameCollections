@@ -5,6 +5,7 @@ import * as effects from './effects.js';
 import { portrait } from './portraits.js';
 import { together } from './together.js';
 import './zoom.js';
+import { makeChat } from './chat.js';
 import { sound, soundButton, loadKit, loadVoice, play as cue, say } from './sound.js';
 import { Mahjong, Guandan, Bluff } from './logic.js';
 
@@ -20,7 +21,7 @@ const isTall = () => innerHeight > innerWidth;
 // 刘海和底部横条占掉的边：--safe 下，--sl 左，--sr 右
 const safeArea = (name = '--safe') => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
 const sideArea = () => safeArea('--sl') + safeArea('--sr');
-let table, game, session = null;
+let table, game, chat, session = null;
 
 // 画面总把 game.me 那家放在下方。规则里的座位号是固定的，画之前先转成“从下方数第几家”：0 下方，1 右手，2 对面，3 左手
 const seatOf = k => ((game.me || 0) + k) % 4;
@@ -84,13 +85,20 @@ function label(k, x, z, { name, note, count, active, speech, warn, badge, points
     node = labels[k] = tag('div', 'seat');
     const face = tag('div', 'pic');
     // 站着观战时，点谁就看谁的牌
-    node.onclick = () => game.auto && game.watch(seatOf(k));
+    // 坐着时，点自己说话，点别人送东西
+    node.onclick = () => game.auto ? game.watch(seatOf(k)) : chat?.open(k);
+    if (kind === 'guandan') {
+      node.tabIndex = 0;
+      node.setAttribute('role', 'button');
+      node.onkeydown = event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); node.onclick(); } };
+    }
     node.append(face, tag('b'), tag('span'), tag('em'));
     if (k === 1) node.classList.add('east');
     if (side) node.classList.add('side', side);
     el('labels').append(node);
   }
   if (isEmpty(k)) [name, look] = ['空位', 'calm'];
+  if (kind === 'guandan') node.setAttribute('aria-label', game.auto ? '看' + name + '的牌' : k ? '送东西给' + name : '说点什么');
   if (kind !== 'guandan') showFace(node.firstChild, name === '空位' ? -1 : personAt(k), look);
   node.classList.toggle('mine', !!game.auto && k === 0);
   const mark = game.online?.mark(seatOf(k));
@@ -491,15 +499,14 @@ const guandan = {
   rules: ['你和对家一伙，先出完牌的是头游。', '出牌要和上一手同类型、更大；炸弹能压任何普通牌。', '四张以上同点是炸弹，张数多的大。同花顺比五张炸大、比六张炸小，四张王最大。',
     '红桃级牌是逢人配，能当除王以外的任何牌。', '头游的一方升级：对家二游升 3 级，三游升 2 级，末游升 1 级。打 A 时拿头游、搭档又不是末游，就赢整场。',
     '第二副起，上副末游把最大的牌进贡给头游（红桃级牌不用给），头游还一张 10 以下的。两人都没跑掉就各进贡一张。', '进贡的一方手里有两张大王就抗贡，不用给。',
-    '点牌或按住滑过去选牌，别人出牌时也能先选好。跟对子、三张时点一张就帮你补齐，横着滑过几列会凑成一手，滑多了往回退；点一下空桌子全放下。不会出就点“提示”，会说为什么这么出，该不要时也会劝你不要，再点换一种。', '右下角：哪门花色亮了，就能凑那门的同花顺，点一下帮你挑出来。“理牌”把炸弹、顺子、连对各理成一列，点一下整列选中；自己选几张再点“成组”，也能理成一列。', '闹钟只是提醒，走完不会替你出牌。', '谁剩 10 张以内会报张数。你先出完，可以看对家的手牌。', '右上角是观战席。点“站起”，位子空五秒，还能坐回来；之后观战席上的人坐下，接着打你的牌。站着时点谁的头像就看谁的牌。想再打就点“排队”，一副打完有人起身，才有位子坐，坐到对手的位子就换了队。'],
+    '点牌或按住滑过去选牌，别人出牌时也能先选好。跟对子、三张时点一张就帮你补齐，横着滑过几列会凑成一手，滑多了往回退；点一下空桌子全放下。不会出就点“提示”，会说为什么这么出，该不要时也会劝你不要，再点换一种。', '右下角：哪门花色亮了，就能凑那门的同花顺，点一下帮你挑出来。“理牌”把炸弹、顺子、连对各理成一列，点一下整列选中；自己选几张再点“成组”，也能理成一列。', '闹钟只是提醒，走完不会替你出牌。', '点自己的头像能说话、发表情，点别人的头像能送花、敬茶、扔鸡蛋。不想看谁的互动，点他的头像选屏蔽。', '谁剩 10 张以内会报张数。你先出完，可以看对家的手牌。', '右上角是观战席。点“站起”，位子空五秒，还能坐回来；之后观战席上的人坐下，接着打你的牌。站着时点谁的头像就看谁的牌。想再打就点“排队”，一副打完有人起身，才有位子坐，坐到对手的位子就换了队。'],
   create() {
     const g = new Guandan({});
     if (session) session.drive(g);
     else g.match();
     this.laid = {};
     this.heard = g.deals;
-    cue('open');
-    cue('deal', { wait: .05 });
+    cue('deal');
     if (remember.get('tidy')) g.tidy(true);
     addEventListener('resize', () => { this.epoch = ''; });
     document.fonts.load('20px "ZCOOL QingKe HuangYou"', '凑一桌不要抗贡进还顺子三连对钢板同花四大天王五六七八九十张炸弹头游二赢了输打过').then(() => this.ready && game.changed(), () => {});
@@ -511,39 +518,20 @@ const guandan = {
   hear(s, was) {
     // 开着“理牌”时，发完牌、收完贡都重新理一遍
     if (this.heard !== game.deals || (was.tribute && !s.tribute && !s.over)) {
-      if (this.heard !== game.deals) {
-        cue('open');
-        cue('deal');
-      } else cue('tidy');
+      if (this.heard !== game.deals) cue('deal');
       this.heard = game.deals;
       if (remember.get('tidy') && !s.over) game.tidy(true);
     } else if (s.tribute && s.tribute.step !== was.tribute?.step) {
       const { step, gifts, givers } = s.tribute;
-      if (step === 'refuse') {
-        cue('refuse');
-        givers.forEach((k, i) => s.says[k] && talk(k, '抗贡', { wait: .15 + i * .5 }));
-      } else if (step === 'gave') gifts.forEach((gift, i) => { cue('gift', { seat: gift.from, wait: i * .18 }); talk(gift.from, '进贡', { wait: i * .7 }); });
-      else if (step === 'returned') gifts.forEach((gift, i) => { cue('gift', { seat: gift.to, wait: i * .18 }); talk(gift.to, '还贡', { wait: i * .7 }); });
+      if (step === 'refuse') givers.forEach((k, i) => s.says[k] && talk(k, '抗贡', { wait: .15 + i * .5 }));
+      else if (step === 'gave') gifts.forEach((gift, i) => { cue('land', { seat: gift.from, wait: i * .18 }); talk(gift.from, '进贡', { wait: i * .7 }); });
+      else if (step === 'returned') gifts.forEach((gift, i) => { cue('land', { seat: gift.to, wait: i * .18 }); talk(gift.to, '还贡', { wait: i * .7 }); });
       else if (game.choices()) cue('turn');
     } else if (s.trick && s.trick.cards !== was.trick?.cards) this.fresh = { ...s.trick, to: was.trick?.by, on: was.trick?.cards, over: was.trick?.kind };
-    // 一轮打完，桌上的牌收走。自己拿下这一轮响一声亮的；出完的人由搭档接风，一阵风过去
-    const ended = was.trick && !s.trick && !s.over, mineNow = !s.tribute && s.turn === 0 && was.turn !== 0 && !s.over && !s.out.includes(0) && !watching();
-    if (ended) {
-      cue('sweep', { wait: .1, seat: was.trick.by });
-      if (s.turn !== was.trick.by) cue('breeze', { wait: .15, seat: s.turn });
-      else if (mineNow) cue('take', { wait: .2 });
-    }
-    // 轮到自己：别人刚出完牌的话，等牌落稳再响。对手只剩一两张时，多两下心跳
-    if (mineNow) {
-      const wait = this.fresh ? .55 : .15;
-      if (!ended) cue('turn', { wait });
-      if ([1, 3].some(k => s.hands[k].length && s.hands[k].length < 3)) cue('heart', { wait: wait + .3 });
-    }
+    // 轮到自己：别人刚出完牌的话，等牌落稳再响
+    if (!s.tribute && s.turn === 0 && was.turn !== 0 && !s.over && !s.out.includes(0) && !watching()) cue('turn', { wait: this.fresh ? .55 : .15 });
     const quiet = s.says.findIndex((text, k) => text === '不要' && was.says[k] !== '不要');
-    if (quiet >= 0) {
-      cue('pass', { seat: quiet });
-      talk(quiet, '不要', { wait: .05 });
-    }
+    if (quiet >= 0) talk(quiet, '不要', { wait: .05 });
     // 打完一副：头游得意一句，末游叹一句
     if (s.over && !was.over) {
       const { order } = s.over;
@@ -736,13 +724,8 @@ const guandan = {
     finish(s.over && {
       good: s.over.us || watching(), shout: watching() ? sideNames()[s.over.us ? 0 : 1] + '赢' : s.over.us ? '赢了！' : '输了', next: s.over.won ? '再打一场' : '下一副',
       build: () => ending(s.over), reveal: () => {
-        cue('banner');
         if (!s.over.us && !watching()) return;
-        // 星星盖上去时一颗一声；彩纸撒在人物后面，不挡名次
-        [.52, .67, .82].slice(0, s.over.up).forEach((wait, take) => cue('star', { wait, take }));
-        cue('crown', { wait: .95 });
-        for (let i = 0; i < s.over.up; i++) cue('step', { wait: 1.15 + i * .13, take: i });
-        cue('cheer', { wait: .5 });
+        // 彩纸撒在人物后面，不挡名次
         effects.behind(el('over'));
         effects.confetti(.15);
         if (s.over.up === 3) effects.confetti(.8);
@@ -803,9 +786,13 @@ const guandan = {
     if (!face || !this.clock.isConnected) return;
     const { turn } = turned(game.state), mine = turn === 0 && !watching(), left = game.online?.secondsFor(seatOf(turn)) ?? Math.max(0, Math.ceil((mine ? 20 : 15) - (performance.now() - this.since) / 1000));
     if (face.textContent === String(left)) return;
+    // 想太久，有人会催；等别人等久了，“催一下”排到最前
+    const since = performance.now() - this.since;
+    if (mine && since > 12000 && since < 13200) chat?.volunteer(1 + Math.floor(Math.random() * 3), { type: 'say', what: 'hurry' }, 0, .6);
+    if (!mine && since > 7000 && since < 8200) chat?.heat('hurry', 'think');
     face.textContent = left;
     this.clock.classList.toggle('late', mine && left < 6);
-    if (mine && left < 6 && left) cue(left < 3 ? 'hurry' : 'tick');
+    if (mine && left < 6 && left) cue('tick');
     if (mine && !left) cue('turn');
   },
   // 这一手的动静：牌落桌、牌型大字、炸弹、报牌、名次
@@ -815,7 +802,8 @@ const guandan = {
     if (move) {
       const { by, kind, tier, to, on, cards, over } = move, box = boxes[by];
       this.announce(by, kind, cards, over, to);
-      this.foley(by, kind, tier, cards, !s.hands[by].length, over);
+      // 出一手牌只响一下，牌型听报牌
+      cue('land', { seat: by, wait: .17 });
       if (box) setTimeout(() => effects.land(box.x, box.y, box.w, box.h, cards.length > 3), 190);
       const look = { 顺子: ['run', '#7fd8ff'], 三连对: ['pair', '#d9a4ff'], 钢板: ['steel', '#ffffff'], 三带二: ['', '#ffe9a0'] }[kind];
       if (look && box) {
@@ -830,7 +818,12 @@ const guandan = {
         const middle = spot => ({ x: spot.x - spot.side * L.card, y: spot.y }), hit = to === undefined || to === by || !on ? boxes[by] || middle(spots[by]) : middle(spots[to]);
         const own = boxes[by] || middle(spots[by]);
         effects.throwBomb({ x: own.x, y: own.y }, hit, Math.min(1.5, power), colors, () => {
-          cue(tier > 6 ? 'boom3' : tier === 6 ? 'flush' : tier === 5 ? 'boom2' : 'boom1', { seat: to ?? by });
+          cue(tier > 5 ? 'boom3' : 'boom1', { seat: to ?? by });
+          // 菜单里先放接得上的话；被炸的有时扔个鸡蛋过来
+          if (by === 0) chat?.heat('taunt', 'laugh');
+          else chat?.heat(...(by === 2 ? ['nice', 'laugh', 'mate'] : to === 0 ? ['wow', 'peace', 'mate'] : ['wow', 'taunt']));
+          if (by === 0 && to % 2) chat?.volunteer(to, Math.random() < .5 ? { type: 'gift', what: 'egg', to: 0 } : { type: 'say', what: 'wow' }, 1900, .4);
+          else if (by === 0) chat?.volunteer(2, { type: 'gift', what: 'like', to: 0 }, 1900, .4);
           // 被炸的叫一声，或者搭档夸一句
           if (to !== undefined && to !== by && Math.random() < .55) talk(to, '挨炸', { wait: .55 });
           else if (Math.random() < .5) talk((by + 2) % 4, '夸', { wait: .8 });
@@ -843,7 +836,6 @@ const guandan = {
           if (tier > 6) effects.flashScreen();
           // 被炸的牌飞出桌子
           if (on && to !== by && this.laid[to] === on) {
-            cue('scatter', { seat: to, wait: .1 });
             table.fling(to + '-', ...table.at(hit.x, hit.y));
             delete this.laid[to];
           }
@@ -854,7 +846,6 @@ const guandan = {
       const { k, n } = this.warned, node = labels[k];
       this.warned = null;
       setTimeout(() => {
-        cue('warn', { seat: k, level: n < 3 ? 1.2 : 1 });
         talk(k, '剩' + n, { wait: .1 });
         node.classList.remove('alarm');
         node.offsetWidth;
@@ -866,8 +857,8 @@ const guandan = {
       this.gone = undefined;
       if (place && !s.over) setTimeout(() => {
         effects.shout(place, spots[k].x - spots[k].side * 60, spots[k].y, 'gold', .95);
-        cue(place === '头游' ? 'first' : 'place', { seat: k });
-        if (place === '头游' && k % 2 === 0) cue('cheer', { wait: .5, level: .7 });
+        if (place === '头游') cue('first', { seat: k });
+        chat?.heat(...(k % 2 ? ['mate', 'wow'] : ['nice', 'laugh', 'mate']));
         talk(k, place, { wait: .12 });
         if (k === 0 && place === '头游' && !watching()) effects.confetti();
       }, 750);
@@ -880,28 +871,6 @@ const guandan = {
     const bomb = /^(\d+) 张炸/.exec(kind);
     if (over === kind && to !== by && !bomb && kind !== '同花顺' && Math.random() < .4 && talk(by, '大你')) return;
     talk(by, bomb ? '炸' + bomb[1] : kind);
-  },
-  // 出牌的动静：甩出去，一张张落桌。顺子每落一张拨一根弦，点数越大音越高
-  foley(by, kind, tier, cards, last, over) {
-    const rank = game.rank(cards[0]), high = game.ORDER.indexOf(rank);
-    cue('toss', { seat: by });
-    if (tier) cue('fuse', { seat: by });
-    // 炸弹压炸弹，先滚一通鼓
-    if (tier && /炸|天王|同花顺/.test(over || '')) cue('roll', { seat: by });
-    const big = last || tier || cards.length === 1 && game.val(game.rank(cards[0])) >= game.val('A');
-    cards.forEach((card, i) => {
-      const wait = .17 + i * .05;
-      cue(big && i === cards.length - 1 ? 'slam' : 'land', { seat: by, wait, level: (i ? .55 : .85) * (big ? 1.1 : 1) });
-      if (kind === '顺子') cue('pluck', { seat: by, wait: wait + .02, take: Math.min(5, Math.floor(high / 2)) + i });
-    });
-    const tail = { 三连对: ['pairs', .28], 钢板: ['steel', .4], 三带二: ['trio', .3] }[kind];
-    if (tail) cue(tail[0], { seat: by, wait: tail[1] });
-    // 对子、三张按点数定音高；王、尖、级牌各有各的响
-    const chime = { 对子: 'duo', 三张: 'triple' }[kind], solo = kind === '单张' && ({ BJ: 'king2', SJ: 'king1', A: 'high', [game.lv]: 'high' }[rank]);
-    if (chime) cue(chime, { seat: by, wait: .2, take: high < 0 ? 7 : Math.floor(high / 2) });
-    if (solo) cue(solo, { seat: by, wait: .18 });
-    // 用了逢人配
-    if (cards.length > 1 && cards.includes(game.wild)) cue('wild', { seat: by, wait: .32 });
   },
   // 工具条：四门同花顺、理牌、记牌
   tools(s, L, mate) {
@@ -929,8 +898,8 @@ const guandan = {
       return node;
     }));
     const picked = s.sel.map(i => s.hands[0][i]), locks = game.locks || [], whole = locks.some(g => g.length === picked.length && [...g].sort().join() === [...picked].sort().join());
-    const tidy = !live ? make('理牌') : picked.length > 1 && !whole && game.kinds(picked).length ? make('成组', false, () => { cue('tidy'); game.lock(); })
-      : make(locks.length ? '恢复' : '理牌', !!locks.length, () => { const on = !locks.length; cue('tidy'); remember.set('tidy', on); game.tidy(on); });
+    const tidy = !live ? make('理牌') : picked.length > 1 && !whole && game.kinds(picked).length ? make('成组', false, () => { sound('tap'); game.lock(); })
+      : make(locks.length ? '恢复' : '理牌', !!locks.length, () => { const on = !locks.length; sound('tap'); remember.set('tidy', on); game.tidy(on); });
     const counting = remember.get('count');
     bar.replaceChildren(...(watching() ? [tag('p', 'seeing', isEmpty(0) ? '位子空着，还能坐回来' : '正在看' + nameOf(0) + '，点头像换人')] : [flush, tidy]), make('记牌', counting, () => { remember.set('count', !counting); this.epoch = ''; game.changed(); }));
     const strip = this.strip ||= el('labels').appendChild(tag('div', 'seen'));
@@ -1157,8 +1126,8 @@ function swipe() {
     if (next.length === sel.length && next.every(i => sel.includes(i))) return;
     game.tip = -1;
     game.setState({ sel: next });
-    // 先让牌亮起来，再出声：抬起清脆，放下低一点
-    setTimeout(() => cue(next.length > sel.length ? 'pick' : 'drop', { rate: 1 + Math.min(10, next.length) * .025 }));
+    // 先让牌亮起来，再出声；放下低一点
+    setTimeout(() => cue('pick', { rate: next.length > sel.length ? 1 : .75 }));
   };
   const begin = card => {
     const { state } = game, choices = game.choices();
@@ -1178,13 +1147,13 @@ function swipe() {
     if (!event.isPrimary || event.button) return;
     drag = null;
     if (game.auto) return;
-    if (!el('over').hidden || event.target.closest?.('header, #acts button, #extra button, dialog')) return;
+    if (!el('over').hidden || event.target.closest?.('header, .seat, #chat, #acts button, #extra button, dialog')) return;
     // 牌还在滑动归位时，认画面上手指底下的那张
     const rows = read(), { clientX: x, clientY: y } = event, seen = event.target.closest?.('#hand .poker'), spot = seen && spotOf(rows, +seen.dataset.i) || find(rows, x, y);
     if (!spot) {
       // 点上面空桌子，选中的牌全放下
       if (game.state.sel.length && !game.state.tribute && rows.length && y < el('acts').getBoundingClientRect().top - 24) {
-        cue('drop');
+        cue('pick', { rate: .75 });
         game.tip = -1;
         game.setState({ sel: [] });
       }
@@ -1243,8 +1212,7 @@ function bench() {
     node.append(tag('div', 'pic'), tag('small', '', '观战席'), tag('b'));
     node.onclick = () => {
       const stood = game.auto, open = stood && game.vacant >= 0, spare = game.online?.view.spare;
-      if (kind === 'guandan') cue('chair');
-      else sound('tap');
+      sound('tap');
       if (game.online) {
         notice(!stood ? '五秒里还能坐回来，过后人机接着打你的牌' : open ? '你坐回来了，接着打' : game.queued ? '不坐了' : spare ? '下一' + (kind === 'guandan' ? '副' : '局') + '你来换人机' : '排上了，有空位就轮到你');
         return stood ? game.sitDown() : game.standUp();
@@ -1348,14 +1316,25 @@ else {
   game.changed = update;
   table.onfit = update;
   if (kind === 'guandan') {
+    chat = makeChat({
+      seat: k => labels[k], person: personAt, name: nameOf, empty: isEmpty, sitting: () => !game.auto && !game.state.over,
+      look: (k, look, time) => screen.look(k, look, time), voice: talk, cue, tell: notice,
+      send: session && (message => session.do('chat', message.type === 'gift' ? { ...message, to: seatOf(message.to) } : message))
+    });
+    if (session) session.onchat = message => labels.length && chat.show({ ...message, from: placeOf(message.from), to: placeOf(message.to) });
+    setTimeout(() => chat.volunteer(1 + Math.floor(Math.random() * 3), { type: 'say', what: 'hello' }, 0, .7, 0), 2200);
+    // 第一次来，说一声怎么用
+    if (!remember.get('chatted')) setTimeout(() => {
+      remember.set('chatted', true);
+      notice('点自己的头像说话，点别人的头像送东西');
+    }, 5000);
     swipe();
-    // 按钮的声音：提示、翻规则、别的按钮；选得不对时按“出牌”，闷闷两下
+    // 点按钮轻轻一声；选得不对时按“出牌”，闷闷两下
     addEventListener('click', ({ target }) => {
       const node = target.closest?.('button');
       if (!node || node.disabled) return;
-      if (node.closest('#acts')) return node.textContent === '提示' && cue('hint');
-      if (node.id === 'help') return cue('page');
-      if (node.closest('#over, dialog') || node.textContent === '记牌') sound('tap');
+      if (node.closest('#acts')) return node.textContent === '提示' && sound('tap');
+      if (node.id === 'help' || node.closest('#over, dialog') || node.textContent === '记牌') sound('tap');
     }, true);
     addEventListener('pointerdown', ({ target }) => {
       const node = target.closest?.('#acts button');

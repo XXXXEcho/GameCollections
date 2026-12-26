@@ -55,6 +55,7 @@ export class Session {
       this.view = view;
       this.onview?.(view);
     });
+    this.socket.on('chat', message => this.onchat?.(message));
     this.socket.on('connect', () => { if (this.code) this.enter({ how: 'code', code: this.code }).then(({ error }) => error && this.lost(error)); });
     this.socket.on('disconnect', reason => {
       if (this.left) return;

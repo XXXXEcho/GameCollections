@@ -32,6 +32,8 @@ const publicFiles = new Map([
   ['/effects.js', ['text/javascript', 'effects.js']],
   ['/together.js', ['text/javascript', 'together.js']],
   ['/zoom.js', ['text/javascript', 'zoom.js']],
+  ['/chat.js', ['text/javascript', 'chat.js']],
+  ['/banter.js', ['text/javascript', 'banter.js']],
   ['/portraits.js', ['text/javascript', 'portraits.js']],
   ['/faces.js', ['text/javascript', 'faces.js']],
   ['/table3d.js', ['text/javascript', 'table3d.js']],

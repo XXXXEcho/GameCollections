@@ -3,6 +3,7 @@
 // 桌上四个座位，坐着真人或人机；其余的人在观战席。人机随时给真人让位，但只在一局开始时换。
 import { randomInt } from 'node:crypto';
 import { load } from './rules.mjs';
+import { answer, pause, valid } from './banter.js';
 
 const names = { mahjong: 'Mahjong', guandan: 'Guandan' };
 const people = ['阿熊', '小林', '大伟', '老陈', '小橘'];
@@ -100,6 +101,9 @@ export function connectTables(io, addresses, {
   }
   function send(table) {
     for (const player of everyone(table)) player.socket?.emit('view', view(table, player));
+  }
+  function tell(table, message) {
+    for (const player of everyone(table)) player.socket?.emit('chat', message);
   }
   // 一步里会改好几次局面，攒到一起再发
   function touch(table) {
@@ -374,6 +378,21 @@ export function connectTables(io, addresses, {
       if (player.home >= 0 && k !== player.home) release(table, player.home);
       player.eye = k;
     },
+    // 说话、大表情、送东西：只有坐着的人能发，免得看着别人的牌递话
+    chat(table, player, { type, what, to } = {}) {
+      if (!table.game || player.seat < 0) throw new Error('坐下来才能互动');
+      const target = type === 'gift' ? table.seats[to] : null, now = Date.now(), group = type === 'gift' ? 'gifted' : 'talked';
+      if (!valid({ type, what }) || type === 'gift' && (!Number.isInteger(to) || !target || target.hold || target === player)) throw new Error('现在不能这样');
+      // 网络快慢会差一点，放宽两百毫秒
+      if (now - (player[group] || 0) < pause[type] - 200) throw new Error('歇一下再' + (type === 'gift' ? '送' : '说'));
+      player[group] = now;
+      tell(table, { from: player.seat, type, what, ...(target ? { to } : {}) });
+      if (target?.bot) for (const { wait, ...back } of answer(target.face, what)) {
+        timer(() => {
+          if (!table.closed && table.seats[to] === target && player.seat >= 0) tell(table, { from: to, ...back, ...(back.type === 'gift' ? { to: player.seat } : {}) });
+        }, wait + 550).unref?.();
+      }
+    },
     leave: quit
   };
 
@@ -394,7 +413,7 @@ export function connectTables(io, addresses, {
       if (!table || player.socket !== socket) throw new Error('你已经不在这桌了');
       if (!Object.hasOwn(actions, type)) throw new Error('没有这个操作');
       actions[type](table, player, data);
-      touch(table);
+      if (type !== 'chat') touch(table);
     }));
     socket.on('disconnect', () => {
       const table = player?.table;

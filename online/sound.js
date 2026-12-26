@@ -108,8 +108,7 @@ export function sound(name, ...details) {
 // ============ 掼蛋：成套素材 ============
 const kit = {};
 // 各种声音的大小：手上的小动作轻，牌落桌实在，炸弹最响
-const levels = { pick: .34, drop: .3, tidy: .5, deal: .55, toss: .22, land: .85, slam: .95, sweep: .2, pass: .5, pluck: .3, pairs: .55, trio: .42, steel: .42, fuse: .42, boom1: .9, boom2: .95, boom3: 1, flush: .95, turn: .42, tick: .4, hurry: .5, warn: .5, gift: .5, refuse: .7, first: .7, place: .5, win: .75, lose: .6, star: .28, tap: .24,
-  duo: .24, triple: .3, high: .24, king1: .42, king2: .7, wild: .3, roll: .5, scatter: .45, heart: .6, take: .22, breeze: .42, open: .55, cheer: .4, banner: .6, step: .42, crown: .34, hint: .36, nope: .42, chair: .42, page: .3 };
+const levels = { pick: .34, deal: .55, land: .85, turn: .42, tick: .4, boom1: .9, boom3: 1, first: .7, win: .75, lose: .6, tap: .24, nope: .42, petal: .4, bonk: .6, crackers: .55 };
 const turns = {};
 let worker;
 export function loadKit() {

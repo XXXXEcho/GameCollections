@@ -140,6 +140,10 @@ export function boom(x, y, power, colors = fire) {
     ...sparks(x, y, Math.round(46 * power), 620 * power, colors, 5),
     ...Array.from({ length: Math.round(12 * power) }, () => ({ kind: 'puff', x: x + rand(-30, 30) * power, y: y + rand(-20, 20) * power, vx: rand(-90, 90), vy: rand(-130, 10), life: rand(.7, 1.3), size: rand(30, 58) * power, color: pick(['#4a3b38', '#6d5a50', '#2e2727']), alpha: .5, drag: 2, wait: .1 })));
 }
+// 互动用的几样：迸开、花瓣、热气
+export const burst = (x, y, colors, n) => add(...sparks(x, y, n, 260, colors, 4, { life: rand(.3, .5) }));
+export const petals = (x, y, colors) => add(...Array.from({ length: 16 }, () => ({ kind: 'paper', x, y, vx: rand(-170, 170), vy: rand(-230, -40), fall: 260, drag: 1.6, life: rand(.9, 1.6), size: rand(6, 11), spin: rand(-6, 6), flip: rand(3, 9), color: pick(colors) })));
+export const steam = (x, y) => add(...Array.from({ length: 9 }, (_, i) => ({ kind: 'puff', x: x + rand(-9, 9), y, vx: rand(-9, 9), vy: rand(-62, -34), life: rand(.8, 1.3), size: rand(12, 22), color: '#ffffff', alpha: .55, drag: .6, wait: i * .1 })));
 // 结算时把画布挪到面板里垫在人物后面，关掉再挪回来
 export function behind(panel) {
   if (!panel && !canvas) return;

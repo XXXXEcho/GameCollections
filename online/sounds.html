@@ -39,55 +39,36 @@ button.on small { color: #fff }
 <script type="module">
 import { loadKit, loadVoice, play, say, has, soundButton } from './sound.js';
 import { portrait } from './portraits.js';
+import { wording } from './banter.js';
 
 const tag = (name, className = '', text = '') => Object.assign(document.createElement(name), { className, textContent: text });
-// 一手牌：甩出去，一张张落桌，再加牌型的声音
-const hand = (n, extra = [], big) => [['toss', 0], ...Array.from({ length: n }, (_, i) => [big && i === n - 1 ? 'slam' : 'land', .17 + i * .05, { level: i ? .55 : .85 }]), ...extra];
-const bomb = (n, boom) => [...hand(n, [], true), ['fuse', 0], [boom, .43], ['scatter', .53]];
-const groups = [
-  ['出牌', [
-    ['单张', '落在绒布上', hand(1)], ['尖、级牌', '多一声小铃', hand(1, [['high', .18]], true)], ['小王', '小锣', hand(1, [['king1', .18]], true)], ['大王', '锣鼓齐响', hand(1, [['king2', .18]], true)],
-    ['对子（小）', '两声弦', hand(2, [['duo', .2, { take: 1 }]])], ['对子（大）', '音更高', hand(2, [['duo', .2, { take: 6 }]])], ['三张（小）', '三声弦', hand(3, [['triple', .2, { take: 1 }]])], ['三张（大）', '音更高', hand(3, [['triple', .2, { take: 6 }]])],
-    ['三带二', '', hand(5, [['trio', .3]])], ['顺子（小）', '一张一根弦', hand(5, [0, 1, 2, 3, 4].map(i => ['pluck', .19 + i * .05, { take: i }]))], ['顺子（大）', '音更高', hand(5, [0, 1, 2, 3, 4].map(i => ['pluck', .19 + i * .05, { take: i + 4 }]))],
-    ['三连对', '', hand(6, [['pairs', .28]])], ['钢板', '两声金属', hand(6, [['steel', .4]])], ['用了逢人配', '一串亮声', hand(3, [['triple', .2, { take: 3 }], ['wild', .32]])],
-    ['不要', '指节敲桌', [['pass', 0]]]
-  ]],
-  ['炸弹', [['四张炸', '', bomb(4, 'boom1')], ['五张炸', '', bomb(5, 'boom2')], ['同花顺', '先刮一把弦', bomb(5, 'flush')], ['六张以上、天王炸', '锣鼓齐上', bomb(6, 'boom3')], ['反炸', '先滚一通鼓', [...bomb(4, 'boom2'), ['roll', 0]]]]],
-  ['牌局', [
-    ['开局发牌', '惊堂木', [['open', 0], ['deal', 0]]], ['轮到你', '', [['turn', 0]]], ['轮到你，对手快出完', '两下心跳', [['turn', 0], ['heart', .3]]], ['拿下这一轮', '', [['sweep', 0], ['take', .1]]], ['搭档接风', '', [['sweep', 0], ['breeze', .05]]],
-    ['有人快出完了', '', [['warn', 0]]], ['倒计时', '', [0, 1, 2].map(i => ['tick', i])], ['最后两秒', '', [['hurry', 0], ['hurry', 1]]], ['进贡、还贡', '', [['gift', 0]]], ['抗贡', '', [['refuse', 0]]]
-  ]],
-  ['名次和结算', [['头游（自己这边）', '带掌声', [['first', 0], ['cheer', .5, { level: .7 }]]], ['二游、三游', '', [['place', 0]]], ['赢了', '', [['win', 0]]], ['输了', '', [['lose', 0]]],
-    ['结算，升三级', '绶带、星星、皇冠、升级', [['banner', 0], ...[.52, .67, .82].map((t, take) => ['star', t, { take }]), ['cheer', .5], ['crown', .95], ...[0, 1, 2].map(take => ['step', 1.15 + take * .13, { take }])]]]],
-  ['操作', [['选一张牌', '', [['pick', 0]]], ['放下', '', [['drop', 0]]], ['理牌', '', [['tidy', 0]]], ['提示', '', [['hint', 0]]], ['不能这么出', '', [['nope', 0]]], ['站起、坐下', '', [['chair', 0]]], ['翻规则', '', [['page', 0]]], ['点按钮', '', [['tap', 0]]]]]
+const effects = [
+  ['pick', '选牌'], ['deal', '发牌'], ['land', '出牌'], ['turn', '轮到你'], ['tick', '倒计时'], ['boom1', '炸弹', '四张、五张'], ['boom3', '大炸弹', '同花顺、六张以上、天王炸'],
+  ['first', '头游'], ['win', '赢了'], ['lose', '输了'], ['tap', '点按钮'], ['nope', '不能这么出'], ['petal', '送花、点赞、敬茶'], ['bonk', '扔鸡蛋、扔拖鞋'], ['crackers', '放鞭炮']
 ];
 const light = (node, time) => {
   node.classList.add('on');
   clearTimeout(node.timer);
   node.timer = setTimeout(() => node.classList.remove('on'), time);
 };
-const used = new Set();
-for (const [title, items] of groups) {
-  const list = tag('div', 'list');
-  for (const [name, note, cues] of items) {
-    const node = tag('button', '', name);
-    node.type = 'button';
-    if (note) node.append(tag('small', '', note));
-    cues.forEach(([cue]) => used.add(cue));
-    node.onclick = () => {
-      cues.forEach(([cue, wait, more]) => play(cue, { wait, ...more }));
-      light(node, 500 + Math.max(...cues.map(cue => cue[1])) * 1000);
-    };
-    list.append(node);
-  }
-  document.getElementById('effects').append(tag('h2', '', title), list);
+const list = tag('div', 'list');
+for (const [cue, name, note] of effects) {
+  const node = tag('button', '', name);
+  node.type = 'button';
+  if (note) node.append(tag('small', '', note));
+  node.onclick = () => {
+    play(cue);
+    light(node, 500);
+  };
+  list.append(node);
 }
+document.getElementById('effects').append(tag('h2', '', '音效'), list);
 document.querySelector('header').append(soundButton());
 
 // 报牌：选人，再点一句
 const people = ['你', '小林', '大伟', '老陈', '小橘'], ranks = { J: '勾', Q: '圈', K: '老K', A: '尖', SJ: '小王', BJ: '大王' };
 const shown = key => key.replace(/^(单|对|三)(\d+|[JQKA]|SJ|BJ)$/, (_, head, rank) => ({ 单: '', 对: '对', 三: '三个' })[head] + (ranks[rank] || rank)).replace(/^剩(\d+)$/, '剩 $1 张').replace(/^炸(\d+)$/, '$1 张炸');
-const kinds = [['单张', /^单/], ['对子', /^对(\d|[JQKA]|SJ|BJ)/], ['三张', /^三(\d|[JQKA])/], ['牌型', /^(顺子|三带二|三连对|钢板|大你)$/], ['炸弹', /^(炸|同花顺|四大)/], ['不要', /^不要$/], ['剩几张', /^剩/], ['其他', /./]];
+const kinds = [['单张', /^单/], ['对子', /^对(\d|[JQKA]|SJ|BJ)/], ['三张', /^三(\d|[JQKA])/], ['牌型', /^(顺子|三带二|三连对|钢板|大你)$/], ['炸弹', /^(炸|同花顺|四大)/], ['不要', /^不要$/], ['剩几张', /^剩/], ['互动', /^聊/], ['其他', /./]];
 let book;
 function show(who) {
   document.querySelectorAll('#who button').forEach((node, k) => node.setAttribute('aria-pressed', String(k === who)));
@@ -97,7 +78,7 @@ function show(who) {
     const mine = keys.filter(key => test.test(key)), row = tag('div', 'words');
     mine.forEach(key => keys.splice(keys.indexOf(key), 1));
     for (const key of mine) book[who][key].forEach((_, take, all) => {
-      const node = tag('button', '', shown(key) + (all.length > 1 ? ' ' + (take + 1) : ''));
+      const node = tag('button', '', (key[0] === '聊' ? wording(key.slice(1), who) : shown(key)) + (all.length > 1 ? ' ' + (take + 1) : ''));
       node.type = 'button';
       node.onclick = () => light(node, say(who, key, { take, now: true }) * 1000 || 200);
       row.append(node);
@@ -118,7 +99,7 @@ const loaded = Promise.all(people.map((_, k) => loadVoice(k)));
 book = await (await fetch('/voices/lines.json')).json();
 show(3);
 const wait = setInterval(() => {
-  if (![...used].every(has)) return;
+  if (!effects.every(([cue]) => has(cue))) return;
   clearInterval(wait);
   document.getElementById('state').textContent = '点一下就放。iPhone 侧面的静音键要拨开。';
 }, 200);

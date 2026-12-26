@@ -245,3 +245,26 @@ test('看谁的牌就发谁的真牌：观战时、自己先出完看对家时�
   assert(seen > 20 && mate > 0, '没看到几回 ' + [seen, mate]);
   assert.deepEqual([...new Set(wrong)], []);
 });
+
+test('互动：全桌都收到，人机会回，乱发和刷屏挡掉，旁观的不能发', async t => {
+  const { join } = await setup(t), host = await join(1, { how: 'open', kind: 'guandan' });
+  const mate = await join(2, { how: 'code', code: host.enter.code }), got = { host: [], mate: [] };
+  host.socket.on('chat', m => got.host.push(m));
+  mate.socket.on('chat', m => got.mate.push(m));
+  assert(await host.do('chat', { type: 'say', what: 'hello' }).then(r => r.error), '没开局不能发');
+  await host.do('start');
+  await until(() => host.view.state && mate.view.state);
+  const bot = host.view.seats.findIndex(p => p.bot);
+  assert((await host.do('chat', { type: 'say', what: 'hello' })).ok);
+  assert.match((await host.do('chat', { type: 'say', what: 'nice' })).error, /歇一下/);
+  assert((await host.do('chat', { type: 'gift', what: 'egg', to: bot })).ok);
+  assert(await until(() => got.mate.some(m => m.from === bot && m.what === 'egg' && m.type === 'say')), '人机没回话');
+  assert.deepEqual(got.mate[0], { from: host.view.seat, type: 'say', what: 'hello' });
+  assert.deepEqual(got.mate[1], { from: host.view.seat, type: 'gift', what: 'egg', to: bot });
+  assert.deepEqual(got.host.slice(0, 2), got.mate.slice(0, 2));
+  // 不认识的话、反应专用的话、自己送自己、没有的座位、原型上的名字
+  for (const bad of [{ type: 'say', what: '炸他' }, { type: 'say', what: 'flower' }, { type: 'gift', what: 'egg', to: mate.view.seat }, { type: 'gift', what: 'egg', to: 9 }, { type: 'say', what: 'constructor' }, { type: 'toString', what: 'x' }, undefined])
+    assert((await mate.do('chat', bad)).error, JSON.stringify(bad));
+  await mate.do('stand');
+  assert.match((await mate.do('chat', { type: 'say', what: 'hello' })).error, /坐下来/);
+});
