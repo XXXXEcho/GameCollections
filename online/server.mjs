@@ -14,6 +14,8 @@ const interfaces = Object.entries(networkInterfaces()).filter(([name]) =>
 const addresses = interfaces.flatMap(([name, items]) => items
   .filter(i => i.family === 'IPv4' && !i.internal && /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(i.address))
   .map(i => ({ name, origin: 'http://' + i.address + ':' + port })));
+// 放在公网服务器上时用 PUBLIC_ORIGIN 指定网址，不然开桌页显示的网址和邀请链接是内网地址，外面的人打不开
+if (process.env.PUBLIC_ORIGIN) addresses.splice(0, Infinity, { name: '公网', origin: process.env.PUBLIC_ORIGIN });
 if (!addresses.length) addresses.push({ name: '本机', origin: 'http://127.0.0.1:' + port });
 
 const file = path => new URL(path, import.meta.url);

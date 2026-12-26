@@ -114,7 +114,8 @@ function enter() {
 function invite(origin) {
   el('address').href = origin;
   el('address').textContent = origin;
-  el('hint').textContent = origin.includes('127.0.0.1') ? '未检测到局域网，请先连接网络' : '同一局域网内打开大厅';
+  el('hint').textContent = origin.includes('127.0.0.1') ? '未检测到局域网，请先连接网络' :
+    /\/\/(10|192\.168|172\.(1[6-9]|2\d|3[01]))\./.test(origin) ? '同一局域网内打开大厅' : '手机打开这个网址，输房号进桌';
 }
 
 // 局域网地址不是 https，浏览器不给剪贴板接口，要退回选中复制。
@@ -163,7 +164,7 @@ socket.on('disconnect', reason => {
   stopBoard();
   notice(reason === 'io server disconnect' ? '你的座位已在其他页面打开' : '连接中断，正在重新入座…');
 });
-socket.on('connect_error', () => notice('正在重新连接，请检查是否和开桌设备在同一局域网'));
+socket.on('connect_error', () => notice('正在重新连接，请检查网络'));
 window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
 
 function seatRow(i, player, label, ready = false) {
