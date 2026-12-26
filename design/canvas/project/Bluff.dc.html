@@ -124,73 +124,100 @@ class Component extends DCLogic {
     });
     return d;
   }
-  // 唬牌单机练习：一副牌四个人，整轮跟同一个点数，掀错的人收走整堆，先出完的赢。
-  // 顺序：0 你，1 小林，2 大伟，3 老陈
+  // 唬牌：一副牌四个人，整轮跟同一个点数，掀错的人收走整堆，先出完的赢。单机和联机的服务器共用。
+  // 单机的顺序：0 你，1 小林，2 大伟，3 老陈。me 是屏幕下方那一家；联机时服务器上 me 是 -1，谁是人机由 bot 说了算
+  me = 0;
+  bot(k) { return k !== this.me; }
   constructor(props) {
     super(props);
     const list = (s) => s.split(' '), hand = list('3s 4h 5d 7h 9c Js Jd Kd Ac'), laid = list('Kh Ks 7c'), rest = this.deck().filter((c) => ![...hand, ...laid].includes(c));
     this.RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K']; this.NAME = ['你', '小林', '大伟', '老陈']; this.CN = ['', '一', '两', '三', '四'];
-    // 三个陪练脾气不同。lie 掺假的胆子，pass 没有就不跟的机会；tell 是扣牌时的小动作：说假话、说真话时各多大机会露出来
-    this.WAYS = [null, { lie: 0.18, pass: 0.5, tell: ['😅', 0.62, 0.12] }, { lie: 0.4, pass: 0.25, tell: ['😏', 0.55, 0.4] }, { lie: 0.3, pass: 0.4, tell: ['😌', 0.1, 0.55] }];
+    // 陪练脾气不同，按人排：阿熊（只在联机时上桌）、小林、大伟、老陈、小橘。lie 掺假的胆子，pass 没有就不跟的机会；tell 是扣牌时的小动作：说假话、说真话时各多大机会露出来
+    this.WAYS = [{ lie: 0.25, pass: 0.35, tell: ['😅', 0.4, 0.3] }, { lie: 0.18, pass: 0.5, tell: ['😅', 0.62, 0.12] }, { lie: 0.4, pass: 0.25, tell: ['😏', 0.55, 0.4] }, { lie: 0.3, pass: 0.4, tell: ['😌', 0.1, 0.55] }, { lie: 0.5, pass: 0.2, tell: ['😏', 0.5, 0.3] }];
     // caught 唬人被抓几回，right 掀对几回，seen 被掀过几回
     this.caught = [0, 0, 0, 0]; this.right = [0, 0, 0, 0]; this.seen = [0, 0, 0, 0];
-    this.state = { tell: '', phase: 'ask', hands: [hand, rest.splice(0, 7), rest.splice(0, 12), rest.splice(0, 13)], pile: [...rest, ...laid], laid, by: 3, rank: 'K', turn: 0, sel: [], passes: 0, note: '', loser: -1, over: null };
+    this.state = { tell: '', phase: 'ask', hands: [hand, rest.splice(0, 7), rest.splice(0, 12), rest.splice(0, 13)], pile: [...rest, ...laid], laid, by: 3, rank: 'K', turn: 0, doubt: [0], sel: [], passes: 0, note: '', passed: -1, loser: -1, over: null };
   }
   componentWillUnmount() { clearTimeout(this.timer); }
   later(ms, fn) { clearTimeout(this.timer); this.timer = setTimeout(fn, ms); }
   deck() { const d = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'].flatMap((r) => ['s', 'h', 'c', 'd'].map((s) => r + s)); for (let i = d.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; } return d; }
   rk(c) { return c.slice(0, -1); }
   sort(h) { return [...h].sort((a, b) => this.RANKS.indexOf(this.rk(a)) - this.RANKS.indexOf(this.rk(b))); }
-  own(k, r) { return this.state.hands[k].filter((c) => this.rk(c) === r).length; }
-  again() { const d = this.deck(); this.caught = [0, 0, 0, 0]; this.right = [0, 0, 0, 0]; this.seen = [0, 0, 0, 0]; this.setState({ tell: '', phase: 'play', hands: [0, 1, 2, 3].map((k) => { const h = d.splice(0, 13); return k ? h : this.sort(h); }), pile: [], laid: [], by: -1, rank: '', turn: 0, sel: [], passes: 0, note: '', loser: -1, over: null }); }
+  amount(k, r) { return this.state.hands[k].filter((c) => this.rk(c) === r).length; }
+  // 每张牌一个暗号：联机时别人的牌只发暗号。收牌时手里的暗号重新洗一遍，谁也认不出刚掀开的那几张
+  mark(cards, tags) { const pool = tags || cards.map(() => '?' + Math.random().toString(36).slice(2, 9)); for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; } this.tags = { ...this.tags, ...Object.fromEntries(cards.map((c, i) => [c, pool[i]])) }; }
+  again(first = 0) { const d = this.deck(); if (this.me < 0) this.mark(d); this.caught = [0, 0, 0, 0]; this.right = [0, 0, 0, 0]; this.seen = [0, 0, 0, 0]; this.setState({ hands: [0, 1, 2, 3].map((k) => { const h = d.splice(0, 13); return this.bot(k) ? h : this.sort(h); }), over: null }); this.lead(first); }
+  // 谁做了什么都从这里进：trust 先信了，doubt 我不信，play 扣牌（data 是牌和报的点数），pass 不跟。不该他动或者不合规矩就不认
+  order(kind, data, k = this.me) {
+    const s = this.state;
+    if (kind === 'trust' || kind === 'doubt') { if (s.phase !== 'ask' || !s.doubt.includes(k)) return false; if (kind === 'trust') this.trust(k); else this.lift(k); return true; }
+    if (s.phase !== 'play' || s.turn !== k) return false;
+    if (kind === 'pass') { if (s.by < 0) return false; this.pass(k); return true; }
+    if (kind !== 'play' || !data || !Array.isArray(data.cards)) return false;
+    const { cards } = data, rank = s.by < 0 ? data.rank : s.rank;
+    if (!cards.length || cards.length > 4 || new Set(cards).size !== cards.length || !cards.every((c) => s.hands[k].includes(c)) || !this.RANKS.includes(rank)) return false;
+    this.lay(k, cards, rank); return true;
+  }
+  // doubt 是还没表态的真人：都信了，才轮到人机掂量
   lay(who, cards, rank) {
     const s = this.state, hands = s.hands.map((h, k) => (k === who ? h.filter((c) => !cards.includes(c)) : h));
-    const fake = cards.some((c) => this.rk(c) !== rank), T = who ? this.WAYS[who].tell : null;
-    this.setState({ tell: T && Math.random() < T[fake ? 1 : 2] ? T[0] : '', hands, pile: [...s.pile, ...cards], laid: cards, by: who, rank, turn: who, sel: [], passes: 0, note: '', phase: who ? 'ask' : 'wait' });
-    if (!who) this.later(1300, () => this.others(-1));
+    const fake = cards.some((c) => this.rk(c) !== rank), T = this.bot(who) ? this.way(who).tell : null, doubt = [1, 2, 3].map((i) => (who + i) % 4).filter((k) => !this.bot(k));
+    this.setState({ tell: T && Math.random() < T[fake ? 1 : 2] ? T[0] : '', hands, pile: [...s.pile, ...cards], laid: cards, by: who, rank, turn: who, sel: [], passes: 0, note: '', passed: -1, doubt, phase: doubt.length ? 'ask' : 'wait' });
+    if (!doubt.length) this.later(1300, () => this.others());
   }
-  // 陪练只看自己的手牌猜：张数对不上必掀，张数越多、手牌越少越可疑；你被抓得越多，越没人信你
-  others(skip) {
+  trust(k) { const doubt = this.state.doubt.filter((i) => i !== k); this.setState({ doubt }); if (!doubt.length) this.others(); }
+  way(k) { return this.WAYS[this.faces ? this.faces[k] : k] || this.WAYS[1]; }
+  // 陪练只看自己的手牌猜：张数对不上必掀，张数越多、手牌越少越可疑；真人被抓得越多，越没人信
+  others() {
     const s = this.state, by = s.by; if (by < 0) return this.next();
-    for (let i = 1; i < 4; i++) { const k = (by + i) % 4; if (!k || k === by || k === skip) continue; const n = this.own(k, s.rank); if (n + s.laid.length > 4 || Math.random() < [0, 0.03, 0.08, 0.2, 0.4][s.laid.length] + n * 0.1 + (s.hands[by].length < 3 ? 0.3 : 0) + (by ? 0 : Math.min(0.2, this.caught[0] * 0.07))) return this.lift(k); }
+    for (let i = 1; i < 4; i++) { const k = (by + i) % 4; if (!this.bot(k)) continue; const n = this.amount(k, s.rank); if (n + s.laid.length > 4 || Math.random() < [0, 0.03, 0.08, 0.2, 0.4][s.laid.length] + n * 0.1 + (s.hands[by].length < 3 ? 0.3 : 0) + (this.bot(by) ? 0 : Math.min(0.2, this.caught[by] * 0.07))) return this.lift(k); }
     this.next();
   }
   lift(who) {
     const s = this.state, fake = s.laid.some((c) => this.rk(c) !== s.rank), loser = fake ? s.by : who; clearTimeout(this.timer); this.seen[s.by]++; if (fake) { this.caught[s.by]++; this.right[who]++; }
-    this.setState({ phase: 'open', turn: s.by, sel: [], lifter: who, fake, loser });
+    this.setState({ phase: 'open', turn: s.by, sel: [], doubt: [], lifter: who, fake, loser });
+    // 服务器上没人点“接着打”，等大家翻完看清了自己往下走
+    if (this.me < 0) this.later(s.laid.length * 420 + 3700, () => this.settle());
   }
   settle() {
-    const s = this.state, hands = s.hands.map((h, k) => (k === s.loser ? (k ? [...h, ...s.pile] : this.sort([...h, ...s.pile])) : h)), lead = s.fake ? s.lifter : s.by;
+    const s = this.state, hands = s.hands.map((h, k) => (k === s.loser ? (this.bot(k) ? [...h, ...s.pile] : this.sort([...h, ...s.pile])) : h)), lead = s.fake ? s.lifter : s.by;
+    if (this.me < 0) this.mark(hands[s.loser], hands[s.loser].map((c) => this.tags[c]));
     this.setState({ hands }); if (!hands[s.by].length) return this.finish(s.by);
     this.lead(lead);
   }
-  lead(who) { this.setState({ tell: '', pile: [], laid: [], by: -1, rank: '', passes: 0, loser: -1, turn: who, sel: [], phase: who ? 'wait' : 'play' }); if (who) this.later(1000, () => this.think(who)); }
+  lead(who) { this.setState({ tell: '', pile: [], laid: [], by: -1, rank: '', passes: 0, note: '', passed: -1, doubt: [], loser: -1, sel: [] }); this.go(who); }
+  go(turn) { this.setState({ turn, sel: [], phase: this.bot(turn) ? 'wait' : 'play' }); if (this.bot(turn)) this.later(1000, () => this.think(turn)); }
   finish(k) { clearTimeout(this.timer); this.setState({ phase: 'over', over: k, turn: k }); }
   next() {
     const s = this.state; if (s.by >= 0 && !s.hands[s.by].length) return this.finish(s.by);
     const turn = (s.turn + 1) % 4; if (turn === s.by) return this.lead(s.by);
-    this.setState({ turn, sel: [], phase: turn ? 'wait' : 'play' }); if (turn) this.later(1000, () => this.think(turn));
+    this.go(turn);
   }
-  pass(who) { this.setState({ note: this.NAME[who] + '不跟', turn: who, phase: 'wait', sel: [] }); this.later(who ? 850 : 300, () => this.next()); }
-  think(who) {
-    const s = this.state, W = this.WAYS[who], h = s.hands[who]; let rank = s.rank;
+  pass(who) { this.setState({ note: this.NAME[who] + '不跟', passed: who, turn: who, phase: 'wait', sel: [] }); this.later(who === this.me ? 300 : 850, () => this.next()); }
+  // 替他挑一手；没有合适的就返回空，不跟。honest 是只说真话，替托管的真人打时用
+  choose(who, honest) {
+    const s = this.state, W = this.way(who), h = s.hands[who]; let rank = s.rank;
     if (!rank) { const n = {}; h.forEach((c) => { n[this.rk(c)] = (n[this.rk(c)] || 0) + 1; }); rank = Object.keys(n).sort((a, b) => n[b] - n[a])[0]; }
     const real = h.filter((c) => this.rk(c) === rank), junk = h.filter((c) => this.rk(c) !== rank).sort(() => Math.random() - 0.5); let cards = real.slice(0, 4);
-    if (!cards.length) { if (Math.random() < W.pass) return this.pass(who); cards = junk.slice(0, Math.random() < 0.6 ? 1 : 2); } else if (cards.length < 3 && Math.random() < W.lie) cards = [...cards, ...junk.slice(0, 1)];
-    this.lay(who, cards, rank);
+    if (honest) return cards.length ? { cards, rank } : null;
+    if (!cards.length) { if (Math.random() < W.pass) return null; cards = junk.slice(0, Math.random() < 0.6 ? 1 : 2); } else if (cards.length < 3 && Math.random() < W.lie) cards = [...cards, ...junk.slice(0, 1)];
+    return { cards, rank };
   }
+  think(who) { const move = this.choose(who); if (move) this.lay(who, move.cards, move.rank); else this.pass(who); }
+  // 座位 k 刚换成人机：正等他拿主意的话，接着办
+  handOver(k) { const s = this.state; if (s.phase === 'ask' && s.doubt.includes(k)) this.trust(k); else if (s.phase === 'play' && s.turn === k) this.go(k); }
   renderVals() {
-    const s = this.state, hand = s.hands[0], tilt = ['-5deg', '2deg', '-2deg', '4deg'], lead = s.phase === 'play' && s.by < 0, n = s.laid.length, rank = s.rank || (s.claim && s.sel.length ? s.claim : s.sel.length ? this.rk(hand[s.sel[0]]) : ''), mine = this.own(0, s.rank);
+    const s = this.state, me = this.me, hand = s.hands[me], tilt = ['-5deg', '2deg', '-2deg', '4deg'], lead = s.phase === 'play' && s.by < 0, n = s.laid.length, rank = s.rank || (s.claim && s.sel.length ? s.claim : s.sel.length ? this.rk(hand[s.sel[0]]) : ''), mine = this.amount(me, s.rank);
     const act = (t, go, k) => ({ t, go, ...{ hot: { bg: '#e02a52', ink: '#fff', edge: '#861331', flex: '1.8', f: "400 34px/1 'WDXL Lubrifont SC', 'Noto Sans SC', sans-serif" }, dim: { bg: '#512a6d', ink: '#ffe0cb', edge: '#1b0a2b', flex: '1', f: "700 19px 'Noto Sans SC', sans-serif" }, off: { bg: '#3d1a59', ink: '#b99fc6', edge: '#1b0a2b', flex: '1.8', f: "700 18px 'Noto Sans SC', sans-serif" }, go: { bg: '#ffe0cb', ink: '#2d1145', edge: '#b77d74', flex: '1', f: "700 21px 'Noto Sans SC', sans-serif" } }[k] });
-    const who = s.phase === 'play' ? 0 : s.phase === 'ask' ? s.by : s.phase === 'wait' && s.by >= 0 && !s.note ? s.by : s.turn; let said = '', big = '', note = s.note, acts = [];
+    const who = s.phase === 'play' ? me : s.phase === 'ask' ? s.by : s.phase === 'wait' && s.by >= 0 && !s.note ? s.by : s.turn; let said = '', big = '', note = s.note, acts = [];
     const claim = this.CN[n] + '张 ' + s.rank, picks = s.sel.map((i) => hand[i]), liar = picks.some((c) => this.rk(c) !== rank);
-    if (s.phase === 'ask') { said = this.NAME[s.by] + '扣下' + this.CN[n] + '张牌，说'; big = claim; note = (mine ? '你手里有' + this.CN[mine] + '张 ' + s.rank : '你手里没有 ' + s.rank) + '，桌上共 ' + s.pile.length + ' 张'; acts = [act('先信了', () => this.others(0), 'dim'), act('我不信！', () => this.lift(0), 'hot')]; }
-    if (s.phase === 'wait') { said = s.by >= 0 ? this.NAME[s.by] + '报的是' : '等' + this.NAME[s.turn] + '起头'; big = s.by >= 0 ? claim : '……'; note = s.note || (s.by === 0 ? '看有没有人掀你' : ''); }
+    if (s.phase === 'ask') { said = this.NAME[s.by] + '扣下' + this.CN[n] + '张牌，说'; big = claim; note = (mine ? '你手里有' + this.CN[mine] + '张 ' + s.rank : '你手里没有 ' + s.rank) + '，桌上共 ' + s.pile.length + ' 张'; acts = [act('先信了', () => this.order('trust'), 'dim'), act('我不信！', () => this.order('doubt'), 'hot')]; }
+    if (s.phase === 'wait') { said = s.by >= 0 ? this.NAME[s.by] + '报的是' : '等' + this.NAME[s.turn] + '起头'; big = s.by >= 0 ? claim : '……'; note = s.note || (s.by === me ? '看有没有人掀你' : ''); }
     if (s.phase === 'open') { said = this.NAME[s.lifter] + '掀了' + this.NAME[s.by] + '的' + claim; big = s.fake ? '唬人的' : '是真的'; note = s.pile.length + ' 张牌，全归' + this.NAME[s.loser]; acts = [act('接着打', () => this.settle(), 'go')]; }
     if (s.phase === 'over') { said = this.NAME[s.over] + '的牌出完了'; big = s.over ? '差一点' : '你赢了'; note = s.over ? '下局多掀他两次' : '一手也没被掀翻'; acts = [act('再来一局', () => this.again(), 'go')]; }
     if (s.phase === 'play') {
       said = lead ? '你起头，扣一到四张，报个点数' : '轮到你，扣几张都得说是'; big = lead ? (rank ? this.CN[s.sel.length] + '张 ' + rank : '你先来') : (this.CN[s.sel.length] || '几') + '张 ' + s.rank; note = !s.sel.length ? '点手牌来选' : liar ? '这手掺了假，别露馅' : '这手全是真的';
-      acts = [...(lead ? [] : [act('不跟', () => this.pass(0), 'dim')]), s.sel.length ? act(liar ? '唬他们' : '扣下去', () => this.lay(0, picks, rank), 'hot') : act('还没选牌', () => {}, 'off')];
+      acts = [...(lead ? [] : [act('不跟', () => this.order('pass'), 'dim')]), s.sel.length ? act(liar ? '唬他们' : '扣下去', () => this.order('play', { cards: picks, rank }), 'hot') : act('还没选牌', () => {}, 'off')];
     }
     const rows = hand.length > 13 ? 2 : 1, per = Math.ceil(hand.length / rows);
     return {

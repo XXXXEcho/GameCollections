@@ -1,4 +1,4 @@
-// 麻将、掼蛋怎么开局：匹配对手、和朋友一桌、自己练。联机时局面由服务器算，这里收局面、发操作。
+// 麻将、掼蛋、唬牌怎么开局：匹配对手、和朋友一桌、自己练。联机时局面由服务器算，这里收局面、发操作。
 import { portrait } from './portraits.js';
 import { sound } from './sound.js';
 
@@ -147,6 +147,10 @@ export class Session {
       state.fresh = view.state.fresh;
       state.sel = same && !game.auto && view.state.phase === 'discard' ? was.sel : -1;
       state.chi = !!was.chi && view.state.phase === 'claim' && !!view.state.can?.chi.length;
+    } else if (this.kind === 'bluff') {
+      const ready = same && !game.auto && next.phase === 'play' && was.phase === 'play';
+      state.sel = ready ? was.sel : [];
+      state.claim = ready ? was.claim : '';
     } else {
       // 桌上的牌变了，上一次的提示就作废；自己刚走完一手，选着的也放下
       const acted = was.turn === view.eye && next.turn !== view.eye;

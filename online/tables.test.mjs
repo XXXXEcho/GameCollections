@@ -42,7 +42,7 @@ async function setup(t, config = {}) {
 }
 // 照着自己收到的那份局面，按规则挑一手
 function pick(view) {
-  const game = new rules[view.kind === 'mahjong' ? 'Mahjong' : 'Guandan']({}), k = view.seat, s = view.state;
+  const game = new rules[{ mahjong: 'Mahjong', guandan: 'Guandan', bluff: 'Bluff' }[view.kind]]({}), k = view.seat, s = view.state;
   Object.assign(game, view.meta, { me: k, state: s, paid: {} });
   if (view.kind === 'mahjong') {
     if (s.phase === 'offer' && s.offer) return ['yes'];
@@ -51,6 +51,11 @@ function pick(view) {
     return null;
   }
   if (view.over) return null;
+  if (view.kind === 'bluff') {
+    if (s.phase === 'ask') return [game.amount(k, s.rank) + s.laid.length > 4 || Math.random() < .2 ? 'doubt' : 'trust'];
+    const move = s.phase === 'play' && game.choose(k);
+    return s.phase !== 'play' ? null : move ? ['play', move] : ['pass'];
+  }
   if (s.tribute) {
     const list = !view.meta.paid && game.choices(k);
     return list ? ['pay', list[0]] : null;
@@ -120,7 +125,7 @@ test('开房：桌主加减人机、朋友换座，只有桌主能开局', async
   assert.equal(friend.view.seat, 2);
 });
 
-for (const kind of ['guandan', 'mahjong']) test('真人加人机能一局接一局打完：' + kind, { timeout: 60000 }, async t => {
+for (const kind of ['guandan', 'mahjong', 'bluff']) test('真人加人机能一局接一局打完：' + kind, { timeout: 60000 }, async t => {
   const { join, table } = await setup(t), errors = [], host = await join(1, { how: 'new', kind }), code = host.enter.code;
   const all = [host, await join(2, { how: 'code', code }), await join(3, { how: 'code', code })];
   let rounds = 0;
@@ -129,13 +134,13 @@ for (const kind of ['guandan', 'mahjong']) test('真人加人机能一局接一�
   let over = false;
   const { game } = table(code), end = game.changed;
   game.changed = () => {
-    const now = !!game.state.over;
+    const now = kind === 'bluff' ? game.state.phase === 'over' : !!game.state.over;
     if (now && !over) rounds++;
     over = now;
     end();
   };
   all.forEach(p => autoplay(p, errors));
-  assert(await until(() => rounds >= 3, 45000), '没打完三局，' + JSON.stringify([game.state.phase, game.state.turn, game.state.tribute, table(code).wait]));
+  assert(await until(() => rounds >= 3, 45000), '没打完三局，' + JSON.stringify([game.state.phase, game.state.turn, game.state.tribute, table(code)?.wait?.who]));
   assert.deepEqual(errors.filter(e => !/慢了一步|现在不能/.test(e)), []);
   if (kind === 'mahjong') assert.equal(game.points.reduce((a, b) => a + b, 0), 0);
 });
@@ -267,4 +272,100 @@ test('互动：全桌都收到，人机会回，乱发和刷屏挡掉，旁观�
     assert((await mate.do('chat', bad)).error, JSON.stringify(bad));
   await mate.do('stand');
   assert.match((await mate.do('chat', { type: 'say', what: 'hello' })).error, /坐下来/);
+});
+
+// 唬牌
+async function bluffTable(t, config) {
+  const { join, table } = await setup(t, config), host = await join(1, { how: 'new', kind: 'bluff' }), code = host.enter.code;
+  const all = [host, await join(2, { how: 'code', code }), await join(3, { how: 'code', code }), await join(4, { how: 'code', code })];
+  await host.do('start');
+  await until(() => all.every(p => p.view.state));
+  const { game } = table(code), lead = game.state.turn;
+  clearTimeout(game.timer);
+  return { all, game, lead, join, code, table: table(code), at: k => all.find(p => p.view.seat === (lead + k) % 4) };
+}
+const card = /^(\d+|[AJQK])[shcd]$/;
+
+test('唬牌：匹配四个真人开局，只看得见自己的牌，扣下的牌掀开才亮', async t => {
+  const { join, table } = await setup(t), players = [];
+  for (const id of [1, 2, 3, 4]) players.push(await join(id, { how: 'match', kind: 'bluff' }));
+  assert.equal(new Set(players.map(p => p.enter.code)).size, 1);
+  assert(await until(() => players.every(p => p.view.state)));
+  assert.deepEqual(players.map(p => p.view.face).sort(), [0, 1, 2, 3]);
+  const { game } = table(players[0].enter.code), lead = game.state.turn, me = players.find(p => p.view.seat === lead), rest = players.filter(p => p !== me);
+  const honest = view => [0, 1, 2, 3].forEach(k => {
+    assert.equal(view.state.hands[k].length, game.state.hands[k].length);
+    assert(view.state.hands[k].every(c => card.test(c) === (k === view.seat)));
+  });
+  players.forEach(p => honest(p.view));
+  assert(rest.every(p => p.view.state.phase === 'wait'));
+  assert((await rest[0].do('order', { kind: 'play', data: { cards: [rest[0].view.state.hands[rest[0].view.seat][0]], rank: 'K' } })).error);
+  const mine = me.view.state.hands[lead], cards = [mine[0], mine[12]], rank = '7';
+  assert((await me.do('order', { kind: 'play', data: { cards, rank } })).ok);
+  await until(() => rest.every(p => p.view.state.phase === 'ask'));
+  for (const p of players) {
+    assert.equal(p.view.state.laid.length, 2);
+    assert(!JSON.stringify([p.view.state.pile, p.view.state.laid, p.view.meta]).match(/"(\d+|[AJQK])[shcd]"/), '扣着的牌漏出去了');
+  }
+  assert.equal(me.view.state.phase, 'wait');
+  assert((await me.do('order', { kind: 'doubt' })).error, '不能掀自己');
+  const before = rest[0].view.state.hands[lead];
+  assert((await rest[0].do('order', { kind: 'trust' })).ok);
+  await until(() => rest[0].view.state.phase === 'wait');
+  assert.equal(rest[1].view.state.phase, 'ask');
+  assert((await rest[1].do('order', { kind: 'doubt' })).ok);
+  assert((await rest[2].do('order', { kind: 'doubt' })).error, '慢一步的不算');
+  await until(() => players.every(p => p.view.state.phase === 'open'));
+  for (const p of players) assert.deepEqual(p.view.state.laid, cards);
+  // 收回去以后又认不出来
+  const tags = cards.map(c => rest[0].view.meta.tags[c]);
+  await until(() => players.every(p => p.view.state.phase !== 'open'));
+  players.forEach(p => honest(p.view));
+  const back = rest[0].view.state.hands[lead];
+  assert.equal(back.length, 13);
+  assert.deepEqual([...back].sort(), [...before, ...tags].sort());
+  assert.deepEqual(rest[0].view.meta.tags, {});
+  assert.equal(game.state.turn, rest[1].view.seat);
+  assert.equal(game.caught[lead], 1);
+});
+
+test('唬牌：不合规矩的牌不认；有人先表态，剩下的人接着原来的钟', async t => {
+  const { at, game, lead, table } = await bluffTable(t), first = at(0), hand = first.view.state.hands[lead], other = game.state.hands[(lead + 1) % 4][0];
+  for (const data of [null, 'x', {}, { cards: [] }, { cards: 'As', rank: 'A' }, { cards: [hand[0], hand[0]], rank: '7' }, { cards: [other], rank: '7' }, { cards: hand.slice(0, 5), rank: '7' }, { cards: [hand[0]], rank: '1' }, { cards: [hand[0]] }])
+    assert((await first.do('order', { kind: 'play', data })).error, JSON.stringify(data));
+  assert((await first.do('order', { kind: 'pass' })).error, '起头不能不跟');
+  assert.equal(game.state.hands[lead].length, 13);
+  await first.do('order', { kind: 'play', data: { cards: [hand[0]], rank: 'K' } });
+  await until(() => at(1).view.state.phase === 'ask');
+  const { deadline } = table.wait;
+  await wait(80);
+  await at(1).do('order', { kind: 'trust' });
+  await until(() => at(1).view.state.phase === 'wait');
+  assert(Math.abs(table.wait.deadline - deadline) < 5, '钟又从头走了');
+  await at(2).do('order', { kind: 'trust' });
+  await at(3).do('order', { kind: 'trust' });
+  await until(() => at(1).view.state.phase === 'play');
+  // 跟的人报什么都算这一圈的点数
+  await at(1).do('order', { kind: 'play', data: { cards: [at(1).view.state.hands[(lead + 1) % 4][0]], rank: 'A' } });
+  assert.equal(game.state.rank, 'K');
+});
+
+test('唬牌：没表态当信了，不出牌才算没动；走了人由人机接着拿主意', async t => {
+  const { at, game, lead, table, all } = await bluffTable(t, { limits: { play: 60000, doubt: 60 } }), hand = at(0).view.state.hands[lead];
+  await at(0).do('order', { kind: 'play', data: { cards: [hand[0]], rank: 'K' } });
+  assert(await until(() => game.state.phase === 'play' && game.state.turn === (lead + 1) % 4));
+  assert(table.seats.every(p => !p.away && !p.misses));
+  await at(1).do('leave');
+  assert(await until(() => table.seats[(lead + 1) % 4].bot && (game.state.turn !== (lead + 1) % 4 || game.state.phase !== 'play')));
+  assert.deepEqual(table.seats.map(p => p.face).sort(), [0, 1, 2, 3], '唬牌只有四个人的配音');
+  assert(await until(() => !['wait'].includes(game.state.phase)));
+  // 站起来的人看得见自己那家的牌，不能替他拿主意
+  const away = at(3);
+  await away.do('stand');
+  await until(() => away.view.seat < 0);
+  assert.equal(away.view.face, 0);
+  assert(['wait', 'open'].includes(away.view.state.phase));
+  assert(away.view.state.hands[(lead + 3) % 4].every(c => card.test(c)));
+  assert((await away.do('order', { kind: 'doubt' })).error);
+  assert(all.length);
 });
