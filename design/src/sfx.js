@@ -24,7 +24,7 @@
   }
   // 放一声。take 指定第几个版本，不给就轮着来；wait 晚几秒；pan 左右
   cue(name, { level = 1, rate = 1, wait = 0, pan = 0, take } = {}) {
-    const A = this.snd; if (!A || A.off || this.auto || this.city3d || !A.ctx || document.hidden) return 0; if (A.ctx.state !== 'running' && performance.now() - A.tap > 1500) return 0; if (A.log.length < 4000) A.log.push(name); const l = A.bank[name]; if (!l) { if (A.names && !A.names.includes(name)) console.error('没有这个声音：' + name); return 0; }
+    const A = this.snd; if (!A || A.off || this.auto || this.city3d || !A.ctx || document.hidden || this.E.rush) return 0; if (A.ctx.state !== 'running' && performance.now() - A.tap > 1500) return 0; if (A.log.length < 4000) A.log.push(name); const l = A.bank[name]; if (!l) { if (A.names && !A.names.includes(name)) console.error('没有这个声音：' + name); return 0; }
     const n = take == null ? (A.turn[name] = (A.turn[name] == null ? Math.floor(Math.random() * l.length) : A.turn[name] + 1) % l.length) : Math.max(0, Math.min(l.length - 1, take)), b = l[n], c = A.ctx, s = new AudioBufferSourceNode(c, { buffer: b, playbackRate: rate * (take == null ? 0.98 + Math.random() * 0.04 : 1) }), g = new GainNode(c, { gain: level });
     s.connect(g); if (pan) g.connect(new StereoPannerNode(c, { pan })).connect(A.bus); else g.connect(A.bus); s.start(c.currentTime + Math.max(0, wait)); return b.duration / rate;
   }
@@ -44,8 +44,8 @@
   }
   // 让 p 说一句。show 管气泡写不写；wait 晚几秒。一次只有一个人说，排太久就只留气泡。别人的零碎话少说几句，免得吵
   speak(p, key, show = true, wait = 0) {
-    const W = this.words()[p.cast || 'amin'], l = W && W[key]; if (!l) return; const A = this.snd, k = p.cast + key, n = A ? (A.said[k] = ((A.said[k] == null ? Math.floor(Math.random() * l.length) : A.said[k] + 1) % l.length)) : 0; if (show) p.say = l[n];
-    if (!A || !A.ctx || this.auto || this.city3d || (p.i && !show && /^(buy|up|lap|turn)$/.test(key) && Math.random() < 0.4)) return; const now = A.ctx.currentTime, at = Math.max(now + wait, A.free), f = this.from(p); if (at - now - wait > (this.E.rate > 1 ? 0.4 : 1.4)) return; const d = this.utter(p.cast, key, n, { wait: at - now, pan: f.pan, level: (p.i ? 0.85 : 1) * Math.max(0.7, f.level) }); if (d) A.free = at + d + 0.05;
+    const W = this.words()[p.cast || 'amin'], l = W && W[key]; if (!l) return; const A = this.snd, k = p.cast + key, n = A ? (A.said[k] = ((A.said[k] == null ? Math.floor(Math.random() * l.length) : A.said[k] + 1) % l.length)) : 0; if (show) p.say = l[n]; if (this.E.rush) return;
+    if (!A || !A.ctx || this.auto || this.city3d || (p.i !== this.me && !show && /^(buy|up|lap|turn)$/.test(key) && Math.random() < 0.4)) return; const now = A.ctx.currentTime, at = Math.max(now + wait, A.free), f = this.from(p); if (at - now - wait > (this.E.rate > 1 ? 0.4 : 1.4)) return; const d = this.utter(p.cast, key, n, { wait: at - now, pan: f.pan, level: (p.i !== this.me ? 0.85 : 1) * Math.max(0.7, f.level) }); if (d) A.free = at + d + 0.05;
   }
   utter(id, key, n, { wait = 0, pan = 0, level = 1 } = {}) {
     const A = this.snd, V = A.cast[id]; if (A.off || !V || !V.audio || document.hidden || (A.ctx.state !== 'running' && performance.now() - A.tap > 1500)) return 0; const l = V.list[key]; if (!l) return 0; const c = A.ctx, [from, long] = l[n % l.length], s = new AudioBufferSourceNode(c, { buffer: V.audio }), g = new GainNode(c, { gain: level }), at = c.currentTime + wait;
@@ -55,7 +55,7 @@
   }
   // 规则代码里喊的老名字，换成这一套
   fx(name, v) {
-    const A = this.snd; if (!A || this.auto || this.city3d) return; const r = this.E.rate || 1, me = this.P4 && this.P4[0];
+    const A = this.snd; if (!A || this.auto || this.city3d) return; const r = this.E.rate || 1, me = this.P4 && this.self();
     if (name === 'dice') { this.cue('shake', { rate: r > 1 ? 1.3 : 1 }); (this.dice ? this.dice.v : [1]).forEach((_, i) => this.cue('land', { wait: (0.6 + i * 0.1) / r, level: 1 - i * 0.15 })); }
     else if (name === 'hop') { if (this.race) this.cue('row'); else this.cue('hop', { take: Math.min(9, A.n++) }); }
     else if (name === 'coin') this.cue(v >= 300 ? 'coin3' : v >= 100 ? 'coin2' : 'coin1');
@@ -71,13 +71,13 @@
   // 选人时自报家门。换人就打断上一个
   hello(id) { const A = this.snd; if (!A || !A.ctx) return; const t = A.ctx.currentTime; if (A.talk) { A.talk[1].gain.setTargetAtTime(0, t, 0.02); A.talk[0].stop(t + 0.1); } this.utter('hi', id, 0, { wait: 0.1 }); this.fetchVoice(id); }
   // 街闻和全屏大卡，各有开场的声音
-  omen(id) { const to = { morning: 'bell', tea: 'bell', night: 'tense', seal: 'gavel', rain: 'thunder', fair: 'fair', build: 'build1', harvest: 'harvest', typhoon: 'c_storm', trader: 'shop', lamps: 'lamps', vacant: 'gavel', feast: 'feast', dark: 'dark', crackers: 'c_fire', porridge: 'feast', dragon: 'fair', count: 'lamps', fishball: 'c_stall', quest: 'quest', duel: 'stage' }[id]; if (to) this.cue(to, { wait: 0.16 }); }
+  omen(id) { const to = { morning: 'bell', tea: 'bell', night: 'tense', seal: 'gavel', rain: 'thunder', fair: 'fair', build: 'build1', harvest: 'harvest', typhoon: 'c_storm', trader: 'shop', lamps: 'lamps', vacant: 'gavel', feast: 'feast', dark: 'dark', crackers: 'c_fire', porridge: 'feast', dragon: 'fair', count: 'lamps', fishball: 'c_stall', quest: 'quest', duel: 'stage', jail: 'jail', level: 'grab' }[id]; if (to) this.cue(to, { wait: 0.16 }); }
   // 每一帧看一眼局面，哪里变了就在哪里出声：脚落地、换表情、开口、路人跟上、竞价、天色
   listen() {
     const A = this.snd; if (!A || !A.ctx || this.auto || this.city3d || !this.P4) return; const E = this.E, s = this.state, r = E.rate || 1; let wheel = '';
     this.P4.forEach((p) => {
       const q = A.seen[p.i] || (A.seen[p.i] = {}), foot = this.mode(p) === 'foot', f = p.going ? this.from(p) : null; if (!A.cast[p.cast]) this.fetchVoice(p.cast);
-      if (p.on && !q.on) { A.n = 0; if (p.i && Math.random() < 0.35) this.speak(p, 'turn', false, 0.1); }
+      if (p.on && !q.on) { A.n = 0; if (p.i !== this.me && Math.random() < 0.35) this.speak(p, 'turn', false, 0.1); }
       if (p.going) { if (foot) { const h = Math.floor(p.step * 2); if (h !== q.half) this.cue(p.cast + '_step', { pan: f.pan, level: f.level }); q.half = h; } else wheel = p.ride; } else q.half = -1;
       const dip = this.C[p.pos].dip > 0; if (dip && !q.dip) this.cue('stone'); q.dip = dip; q.on = p.on;
     });
@@ -98,7 +98,7 @@
       ['掷骰走路', '', [['turn', '轮到你'], ['dice1', '掷一颗'], ['dice3', '掷三颗'], ['steps', '一格一格走'], ['stone', '停下'], ['lap', '路过南门兜'], ['gate', '过牌坊']]], ['车', '', [['bikebell', '买自行车'], ['beep', '买小电驴'], ['horn', '买小汽车'], ['r_bike', '骑自行车'], ['r_scooter', '骑小电驴'], ['r_car', '开小汽车'], ['flat', '爆胎'], ['mend', '修车'], ['gas', '加油']]],
       ['钱', '', [['coin1', '收一点'], ['coin2', '收一百多'], ['coin3', '收大钱'], ['spill', '铜钱飞过去'], ['pay', '付钱']]], ['铺子', '', [['buy', '买下，盖平房'], ['build2', '盖木楼'], ['build3', '盖洋楼'], ['build4', '地标落成'], ['whole', '集齐一条街'], ['grab', '强买'], ['down', '拆楼']]], ['竞价', '', [['bid', '加价'], ['gavel0', '第一次'], ['gavel1', '第二次'], ['gavel2', '成交']]],
       ['手牌', '', [['flip', '翻牌'], ['draw', '拿牌'], ['c_walk', '抄近巷'], ['c_umbrella', '油纸伞'], ['c_calm', '太平燕'], ['c_half', '算他的'], ['c_swap', '借过借过'], ['c_stall', '鱼丸摊'], ['c_fire', '串炮'], ['fuse', '引线'], ['boom', '炮炸了'], ['c_fix', '翻修石板'], ['c_pool', '凑份子'], ['c_mom', '喊你吃饭'], ['c_sweet', '茉莉飘香'], ['c_nail', '撒钉子'], ['c_tow', '拖车'], ['c_storm', '台风']]],
-      ['地方', '', [['shop', '百货行'], ['garage', '车行'], ['stage', '戏台划拳'], ['opera', '戏园开演'], ['spa', '温泉'], ['bus', '搭车'], ['boat', '搭船'], ['news', '翻街闻'], ['quest', '委托办成']]], ['路人', '', [['p_luck', '送财依伯'], ['p_debt', '讨债先生'], ['p_mason', '包工头'], ['p_thief', '扒手']]],
+      ['地方', '', [['shop', '百货行'], ['garage', '车行'], ['stage', '戏台划拳'], ['opera', '戏园开演'], ['spa', '温泉'], ['sick', '送医院'], ['jail', '进警局'], ['free', '交钱出来'], ['bus', '搭车'], ['boat', '搭船'], ['news', '翻街闻'], ['quest', '委托办成']]], ['路人', '', [['p_luck', '送财依伯'], ['p_debt', '讨债先生'], ['p_mason', '包工头'], ['p_thief', '扒手']]],
       ['天色和日子', '', [['morning', '天亮'], ['night', '天黑打更'], ['thunder', '下雨'], ['fair', '赶集'], ['harvest', '好收成'], ['parade', '花灯队'], ['dark', '全街熄灯'], ['feast', '开席'], ['tense', '最后三轮'], ['a_day', '白天的街'], ['a_night', '夜里的街'], ['a_rain', '雨声']]], ['小戏和收市', '', [['ready', '龙舟倒数'], ['go', '开划'], ['row', '划一桨'], ['lantern', '数灯笼'], ['scoop', '捞到鱼丸'], ['scoopgold', '捞到金的'], ['miss', '没捞到'], ['good', '答对了'], ['win', '你赢了'], ['lose', '没赢']]],
       ['按钮', '', [['tap', '按一下'], ['page', '翻街册'], ['shut', '关上'], ['paper', '递地契'], ['choose', '摆出选项'], ['zoom', '放大']]]];
   }

@@ -270,7 +270,7 @@ function start(game) {
   }
   const icons = {
     go: ['起', '#e2553f'], event: ['?', '#4b9be0'], card: ['牌', '#d9649a'], ride: ['站', '#ef8a3c'], spa: ['泉', '#2fa8b8'],
-    gate: ['坊', '#8a6fc0'], fork: ['桥', '#ef8a3c'], shop: ['购', '#e8893a'], garage: ['车', '#3f86c9'], stage: ['戏', '#c5405a'], biz: ['地', '#38a37f']
+    gate: ['坊', '#8a6fc0'], fork: ['桥', '#ef8a3c'], shop: ['购', '#e8893a'], garage: ['车', '#3f86c9'], stage: ['戏', '#c5405a'], clinic: ['医', '#d8392f'], jail: ['警', '#34508a'], biz: ['地', '#38a37f']
   };
   const written = [];
   function write(cell, i) {

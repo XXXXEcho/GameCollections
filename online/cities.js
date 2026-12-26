@@ -163,7 +163,7 @@ function fuzhou(make) {
     levels: [cottage, shophouse, villa, pavilion],
     // 店面和大地皮：底子用哪种房子，招牌什么颜色
     sites: {
-      shop: [shophouse, '#e8893a'], garage: [villa, '#3f86c9'], stage: [pavilion, '#c5405a'],
+      shop: [shophouse, '#e8893a'], garage: [villa, '#3f86c9'], stage: [pavilion, '#c5405a'], clinic: [villa, '#d8392f'], jail: [villa, '#34508a'],
       inn: [shophouse, '#8a5fb5'], opera: [pavilion, '#d0452f'], tea: [cottage, '#4f9a57'], yard: [villa, '#b3742c']
     },
     tree(g, x, z, size) {

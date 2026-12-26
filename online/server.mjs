@@ -4,6 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { Server } from 'socket.io';
 import { connectRooms } from './rooms.mjs';
 import { connectTables } from './tables.mjs';
+import { connectTycoon, versionOf } from './tycoon.mjs';
 import { source } from './rules.mjs';
 import { send as deliver } from './send.mjs';
 
@@ -48,6 +49,9 @@ const publicFiles = new Map([
   ['/voices/bluff/lines.json', ['application/json', 'voices/bluff/lines.json']],
   ['/voices/mahjong/lines.json', ['application/json', 'voices/mahjong/lines.json']],
   ['/voices/tycoon/lines.json', ['application/json', 'voices/tycoon/lines.json']],
+  ['/tycoon.js', ['text/javascript', 'tycoon.js']],
+  ['/tycoon.css', ['text/css', 'tycoon.css']],
+  ['/wire.mjs', ['text/javascript', 'wire.mjs']],
   ['/toy.js', ['text/javascript', 'toy.js']],
   ['/maps.mjs', ['text/javascript', 'maps.mjs']],
   ['/sheet.html', ['text/html', '../design/preview/sheet.html']]
@@ -63,6 +67,10 @@ function readPage(name) {
   if (solo.test(name)) {
     page = page.replace('<script src="./support.js">',
       '<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1">\n<script src="/fit.js"></script>\n$&');
+  }
+  // 大富翁进门先问开房还是自己练。版本号和服务器上当裁判的那份规则对得上才能同桌
+  if (/^Tycoon/.test(name)) {
+    page = page.replace('<script src="./support.js">', '<script>window.tycoonVersion = "' + versionOf(page) + '"; window.tycoonGate = game => import("/tycoon.js").then(m => m.gate(game));</script>\n$&');
   }
   // 单机对局沿用画板的手绘场景，只有电视演示页加载 3D 渲染器。
   if (name === 'TvTycoon.dc.html') {
@@ -84,7 +92,8 @@ const server = createServer((req, res) => {
     // 大厅输房号：是牌桌就去牌桌，不然按飞行棋的房号进
     if (pathname === '/join') {
       const code = /^[0-9]{4}$/.exec(searchParams.get('join') || '')?.[0] || '', kind = cards.kindOf(code);
-      res.writeHead(302, { Location: kind ? '/play?game=' + kind + '&room=' + code : '/table?join=' + code, 'Cache-Control': 'no-store' });
+      const rich = tycoon.has(code) && '/TycoonPortrait.dc.html?room=' + code;
+      res.writeHead(302, { Location: rich || (kind ? '/play?game=' + kind + '&room=' + code : '/table?join=' + code), 'Cache-Control': 'no-store' });
       return res.end();
     }
     if (pathname === '/tycoon.html') return send('text/html', withLoading(readPage('Tycoon.dc.html')));
@@ -115,9 +124,10 @@ const io = new Server(server, {
   pingInterval: 10000, pingTimeout: 10000, maxHttpBufferSize: 8192,
   allowRequest: (req, done) => done(null, !req.headers.origin || req.headers.origin === 'http://' + req.headers.host)
 });
-// 房号两边不重
-const rooms = connectRooms(io, addresses, { taken: code => cards.has(code) });
-const cards = connectTables(io, addresses, { taken: code => rooms.has(code) });
+// 房号三边不重
+const rooms = connectRooms(io, addresses, { taken: code => cards.has(code) || tycoon.has(code) });
+const cards = connectTables(io, addresses, { taken: code => rooms.has(code) || tycoon.has(code) });
+const tycoon = connectTycoon(io, addresses, { taken: code => rooms.has(code) || cards.has(code) });
 server.listen(port, '0.0.0.0', () => {
   console.log('凑一桌 http://127.0.0.1:' + port);
   addresses.forEach(a => console.log(a.name, a.origin));

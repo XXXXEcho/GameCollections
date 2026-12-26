@@ -20,6 +20,7 @@ const sets = [
   ['亏了钱，委屈又心疼，叹着气说，每句单独说，说完停一停。', ['rent', 'again', 'taken', 'lose', 'share', 'last']],
   ['突然被吓了一大跳，惊慌地喊出来，每句单独喊，喊完停一停。', ['fire', 'pass', 'boom', 'flat', 'pest']],
   ['平常说话，轻松自在，每句单独说，说完停一停。', ['guard', 'ball', 'mom']],
-  ['第一次见面，大大方方介绍自己，有精神。', ['hi']]
+  ['第一次见面，大大方方介绍自己，有精神。', ['hi']],
+  ['被送进医院或警局，又委屈又无奈，每句单独说，说完停一停。', ['sick', 'jail', 'out']]
 ];
 export const scripts = id => sets.map(([tone, keys]) => ({ tone, lines: keys.flatMap(key => (words[id][key] || []).map(text => [key, text])) }));

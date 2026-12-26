@@ -1,10 +1,22 @@
-  flag(E, c) {
-    const [px, py] = c.plot, pl = c.own >= 0 && !this.dark ? this.P4[c.own] : null, F = E.frame(px, py, 0, E.face, 1), S = E.S;
-    if (pl) { const a = F.q(0.4, 0.4, 0.07), b = F.q(0.4, 0.4, 0.66), w = Math.sin(E.t * 4 + px) * S * 0.03; E.line([a, b], '#5b3a22', S * 0.03); E.poly([b, [b[0] + S * 0.28, b[1] + S * 0.06 + w], [b[0] + S * 0.26, b[1] + S * 0.24 + w], [b[0], b[1] + S * 0.2]], this.hue(pl)); }
+  // 屋顶上的头像牌：谁的铺挂谁的脸，自己的镶金边、大一号。镜头拉远时只挂自己的，别人的看屋顶颜色。z 是杆子插在多高
+  mug(p) {
+    const box = this.mugs || (this.mugs = {}), m = box[p.cast]; if (m) return m.ok ? m.cv : null; const src = this.portrait(p.cast, '', true); if (!src) return null; const n = (box[p.cast] = { ok: false, cv: document.createElement('canvas') }), im = new Image(); n.cv.width = n.cv.height = 128;
+    im.onload = () => { const g = n.cv.getContext('2d'); g.beginPath(); g.arc(64, 64, 64, 0, 7); g.clip(); g.fillStyle = p.soft; g.fillRect(0, 0, 128, 128); g.drawImage(im, 0, 0, 128, 128); n.ok = true; }; im.src = src; return null;
+  }
+  // 自己铺子的镶边：金色；小林、阿炮的底色和金太近，用白的
+  trim(p) { return p.cast === 'lin' || p.cast === 'pao' ? '#ffffff' : '#ffd21f'; }
+  // 牌子挂哪：0 屋顶上，1 屋前墙角，2 墙面上。哪个最不挡附近格子的字就用哪个，算一次记住
+  perch(E, c, at, z) {
+    const m = this.perches || (this.perches = {}), key = c.i + '|' + z; if (m[key] != null) return m[key]; const S = E.S, u = E.P(0, 0, 0), rel = (x, y, h) => { const p = E.P(x, y, h); return [(p[0] - u[0]) / S, (p[1] - u[1]) / S]; }, F = [[at[0], at[1], z, 0.32], [at[0] + 0.43, at[1] + 0.43, 0.02, 0.36], [at[0], at[1], 0.12, 0.36]], cost = F.map(([x, y, h, up], i) => { const p = rel(x, y, h); let n = [0, 0.03, 0.06][i]; this.C.forEach((t) => { if (t.type === 'road') return; const q = rel(t.x, t.y + 0.1, 0.13), w = 0.29 + 0.44 - Math.abs(p[0] - q[0]), v = 0.29 + 0.26 - Math.abs(p[1] - up - q[1]); if (w > 0 && v > 0) n += w * v; }); return n; });
+    return (m[key] = cost.indexOf(Math.min(...cost)));
+  }
+  crest(E, c, at, z) {
+    const pl = c.own >= 0 && !this.dark ? this.P4[c.own] : null; const mine = c.own === this.me; if (!pl || (this.far4 && !mine)) return; const S = E.S, g = E.g, k = c.grow == null ? 1 : Math.max(0.01, c.grow), spot = this.perch(E, c, at, z), a = spot === 1 ? E.frame(at[0], at[1], 0, E.face, 1).q(0.43, 0.43, 0.02) : E.P(at[0], at[1], (spot ? 0.12 : z) * k), r = Math.max(10, S * (mine ? 0.27 : 0.235)) * k, p = [a[0], a[1] - r * (spot ? 1.45 : 1.25)], cv = this.mug(pl);
+    E.line([a, p], '#3a2430', S * 0.05); E.oval(p, r * 1.3, r * 1.3, '#3a2430'); if (mine) E.oval(p, r * 1.22, r * 1.22, this.trim(pl)); E.oval(p, r * (mine ? 1.1 : 1.22), r * (mine ? 1.1 : 1.22), pl.bg); if (cv) g.drawImage(cv, p[0] - r, p[1] - r, r * 2, r * 2); else E.oval(p, r, r, pl.soft);
   }
   house(E, c, night) {
-    const [px, py] = c.plot, F = E.frame(px, py, 0, E.face, 1), { front, side, box, top, q } = F, S = E.S, lv = c.lv, pl = c.own >= 0 && !this.dark ? this.P4[c.own] : null;
-    if (lv) box(-0.45, -0.45, 0, 0.45, 0.45, 0.05, '#b89f78', '#ecd9ae'); else { box(-0.42, -0.42, 0, 0.42, 0.42, 0.02, '#7f9a4f', '#9dbd68'); const w = 0.33; E.g.setLineDash([S * 0.09, S * 0.09]); E.line([q(-w, w, 0.025), q(w, w, 0.025), q(w, -w, 0.025), q(-w, -w, 0.025), q(-w, w, 0.025)], '#6f8c42', Math.max(1, S * 0.03)); E.g.setLineDash([]); } // 空地是草地，不和路格混
+    const [px, py] = c.plot, F = E.frame(px, py, 0, E.face, 1), { front, side, box, top, q } = F, S = E.S, lv = c.lv, pl = c.own >= 0 && !this.dark ? this.P4[c.own] : null, roof = pl ? pl.bg : '#6d6470';
+    if (lv) box(-0.45, -0.45, 0, 0.45, 0.45, 0.05, pl ? pl.bg : '#b89f78', pl ? pl.rim : '#ecd9ae'); else { box(-0.42, -0.42, 0, 0.42, 0.42, 0.02, '#7f9a4f', '#9dbd68'); const w = 0.33; E.g.setLineDash([S * 0.09, S * 0.09]); E.line([q(-w, w, 0.025), q(w, w, 0.025), q(w, -w, 0.025), q(-w, -w, 0.025), q(-w, w, 0.025)], '#6f8c42', Math.max(1, S * 0.03)); E.g.setLineDash([]); } // 空地是草地，不和路格混
     if (!lv) return;
     const k = c.grow, B = E.frame(px, py, 0.07 + (k < 1 ? (1 - k) * 0.7 : 0), E.face, Math.max(0.02, k)), glow = night > 0.35, win = glow ? '#ffd873' : '#37607a', q2 = B.q;
     const pane = (u0, z0, u1, z1, v) => { B.front(u0 - 0.02, z0 - 0.02, u1 + 0.02, z1 + 0.02, v, '#fff3da', 0.96); B.front(u0, z0, u1, z1, v + 0.002, win, 1); E.line([q2((u0 + u1) / 2, v + 0.002, z0), q2((u0 + u1) / 2, v + 0.002, z1)], '#fff3da', S * 0.014); };
@@ -15,31 +27,31 @@
       B.front(-0.36, 0, 0.36, 0.46, 0.25, '#fdf6e6'); B.front(-0.36, 0, 0.36, 0.07, 0.252, '#9c9086');
       B.front(-0.1, 0, 0.1, 0.32, 0.254, '#8f6252', 1); E.line([q2(0, 0.256, 0), q2(0, 0.256, 0.32)], '#7a3a2e', S * 0.014);
       pane(-0.3, 0.14, -0.17, 0.3, 0.252); pane(0.17, 0.14, 0.3, 0.3, 0.252);
-      B.gable(-0.37, -0.32, 0.37, 0.33, 0.44, 0.26, '#6d6470'); B.saddle(0.36, 0.07, -0.32, 0.28, 0.42, 0.34, '#fdf6e6', '#4a4048');
+      B.gable(-0.37, -0.32, 0.37, 0.33, 0.44, 0.26, roof); B.saddle(0.36, 0.07, -0.32, 0.28, 0.42, 0.34, '#fdf6e6', '#4a4048');
       hang(-0.135, 0.33, 0.33, 0.045); hang(0.135, 0.33, 0.33, 0.045);
     } else if (lv === 2) {
       B.saddle(-0.44, 0.07, -0.34, 0.28, 0.86, 0.34, '#fdf6e6', '#4a4048');
       B.front(-0.37, 0, 0.37, 0.92, 0.25, '#bf7c43');
       for (let i = -3; i <= 3; i++) E.line([q2(i * 0.105, 0.252, 0), q2(i * 0.105, 0.252, 0.42)], '#8a5128', S * 0.016);
       B.front(-0.1, 0, 0.1, 0.36, 0.254, '#8a5140', 1); if (glow) { B.front(-0.33, 0.1, -0.14, 0.32, 0.254, '#ffd873', 1); B.front(0.14, 0.1, 0.33, 0.32, 0.254, '#ffd873', 1); }
-      E.poly([q2(-0.42, 0.25, 0.54), q2(0.42, 0.25, 0.54), q2(0.42, 0.42, 0.43), q2(-0.42, 0.42, 0.43)], E.shade('#6d6470', B.FV + 0.08)); E.line([q2(-0.42, 0.42, 0.43), q2(0.42, 0.42, 0.43)], '#4a4048', S * 0.03);
+      E.poly([q2(-0.42, 0.25, 0.54), q2(0.42, 0.25, 0.54), q2(0.42, 0.42, 0.43), q2(-0.42, 0.42, 0.43)], E.shade(roof, B.FV + 0.08)); E.line([q2(-0.42, 0.42, 0.43), q2(0.42, 0.42, 0.43)], '#4a4048', S * 0.03);
       pane(-0.31, 0.62, -0.15, 0.82, 0.252); pane(-0.08, 0.62, 0.08, 0.82, 0.252); pane(0.15, 0.62, 0.31, 0.82, 0.252);
-      B.gable(-0.38, -0.34, 0.38, 0.34, 0.9, 0.26, '#6d6470'); B.saddle(0.37, 0.07, -0.34, 0.28, 0.86, 0.34, '#fdf6e6', '#4a4048');
+      B.gable(-0.38, -0.34, 0.38, 0.34, 0.9, 0.26, roof); B.saddle(0.37, 0.07, -0.34, 0.28, 0.86, 0.34, '#fdf6e6', '#4a4048');
       hang(-0.3, 0.4, 0.33, 0.05); hang(0.3, 0.4, 0.33, 0.05); hang(0, 0.4, 0.35, 0.04);
     } else if (lv === 3) {
-      B.box(-0.38, -0.36, 0, 0.38, 0.28, 1.24, '#c07a62', '#e9d3b0');
+      B.box(-0.38, -0.36, 0, 0.38, 0.28, 1.24, '#c07a62', pl ? pl.bg : '#e9d3b0');
       [0, 0.42, 0.82, 1.18].forEach((z) => { B.front(-0.39, z, 0.39, z + 0.055, 0.29, '#fff3da'); B.side(-0.36, z, 0.29, z + 0.055, 0.39, '#fff3da'); });
       [0.12, 0.53, 0.92].forEach((z, r) => { [-0.25, 0, 0.25].forEach((u) => { if (!r && !u) return; pane(u - 0.06, z, u + 0.06, z + 0.2, 0.284); }); [-0.2, 0.06].forEach((v) => paneS(v - 0.06, z, v + 0.06, z + 0.2, 0.384)); });
       B.front(-0.08, 0, 0.08, 0.32, 0.286, '#23525a', 1);
       B.box(-0.2, 0.28, 0.44, 0.2, 0.4, 0.47, '#fff3da'); E.line([q2(-0.2, 0.4, 0.58), q2(0.2, 0.4, 0.58)], '#3b2b2b', S * 0.02); for (let i = 0; i < 6; i++) E.line([q2(-0.2 + i * 0.08, 0.4, 0.47), q2(-0.2 + i * 0.08, 0.4, 0.58)], '#3b2b2b', S * 0.012);
-      const o = c.swap ? [px - 0.04, py] : [px, py - 0.04]; E.drum(o[0], o[1], 0.07 + 1.24 * k, 0.17, 0.2 * k, '#fff3da'); E.drum(o[0], o[1], 0.07 + 1.44 * k, 0.2, 0.18 * k, '#2f8a83', 0.03);
+      const o = c.swap ? [px - 0.04, py] : [px, py - 0.04]; E.drum(o[0], o[1], 0.07 + 1.24 * k, 0.17, 0.2 * k, '#fff3da'); E.drum(o[0], o[1], 0.07 + 1.44 * k, 0.2, 0.18 * k, pl ? pl.bg : '#2f8a83', 0.03);
     } else {
       B.box(-0.44, -0.44, 0, 0.44, 0.4, 0.1, '#d8c3a0', '#efe0bf');
       [[0.36, 0.1, 0.4], [0.28, 0.72, 0.3], [0.2, 1.24, 0.26]].forEach(([r, z, h], n) => {
         B.box(-r, -r, z, r, r, z + h, '#fff3da');
         [-1, -0.34, 0.34, 1].forEach((a) => { B.front(a * (r - 0.02) - 0.02, z, a * (r - 0.02) + 0.02, z + h, r + 0.002, '#c5302a', 0.95); B.side(a * (r - 0.02) - 0.02, z, a * (r - 0.02) + 0.02, z + h, r + 0.002, '#c5302a', 0.82); });
         B.front(-r * 0.24, z + 0.02, r * 0.24, z + h * 0.8, r + 0.004, win, 1); B.side(-r * 0.24, z + 0.02, r * 0.24, z + h * 0.8, r + 0.004, win, glow ? 1 : 0.9);
-        const e = r + 0.12, y = z + h; B.hip(-e, -e, y - 0.03, e, e, y + 0.19, e - r * 0.72, '#17908b');
+        const e = r + 0.12, y = z + h; B.hip(-e, -e, y - 0.03, e, e, y + 0.19, e - r * 0.72, pl ? pl.bg : '#17908b');
         E.line([q2(-e, e, y), q2(e, e, y - 0.0), q2(e, -e, y)], '#f4c95a', S * 0.03);
         [[-e, e], [e, e], [e, -e]].forEach(([u, v]) => { const a = q2(u, v, y); E.line([a, [a[0] + (a[0] > q2(0, 0, y)[0] + 2 ? 1 : a[0] < q2(0, 0, y)[0] - 2 ? -1 : 0) * S * 0.05, a[1] - S * 0.09]], '#f4c95a', S * 0.03); if (n < 2) hang(u * 0.96, v * 0.96, y - 0.16, 0.042); });
       });

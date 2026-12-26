@@ -1,0 +1,187 @@
+import { describe, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { randomBytes } from 'node:crypto';
+import { Server } from 'socket.io';
+import { io as connect } from 'socket.io-client';
+import { connectTycoon, headless, rules } from './tycoon.mjs';
+import { Wire } from './wire.mjs';
+
+const sleep = ms => new Promise(ok => setTimeout(ok, ms));
+// 六件事互不相干，一起跑
+const quick = { awayMs: 5, lateMs: 400, lostMs: 60, limits: { turn: 150, pick: 150, shop: 150, quick: 150, bid: 150, race: 1500, scoop: 1500 } };
+async function until(check, what, ms = 20000) {
+  for (const end = Date.now() + ms; Date.now() < end; await sleep(4)) if (await check()) return;
+  assert.fail('等不到：' + what);
+}
+
+async function setup(t, options = {}) {
+  const http = createServer(), io = new Server(http), service = connectTycoon(io, [], { ...quick, ...options });
+  await new Promise(ok => http.listen(0, '127.0.0.1', ok));
+  const url = 'http://127.0.0.1:' + http.address().port + '/tycoon', sockets = [];
+  t.after(() => { sockets.forEach(s => s.disconnect()); io.close(); http.close(); });
+  // 一台“手机”。pace 是演动画有多慢，idle 是人不动
+  return { service, phone: (name, { pace = 0, idle = false, token = randomBytes(16).toString('hex') } = {}) => {
+    const me = { name, token, idle, redo: 0, said: 0, sums: new Map(), clocks: [] };
+    me.connect = async where => {
+      const socket = me.socket = connect(url, { transports: ['websocket'], forceNew: true, reconnection: false });
+      sockets.push(socket);
+      socket.on('view', v => { me.view = v; });
+      socket.on('redo', () => { me.redo++; });
+      socket.on('oops', text => { me.oops = text; });
+      socket.on('clock', c => me.clocks.push(c));
+      socket.on('step', (n, e) => me.wire?.step(n, e));
+      socket.on('game', g => { me.start(g); });
+      await new Promise(ok => socket.on('connect', ok));
+      const reply = await socket.emitWithAck('enter', { token, name, ...where });
+      me.code = reply.code;
+      return reply;
+    };
+    me.do = (type, data) => me.socket.emitWithAck('do', type, data);
+    me.start = info => {
+      me.over = false;
+      const { socket } = me, wire = me.wire = new Wire(info, (...m) => { if (m[0] === 'sum') me.sums.set(m[1], m[2]); if (m[0] === 'give') me.said++; if (m[0] !== 'live') socket.emit(...m); });
+      const g = me.game = headless(rules().Component), { E } = g, any = n => Math.floor(Math.random() * n);
+      const real = async ms => { E.now += ms / 1000; if (pace && !wire.log[wire.n]) await sleep(ms * pace * Math.random()); };
+      const hold = async v => { if (me.idle) await new Promise(ok => { me.cancel = ok; }); return v; };
+      Object.assign(E, { wait: real, tween: async (ms, step) => { step(.5); await real(ms); step(1); }, coins: () => real(900) });
+      Object.assign(g, {
+        auto: false, answer: () => me.cancel?.(),
+        say: (_, ms) => real(ms || 1100), reveal: (id, o, ms) => real(ms || 1700),
+        show: (title, opts, skip) => hold(skip && Math.random() < .3 ? -1 : any(opts.length)),
+        ask(o) {
+          if (o.phase === 'sheet') return hold({ ok: Math.random() < .8 });
+          if (o.phase === 'shop') { const l = o.shelf.goods.map((q, i) => q.op === 1 ? i : -1).filter(i => i >= 0); return hold(l.length && Math.random() < .6 ? l[any(l.length)] : -1); }
+          const p = g.self(), l = [['roll'], ['roll'], ['roll'], ...p.hand.map(id => ['use', id]), ...p.hand.map(id => ['use', id]), ['pick', 1 + any(6)], ...['tea', 'boat', 'lamp', 'ride'].flatMap(k => [['deal', k, 1], ['deal', k, -1]])].filter(v => g.legal(p, v));
+          return hold(l[any(l.length)]);
+        },
+        sync(o) { if (o?.phase === 'bid' && o.bid?.canC) setImmediate(() => { if (!me.idle) g.offer?.([0, 20, o.bid.canB ? 60 : 20][any(3)]); }); if (o?.over) me.over = true; }
+      });
+      g.join(wire);
+      g.run().catch(error => { me.error = error; });
+    };
+    return me;
+  } };
+}
+// 开一桌，后面的人跟着进
+async function table(env, people, days = 1) {
+  const [host, ...others] = people;
+  assert.equal((await host.connect({ how: 'new' })).error, undefined);
+  for (const p of others) assert.equal((await p.connect({ how: 'code', code: host.code })).error, undefined);
+  assert.equal((await host.do('days', days)).error, undefined);
+}
+const same = people => {
+  const [a, ...rest] = people;
+  assert.ok(a.sums.size > 30, '一局至少三十几个回合，实际 ' + a.sums.size);
+  for (const p of rest) for (const [turn, sum] of p.sums) assert.equal(sum, a.sums.get(turn), p.name + ' 第 ' + turn + ' 回合对不上');
+  for (const p of people) { assert.equal(p.redo, 0); assert.equal(p.error, undefined); assert.equal(p.oops, undefined); }
+};
+
+describe('大富翁开房', { concurrency: true }, () => {
+  test('开房、选人、天数', async t => {
+    const env = await setup(t), a = env.phone('甲'), b = env.phone('甲'), c = env.phone('丙'), d = env.phone('丁'), e = env.phone('戊');
+    assert.match((await a.connect({ how: 'code', code: '0000' })).error, /散了/);
+    a.socket.disconnect();
+    await table(env, [a, b], 3);
+    await until(() => b.view.days === 3, '天数传到');
+    assert.deepEqual(b.view.seats.slice(0, 2).map(p => p.name), ['甲', '甲2']);
+    assert.match((await b.do('days', 1)).error, /房主/);
+    assert.match((await a.do('days', 4)).error, /一到三天/);
+    assert.equal((await b.do('cast', 'tang')).error, undefined);
+    assert.equal((await a.do('cast', 'pao')).error, undefined);
+    assert.match((await b.do('cast', 'pao')).error, /被选走/);
+    assert.match((await b.do('cast', 'lin')).error, /颜色太像/);
+    // 电脑坐着的角色，真人想要就让出来
+    assert.equal((await a.do('addBot', 2)).error, undefined);
+    await sleep(20);
+    const bot = a.view.seats[2].cast;
+    assert.equal((await b.do('cast', bot)).error, undefined);
+    await sleep(20);
+    assert.equal(a.view.seats[1].cast, bot);
+    assert.notEqual(a.view.seats[2].cast, bot);
+    // 满座时新来的人顶掉电脑；四个真人就进不来了
+    assert.equal((await a.do('addBot', 3)).error, undefined);
+    for (const p of [c, d]) assert.equal((await p.connect({ how: 'code', code: a.code })).error, undefined);
+    assert.match((await e.connect({ how: 'code', code: a.code })).error, /坐满/);
+    const casts = d.view.seats.map(p => p.cast);
+    assert.equal(new Set(casts).size, 4);
+    assert.ok(!(casts.includes('pao') && casts.includes('lin')));
+    // 房主走了，换下一个人当
+    await a.do('leave').catch(() => {});
+    await until(() => b.view.host, '换房主');
+  });
+
+  test('四个真人乱点一整局，快慢不同，局面始终一样', async t => {
+    const env = await setup(t), people = [0, .002, .004, .008].map((pace, i) => env.phone('人' + i, { pace }));
+    await table(env, people);
+    assert.equal((await people[0].do('start')).error, undefined);
+    await until(() => people.every(p => p.over), '打完');
+    same(people);
+    assert.ok(people.every(p => p.said > 20));
+    assert.ok(people[0].wire.log.every(e => Number.isInteger(e.seed)));
+  });
+
+  test('三天局：两个真人两个电脑', async t => {
+    const env = await setup(t), people = [0, .001].map((pace, i) => env.phone('人' + i, { pace }));
+    await table(env, people, 3);
+    await people[0].do('start');
+    await until(() => people.every(p => p.over), '打完');
+    same(people);
+    assert.equal(people[0].game.round, 31);
+  });
+
+  test('不动就托管，点一下接回来；掉线电脑代打，重连补齐', async t => {
+    const env = await setup(t), a = env.phone('甲', { pace: .004 }), b = env.phone('乙', { pace: .004 });
+    await table(env, [a, b], 2);
+    b.idle = true;
+    await a.do('start');
+    await until(() => a.view.seats[1].away, '乙被托管');
+    b.idle = false;
+    await b.do('back');
+    await until(() => !a.view.seats[1].away, '乙接回来');
+    const said = b.said;
+    await until(() => b.said > said, '乙自己又在打');
+    b.socket.disconnect();
+    await until(() => !a.view.seats[1].online, '乙掉线');
+    const steps = a.wire.log.length;
+    await until(() => a.wire.log.length > steps + 6, '没停下来');
+    const again = env.phone('乙', { token: b.token });
+    assert.equal((await again.connect({ how: 'code', code: a.code })).error, undefined);
+    assert.ok(again.wire.log.length > steps);
+    await until(() => a.over && again.over, '打完');
+    same([a, again]);
+    // 回房间再开
+    await a.do('again');
+    await until(() => a.view.phase === 'wait' && !a.view.seats[1].back, '甲先回房间');
+    await again.do('again');
+    await until(() => a.view.seats[1].back, '乙也回来');
+    const old = a.view.game;
+    await a.do('start');
+    await until(() => a.view.game && a.view.game !== old, '再开一局');
+  });
+
+  test('不合规的主意不算数，也骗不了别人的回合', async t => {
+    const env = await setup(t, { limits: { ...quick.limits, pick: 3000, turn: 3000 } }), a = env.phone('甲'), b = env.phone('乙');
+    await table(env, [a, b]);
+    a.idle = b.idle = true;
+    await a.do('start');
+    await until(() => a.wire?.wait, '问到第一件事');
+    const { n } = a.wire.wait;
+    for (const bad of [99, -1, 'bot', null, { v: 1 }, [0]]) a.socket.emit('give', n, bad);
+    a.socket.emit('give', n + 5, 0);
+    await until(() => a.redo >= 6, '退回来');
+    assert.equal(a.wire.log.length, n);
+  });
+
+  test('有人中途走了，电脑接着打；都走了就散', async t => {
+    const env = await setup(t, { goneMs: 80 }), a = env.phone('甲'), b = env.phone('乙');
+    await table(env, [a, b]);
+    await a.do('start');
+    await until(() => a.wire?.log.length > 3, '开打');
+    await b.do('leave').catch(() => {});
+    await until(() => a.over, '甲一个人打完');
+    assert.equal(a.redo, 0);
+    a.socket.disconnect();
+    await until(() => !env.service.has(a.code), '散了');
+  });
+});
