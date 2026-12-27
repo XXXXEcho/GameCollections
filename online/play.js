@@ -382,11 +382,15 @@ const mahjong = {
     const W = innerWidth, H = innerHeight, tall = isTall(), low = !tall && H <= 560, sl = safeArea('--sl'), sr = safeArea('--sr'), sb = safeArea();
     const free = Math.min(W - sl - sr, 1240) - 22, tile = Math.min(tall ? Math.min(62, H * .072) : low ? clamp(H * .15, 40, 54) : clamp(H * .105, 60, 84), free / (tall ? 9 : 17) - 3);
     const foot = Math.max(5, sb * .6) + 9, hand = H - foot - tile * 4 / 3 * (tall ? 2 : 1) - (tall ? 13 : 0), zone = tall ? 54 : 0;
-    const top = tall ? 50 : low ? 5 : 10, bottom = hand - 13 - zone, edge = low ? 44 : tall ? 50 : 72, side = low ? 66 : tall ? 68 : clamp(W * .1, 128, 160), wing = low ? 62 : 0;
+    const top = tall ? 50 : low ? 5 : 10, bottom = hand - 13 - zone, edge = low ? 44 : tall ? 50 : clamp(H * .1, 72, 84), side = low ? 66 : tall ? 68 : 90;
     // 自己那一条：名牌、吃碰杠，中间是按钮和听的牌。高度固定，打出的牌再多也不占这里
     const own = low ? 48 : tall ? 50 : clamp(H * .14, 106, 134);
-    const column = top + edge + (low ? 2 : 5), inner = W - sl - sr - (side + wing) * 2 - (tall || low ? 12 : 60), room = bottom - top - edge - own - 6;
-    const hub = low ? [116, 46] : tall ? [70, 88] : [104, 128], counts = pools.map(n => Math.max(8, n)), gap = low ? 6 : 9;
+    const column = top + edge + (low ? 2 : 5), room = bottom - top - edge - own - 6;
+    // 左右两家的吃碰杠：高度正好放得下四组，横屏宽度也留够。地方高就排在名牌下面，手机和矮窗口排在名牌里侧，竖屏窄，跟着手牌走
+    const deep = bottom - own - column, flank = low || !tall && deep < 410;
+    const meld = tall ? 0 : flank ? Math.min((deep - 2) / 5.52, (W - sl - sr) * (low ? .038 : .042), low ? 34 : 62) : Math.min((deep - 188) / 5.52, W * .045, 62), wing = tall ? 0 : flank ? meld * 3 + 8 : Math.max(0, meld * 3 + 26 - side);
+    const inner = W - sl - sr - (side + wing) * 2 - (tall || low ? 12 : 40);
+    const hub = low ? [62, 64] : tall ? [70, 88] : [104, 128], counts = pools.map(n => Math.max(8, n)), gap = low ? 6 : 9;
     let p = Math.min(tall ? 44 : low ? 42 : 74, tile * 1.02) + .5, across, beside, lines, core;
     do {
       p -= .5;
@@ -396,7 +400,7 @@ const mahjong = {
       core = Math.max(hub[1], lines[1] * p * 1.34);
     } while (p > 13 && (beside < 2 || (lines[0] + lines[2]) * p * 1.34 + core + gap * 2 > room));
     const q = p * 1.34, start = top + edge + 3 + (room - (lines[0] + lines[2]) * q - core - gap * 2) / 2, middle = start + lines[2] * q + gap;
-    return { W, H, tall, low, sl, sr, tile, foot, hand, zone, top, bottom, edge, own, side, wing, column, inner, hub, p, q, across, beside, core, rivers: { 2: start, 1: middle, 3: middle, 0: middle + core + gap } };
+    return { W, H, tall, low, sl, sr, tile, foot, hand, zone, top, bottom, edge, own, side, meld, flank, column, inner, hub, p, q, across, beside, core, rivers: { 2: start, 1: middle, 3: middle, 0: middle + core + gap } };
   },
   render(s) {
     const L = this.L = this.layout(s.pools.map(pool => pool.length)), { W, H, tall, low, sl, sr, top, bottom, edge, own, side, p, q } = L, gold = game.GOLD, unit = labelUnit();
@@ -436,32 +440,37 @@ const mahjong = {
       s.sets[k].forEach((set, n) => set3(k, set, n, x + n * px * 3.3, y, px));
     };
     // 自己：名牌右边是吃碰杠，再右边留够按钮最多时的宽度
-    const mark = signs[0].right + 8, mineWide = (tall ? W - 8 : W - sr - (low ? 398 : 660)) - mark, minePx = Math.min((low ? 46 : tall ? 50 : 78) / 1.5, mineWide / Math.max(3, s.sets[0].length) / 3.3);
+    const mark = signs[0].right + 8, mineWide = (tall ? W - 8 : W - sr - (low ? 398 : 660)) - mark, minePx = Math.min((low ? 46 : tall ? 50 : 78) / 1.5, Math.max(low ? 20 : tall ? 0 : 28, mineWide / Math.max(3, s.sets[0].length) / 3.3));
     s.sets[0].forEach((set, n) => set3(0, set, n, mark + n * minePx * 3.3, bottom - own / 2, minePx));
     L.taken = s.sets[0].length ? mark + s.sets[0].length * minePx * 3.3 : signs[0].right;
     // 另外三家：手牌斜着立，看得见牌背和张数，吃碰杠接在后面。少三张手牌空出来的地方正好放一组，所以总放得下
     const lean = .8, thick = 1.36;
     const stand = (k, i, x, y, px) => put({ id: 'h' + k + '-' + i, face: faces.mahjongBack(), stand: true, lean, turn: [0, -1, 0, 1][k] * Math.PI / 2, from: homes[k] }, x, y, px);
     // 对家横着排，横屏要躲开右上角的按钮；竖屏窄，吃碰杠另起一行才看得清
-    const far = signs[2].right + (low ? 8 : 12), wide = (tall ? W - 8 : low ? (el('bench')?.getBoundingClientRect().left || W - 280) - 12 : W * .72) - far, open = s.sets[2].length, large = (edge - 4) / 1.38, back = Math.min(wide / 17, tall ? 15 : (edge - 4) / thick * .82, tall || !open ? 99 : Math.max(13, (wide - 12 - open * large * 3.3) / (17 - open * 3)));
+    const far = signs[2].right + (low ? 8 : 12), wide = (tall ? W - 8 : (el('bench')?.getBoundingClientRect().left || W - 280) - 12) - far, open = s.sets[2].length, large = (edge - 4) / 1.38, back = Math.min(wide / 17, tall ? 15 : (edge - 4) / thick * .82, tall || !open ? 99 : Math.max(low ? 11 : 13, (wide - 8 - open * large * 3.16) / (17 - open * 3)));
     s.hands[2].forEach((_, i) => stand(2, i, far + (i + .5) * back, tall ? top + 9 : top + edge / 2 + (low ? 1 : 7), back));
     if (tall) row(2, far, top + 34, wide, 24);
     else {
-      const start = far + s.hands[2].length * back + 12, px = Math.min(large, (far + wide - start) / Math.max(1, s.sets[2].length) / 3.3);
-      s.sets[2].forEach((set, n) => set3(2, set, n, start + n * px * 3.3, top + edge / 2 + (low ? 1 : 7), px));
+      const start = far + s.hands[2].length * back + 8, px = Math.min(large, (far + wide - start) / Math.max(1, s.sets[2].length) / 3.16);
+      s.sets[2].forEach((set, n) => set3(2, set, n, start + n * px * 3.16, top + edge / 2 + (low ? 1 : 7), px));
     }
-    // 左右两家竖着排，吃碰杠比手牌大；横屏手机矮，排在名牌里侧
+    // 左右两家竖着排。横屏地方矮，手牌一行排太小就分两行；吃碰杠排在名牌里侧时，占满了手牌就挪到名牌下面
     for (const k of [1, 3]) {
-      const from = low ? L.column + 2 : signs[k].bottom + 7, deep = bottom - own - (low ? 0 : 4) - from, step = Math.min(deep / 17, tall ? 19 : 30), sign = k === 1 ? -1 : 1, rim = k === 1 ? W - sr : sl;
-      const inside = low ? side + 5 : tall ? 4 : 24;
-      s.hands[k].forEach((_, i) => stand(k, i, rim + sign * (inside + step * thick / 2), from + (i + .5) * step, step));
-      const px = Math.min((step * 3 - 4) / 1.42, ((low ? L.wing : side) - 6) / 3), x = rim + sign * inside - (k === 1 ? px * 3 : 0), start = from + s.hands[k].length * step + 5;
-      s.sets[k].forEach((set, n) => set3(k, set, n, x, start + (n + .5) * px * 1.42, px));
+      const count = s.sets[k].length, most = 17 - count * 3, sign = k === 1 ? -1 : 1, rim = k === 1 ? W - sr : sl;
+      const under = signs[k].bottom + (low ? 5 : 7), end = bottom - own - (low ? 0 : 4), from = L.flank ? L.column + 2 : under, inside = L.flank ? side + 4 : tall ? 4 : 18;
+      const step = Math.min((end - from) / 17, 19), px = tall ? Math.min((step * 3 - 4) / 1.42, (side - 6) / 3) : L.meld, pitch = px * (tall ? 1.42 : 1.38), melds = count * pitch;
+      // 手牌：每张多宽、分几行、从哪儿排起、离边多远
+      const fit = (y, room, inset) => [1, 2].map(files => ({ size: Math.min(low ? 18 : 26, room / Math.ceil(most / files)), files, y, inset })).reduce((one, two) => two.size > one.size + 3 ? two : one);
+      const { size, files, y, inset } = tall ? { size: step, files: 1, y: from, inset: inside }
+        : L.flank ? [fit(from + melds, end - from - melds, inside), fit(under, end - under, 12)].reduce((a, b) => b.size > a.size ? b : a) : fit(from, end - from - melds - 5, inside);
+      s.hands[k].forEach((_, i) => stand(k, i, rim + sign * (inset + size * thick * (i % files + .5)), y + (Math.floor(i / files) + .5) * size, size));
+      const x = rim + sign * inside - (k === 1 ? px * 3 : 0), start = L.flank ? from : y + Math.ceil(s.hands[k].length / files) * size + 5;
+      s.sets[k].forEach((set, n) => set3(k, set, n, x, start + (n + .5) * pitch, px));
     }
 
     // 正中：翻出来的金，还有几张金没露面，牌还剩几张
-    const cx = W / 2 + (sl - sr) / 2, cy = L.rivers[1] + L.core / 2, coin = Math.min(low ? 30 : tall ? 34 : 50, p);
-    if (gold) put({ id: 'gold', face: tile(gold), gold: true, from: table.at(cx, cy) }, s.opening || !low ? cx : cx - 34, s.opening ? cy : low ? cy : cy - coin * .62, s.opening ? 84 : coin);
+    const cx = W / 2 + (sl - sr) / 2, cy = L.rivers[1] + L.core / 2, coin = low ? clamp((L.core - 34) / 1.34, 22, 34) : Math.min(tall ? 34 : 50, p);
+    if (gold) put({ id: 'gold', face: tile(gold), gold: true, from: table.at(cx, cy) }, cx, s.opening ? cy : cy - (low ? 17 : coin * .62), s.opening ? 84 : coin);
     table.place(list);
     this.same(s);
     const center = el('center') || el('labels').appendChild(Object.assign(tag('div'), { id: 'center' }));
@@ -469,8 +478,8 @@ const mahjong = {
     if (gold) {
       const shown = [...mine, ...s.pools.flat()].filter(code => code === gold).length;
       center.replaceChildren(tag('b', '', '金余 ' + Math.max(0, 3 - shown)), tag('span', '', '牌剩 ' + game.left()));
-      center.style.left = (low ? cx + 18 : cx) + 'px';
-      center.style.top = (low ? cy : cy + coin * .25 + 20) + 'px';
+      center.style.left = cx + 'px';
+      center.style.top = cy + (low ? coin * .67 : coin * .25 + 20) + 'px';
     }
     el('status').hidden = true;
     this.controls(s);
@@ -593,6 +602,8 @@ const mahjong = {
     const left = fit(bar.offsetWidth), after = left + bar.offsetWidth + (bar.childElementCount ? 12 : 0);
     bar.style.left = left + 'px';
     extra.style.cssText = `left:0;right:auto;top:${y}px`;
+    // 按钮多，听的牌放不下，就只写听几种
+    if (waits.length && after + extra.offsetWidth > end + 10) extra.firstChild.replaceChildren(tag('b', '', '听 ' + waits.length + ' 种'));
     extra.style.left = (waits.length ? Math.min(after, end - extra.offsetWidth) : fit(extra.offsetWidth)) + 'px';
     // 有按钮时话跟在按钮右边，没有就在中间
     say.style.cssText = `left:0;top:${y}px;translate:0 -50%`;
