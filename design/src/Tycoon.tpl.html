@@ -122,7 +122,6 @@ a{color:#3b2a1e}a:hover{color:#6b2a08}
       </div>
       <p class="note">{{sheet.note}}</p>
       <sc-if value="{{sheet.ask}}" hint-placeholder-val="{{true}}"><div class="pair"><button class="key back" onClick="{{no}}">{{sheet.no}}</button><button class="key go" onClick="{{yes}}">{{sheet.yes}}</button></div></sc-if>
-      <sc-if value="{{sheet.info}}" hint-placeholder-val="{{false}}"><div class="pair one"><button class="key back" onClick="{{shut}}">知道了</button></div></sc-if>
     </section>
   </sc-if>
 
@@ -171,16 +170,27 @@ a{color:#3b2a1e}a:hover{color:#6b2a08}
       <p class="whose"><sc-if value="{{peep.mine}}" hint-placeholder-val="{{false}}"><span class="coin" style="--bg: {{peep.own.bg}}">{{peep.own.ch}}<img class="mug" alt="" src="{{peep.own.pic}}"></span></sc-if><b>{{peep.say}}</b></p>
       <div class="four"><sc-for list="{{peep.lv}}" as="v" hint-placeholder-count="4"><div class="{{v.on}}"><img alt="" src="{{v.pic}}"><b>{{v.v}}</b><span>{{v.n}}</span></div></sc-for></div>
       <p class="gain"><img class="gem" alt="" src="{{peep.perk}}">{{peep.tip}}</p>
-      <div class="pair even"><button class="key back" onClick="{{unpeep}}">知道了</button><button class="key go" onClick="{{seek}}">去看看</button></div>
+      <sc-if value="{{peep.why}}" hint-placeholder-val="{{false}}"><p class="tip">{{peep.why}}</p></sc-if>
+      <div class="pair even"><button class="key back" onClick="{{seek}}">去看看</button><sc-if value="{{peep.can}}" hint-placeholder-val="{{false}}"><button class="key go" onClick="{{peep.grow}}">{{peep.can}}</button></sc-if><sc-if value="{{peep.idle}}" hint-placeholder-val="{{true}}"><button class="key back" onClick="{{unpeep}}">知道了</button></sc-if></div>
+    </section></div>
+  </sc-if>
+
+  <sc-if value="{{peepTip}}" hint-placeholder-val="{{false}}">
+    <div class="veil peep" onClick="{{unpeep}}"><section class="card tip-card rise" style="--c: {{peep.c}}; --soft: {{peep.soft}}">
+      <div class="cap"><h1>{{peep.name}}</h1><span>{{peep.side}}</span></div>
+      <div class="told"><img alt="" src="{{peep.pic}}"><b>{{peep.big}}</b></div>
+      <sc-for list="{{peep.tips}}" as="t" hint-placeholder-count="1"><p class="tip">{{t}}</p></sc-for>
+      <sc-if value="{{peep.now}}" hint-placeholder-val="{{false}}"><p class="now">{{peep.now}}</p></sc-if>
+      <div class="pair one"><button class="key back" onClick="{{unpeep}}">知道了</button></div>
     </section></div>
   </sc-if>
 
   <sc-if value="{{peepWho}}" hint-placeholder-val="{{false}}">
     <div class="veil peep" onClick="{{unpeep}}"><section class="card who-card rise" style="--c: {{peep.c}}; --soft: {{peep.soft}}">
       <div class="cap"><h1>{{peep.name}}</h1><span>{{peep.role}}</span></div>
-      <div class="self"><img class="full" alt="" src="{{peep.pic}}"><div><p><img class="gem" alt="" src="{{gem.coin}}"><b>{{peep.cash}}</b><span>现钱</span></p><p><img class="gem" alt="" src="{{gem.home}}"><b>{{peep.sum}}</b><span>身家</span></p><p><img class="gem" alt="座驾" src="{{peep.ride}}"><span>{{peep.rideName}}</span></p><p class="gift">{{peep.gift}}</p></div></div>
+      <div class="self"><img class="full" alt="" src="{{peep.pic}}"><div><p><img class="gem" alt="" src="{{gem.coin}}"><b>{{peep.cash}}</b><span>现钱</span></p><p><img class="gem" alt="" src="{{gem.home}}"><b>{{peep.sum}}</b><span>身家</span></p><p><img class="gem" alt="座驾" src="{{peep.ride}}"><span>{{peep.rideName}}</span></p><p class="gift">{{peep.gift}}</p><sc-if value="{{peep.pal}}" hint-placeholder-val="{{false}}"><p class="gift with">{{peep.pal}}</p></sc-if></div></div>
       <sc-if value="{{peep.none}}" hint-placeholder-val="{{false}}"><p class="none">还没有铺子</p></sc-if>
-      <div class="hoard"><sc-for list="{{peep.shops}}" as="h" hint-placeholder-count="3"><div><img alt="" src="{{h.pic}}"><span>{{h.n}}</span></div></sc-for></div>
+      <div class="hoard"><sc-for list="{{peep.shops}}" as="h" hint-placeholder-count="3"><button class="key" onClick="{{h.go}}"><img alt="" src="{{h.pic}}"><span>{{h.n}}</span></button></sc-for></div>
     </section></div>
   </sc-if>
 
@@ -189,7 +199,7 @@ a{color:#3b2a1e}a:hover{color:#6b2a08}
       <sc-if value="{{overPic}}" hint-placeholder-val="{{false}}"><img class="champ" alt="" src="{{over.pic}}"></sc-if>
       <h1 style="margin: 0; padding: 13px 20px 12px; font: 400 30px/1.1 'WDXL Lubrifont SC', sans-serif; color: #fff; background: {{over.bg}}">收市，{{over.who}}身家最高</h1>
       <div style="padding: 10px 20px 17px; display: flex; flex-direction: column; gap: 8px">
-        <sc-for list="{{over.list}}" as="r" hint-placeholder-count="4"><div style="display: flex; align-items: center; gap: 11px; font-size: 16px; font-weight: 700"><span style="font: 400 25px/1.1 'WDXL Lubrifont SC', sans-serif; width: 16px">{{r.n}}</span><span class="coin" style="background: {{r.bg}}; color: #fff; width: 32px; height: 32px; font-size: 16px">{{r.ch}}<sc-if value="{{r.pic}}" hint-placeholder-val="{{false}}"><img class="mug" alt="" src="{{r.pic}}"></sc-if></span>{{r.name}}<span style="font-weight: 500">{{r.t}}</span><span style="margin-left: auto; font-weight: 900; font-size: 18px">{{r.sum}}</span></div></sc-for>
+        <sc-for list="{{over.list}}" as="r" hint-placeholder-count="4"><div style="display: flex; align-items: center; gap: 11px; font-size: 16px; font-weight: 700"><span style="font: 400 25px/1.1 'WDXL Lubrifont SC', sans-serif; width: 16px">{{r.n}}</span><span class="coin" style="background: {{r.bg}}; color: #fff; width: 32px; height: 32px; font-size: 16px">{{r.ch}}<sc-if value="{{r.pic}}" hint-placeholder-val="{{false}}"><img class="mug" alt="" src="{{r.pic}}"></sc-if></span><span style="white-space: nowrap">{{r.name}}</span><span style="font-weight: 500; font-size: 14.5px">{{r.t}}</span><span style="margin-left: auto; font-weight: 900; font-size: 18px">{{r.sum}}</span></div></sc-for>
         <sc-if value="{{overGap}}" hint-placeholder-val="{{false}}"><p class="tale"><b>{{over.gap}}</b><sc-if value="{{overTurn}}" hint-placeholder-val="{{false}}"><span>{{over.turn}}</span></sc-if></p></sc-if>
         <sc-if value="{{canAgain}}" hint-placeholder-val="{{true}}"><button class="key" onClick="{{again}}" style="margin-top: 5px; height: 46px; border: 0; border-radius: 12px; background: #e2382d; color: #fff; font: 400 22px/1.1 'WDXL Lubrifont SC', sans-serif; box-shadow: 0 5px 0 #8f1a18">{{againT}}</button></sc-if>
       </div>

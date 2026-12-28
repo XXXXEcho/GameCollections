@@ -85,8 +85,10 @@ export function connectTycoon(io, addresses, {
   }
 
   // ---- 一局 ----
-  function begin(room) {
-    room.seats.forEach((p, k) => { if (!p) addBot(room, k); });
+  // 两到四个人都能开。一个人开、或者桌主要求补满，空位才坐电脑；其余空位收起来，回房间时再摆出来
+  function begin(room, fill) {
+    if (fill === 'fill' || room.seats.filter(Boolean).length < 2) room.seats.forEach((p, k) => { if (!p) addBot(room, k); });
+    room.seats = room.seats.filter(Boolean);
     const { version, Component } = rules(), seed = randomInt(2 ** 32), log = [], sums = new Map();
     const seats = room.seats.map(p => ({ name: p.bot ? p.name : short(p.name), cast: p.cast, human: !p.bot }));
     const game = room.game = { id: randomInt(2 ** 40), version, seats, days: room.days, seed, log, sums, ask: null, seen: 0 };
@@ -113,6 +115,7 @@ export function connectTycoon(io, addresses, {
     clearTimeout(room.game?.timer);
     room.game = null;
     room.phase = 'wait';
+    while (room.seats.length < 4) room.seats.push(null);
     room.seats.forEach((p, k) => { if (human(p) && !p.socket) vacate(room, k); });
   }
 
@@ -190,7 +193,7 @@ export function connectTycoon(io, addresses, {
     if (how === 'new') {
       if (rooms.size > 500) throw new Error('房间满了，请稍后再试');
       do { code = String(randomInt(10000)).padStart(4, '0'); } while (rooms.has(code) || taken(code));
-      room = { code, seats: [null, null, null, null], host: null, days: 2, phase: 'wait', game: null };
+      room = { code, seats: [null, null, null, null], host: null, days: 1, phase: 'wait', game: null };
       rooms.set(code, room);
     } else room = typeof code === 'string' && rooms.get(code);
     if (!room) throw new Error('这个房间已经散了，或者房号不对');
@@ -243,7 +246,7 @@ export function connectTycoon(io, addresses, {
     },
     addBot(room, p, k) { boss(room, p); if (room.seats[seat(k)]) throw new Error('这个位子有人了'); addBot(room, k); },
     removeBot(room, p, k) { boss(room, p); if (!room.seats[seat(k)]?.bot) throw new Error('这里不是电脑'); room.seats[k] = null; },
-    start(room, p) { boss(room, p); begin(room); },
+    start(room, p, fill) { boss(room, p); begin(room, fill); },
     back(room, p) { p.away = false; p.misses = 0; tick(room); },
     // 看完成绩回房间：第一个回来的人把房间翻回等人的样子
     again(room, p) { if (room.phase === 'play') return; if (room.phase === 'over') lobby(room); p.back = true; },

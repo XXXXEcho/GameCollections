@@ -52,7 +52,7 @@ async function setup(t, options = {}) {
         ask(o) {
           if (o.phase === 'sheet') return hold({ ok: Math.random() < .8 });
           if (o.phase === 'shop') { const l = o.shelf.goods.map((q, i) => q.op === 1 ? i : -1).filter(i => i >= 0); return hold(l.length && Math.random() < .6 ? l[any(l.length)] : -1); }
-          const p = g.self(), l = [['roll'], ['roll'], ['roll'], ...p.hand.map(id => ['use', id]), ...p.hand.map(id => ['use', id]), ['pick', 1 + any(6)], ...['tea', 'boat', 'lamp', 'ride'].flatMap(k => [['deal', k, 1], ['deal', k, -1]])].filter(v => g.legal(p, v));
+          const p = g.self(), l = [['roll'], ['roll'], ['roll'], ...p.hand.map(id => ['use', id]), ...p.hand.map(id => ['use', id]), ['pick', 1 + any(6)], ...g.C.filter(c => c.own === p.i).slice(0, 6).map(c => ['up', c.i]), ...['tea', 'boat', 'lamp', 'ride'].flatMap(k => [['deal', k, 1], ['deal', k, -1]])].filter(v => g.legal(p, v));
           return hold(l[any(l.length)]);
         },
         sync(o) { if (o?.phase === 'bid' && o.bid?.canC) setImmediate(() => { if (!me.idle) g.offer?.([0, 20, o.bid.canB ? 60 : 20][any(3)]); }); if (o?.over) me.over = true; }
@@ -117,17 +117,35 @@ describe('大富翁开房', { concurrency: true }, () => {
     assert.equal((await people[0].do('start')).error, undefined);
     await until(() => people.every(p => p.over), '打完');
     same(people);
-    assert.ok(people.every(p => p.said > 20));
+    assert.ok(people.every(p => p.said > 15));
     assert.ok(people[0].wire.log.every(e => Number.isInteger(e.seed)));
   });
 
   test('三天局：两个真人两个电脑', async t => {
     const env = await setup(t), people = [0, .001].map((pace, i) => env.phone('人' + i, { pace }));
     await table(env, people, 3);
-    await people[0].do('start');
+    await people[0].do('start', 'fill');
     await until(() => people.every(p => p.over), '打完');
     same(people);
     assert.equal(people[0].game.round, 31);
+  });
+
+  test('两三个人直接开打，不补电脑；打完回房间空位还在', async t => {
+    const env = await setup(t);
+    await Promise.all([2, 3].map(async n => {
+      const people = Array.from({ length: n }, (_, i) => env.phone('人' + i, { pace: .001 * i }));
+      await table(env, people, n - 1);
+      // 中间空一个位子，开局时也不能算错谁是谁
+      if (n === 2) { await people[0].do('addBot', 2); await people[0].do('addBot', 3); await people[0].do('removeBot', 2); await people[0].do('removeBot', 3); }
+      assert.equal((await people[0].do('start', 'as is')).error, undefined);
+      await until(() => people.every(p => p.over), n + ' 个人打完', 40000);
+      assert.equal(people[0].game.P4.length, n);
+      assert.ok(people[0].game.P4.every(p => p.name === '你' || /^人/.test(p.name)));
+      for (const p of people.slice(1)) for (const [turn, sum] of p.sums) assert.equal(sum, people[0].sums.get(turn), n + ' 人局第 ' + turn + ' 回合对不上');
+      for (const p of people) assert.deepEqual([p.redo, p.error, p.oops], [0, undefined, undefined]);
+      await people[0].do('again');
+      await until(() => people[0].view.phase === 'wait' && people[0].view.seats.length === 4, '回房间');
+    }));
   });
 
   test('不动就托管，点一下接回来；掉线电脑代打，重连补齐', async t => {

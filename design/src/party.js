@@ -4,7 +4,7 @@
   human(p) { return this.wire ? this.wire.seats[p.i].human : p.i === this.me; }
   self() { return this.P4[Math.max(0, this.me)]; }
   // 界面上的先后：自己排第一，后面按座位接着转
-  around() { const k = Math.max(0, this.me); return [0, 1, 2, 3].map((n) => this.P4[(k + n) % 4]); }
+  around() { const k = Math.max(0, this.me); return this.P4.map((_, n) => this.P4[(k + n) % this.P4.length]); }
   // 影响输赢的随机数只从这里拿。联机时每拿一次主意换一颗新种子，谁也没法提前知道
   rnd() { return this.luck ? this.luck() : Math.random(); }
   sprout(s) { return () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -24,14 +24,17 @@
   // 选一张卡：-1 是不选
   within(n, skip) { return (_, v) => Number.isInteger(v) && v < n && v >= (skip ? -1 : 0); }
   // ---------- 真人的回合 ----------
-  // 掷骰前能买卖股份、出一张牌、抄近巷。做完一样再问下一样，直到掷骰
+  // 掷骰前能买卖股份、给一间铺加盖、出一张牌、抄近巷。做完一样再问下一样，直到掷骰
   async play(p) {
     const mine = p.i === this.me;
+    // 每局头一次能加盖时提醒一句，之后不再打扰
+    if (mine && this.hinted !== this.C && this.C.some((c) => c.own === p.i && this.canGrow(p, c))) { this.hinted = this.C; this.say('点自己的铺，可以加盖一层', 3200); }
     for (let first = true; ; first = false) {
       const v = await this.decide(p, 'turn', { ui: () => this.ask({ phase: 'roll', ...(first ? { sheet: null, look: null } : {}) }).then((r) => { if (r && r[0] !== 'deal') this.sync({ phase: 'busy', sheet: null, look: null }); return r; }), ok: (q, r) => this.legal(q, r), bot: () => null });
       if (!v) { this.sync({ phase: 'busy', sheet: null, look: null }); this.dabble(p); return this.think(p); }
       const [act, a, b] = v; if (act === 'deal') { this.deal2(p, a, b); this.sync(); continue; }
       if (act === 'use') { if (await this.cast(p, a)) { p.hand.splice(p.hand.indexOf(a), 1); this.used = this.turnNo; } this.near(p); this.sync({ toast: '' }); continue; }
+      if (act === 'up') { await this.grow(p, this.C[a]); continue; }
       if (act !== 'pick') return 0; p.hand.splice(p.hand.indexOf('walk'), 1); this.used = this.turnNo; this.cue('c_walk'); this.tick(p, 'cards'); if (!mine) await this.reveal('walk', { by: p.name + '打出' }, 1000); return a;
     }
   }
@@ -39,6 +42,7 @@
     if (!Array.isArray(v) || v.length > 3) return false; const [act, a, b] = v, card = (id) => p.hand.includes(id) && this.used !== this.turnNo;
     if (act === 'roll') return v.length === 1; if (act === 'pick') return v.length === 2 && Number.isInteger(a) && a > 0 && a < 7 && card('walk');
     if (act === 'use') return v.length === 2 && a !== 'walk' && card(a) && !!this.kit()[a].now && this.ready(p, a);
+    if (act === 'up') return v.length === 2 && Number.isInteger(a) && !!this.C[a] && this.C[a].own === p.i && this.canGrow(p, this.C[a]);
     return act === 'deal' && Object.keys(this.board()).includes(a) && (b === 1 ? p.money >= this.mkt[a].p : b === -1 && p.stk[a] > 0);
   }
   // 洗牌
@@ -49,8 +53,8 @@
     let h = 0; for (let i = 0; i < s.length; i++) h = (Math.imul(h, 31) + s.charCodeAt(i)) | 0; return h;
   }
   // ---------- 联机的三个小戏 ----------
-  // 前三名 150、80、40，最后一名安慰一张牌
-  async prizes(rank) { [150, 80, 40].forEach((n, i) => this.gain(this.P4[rank[i]], n)); await this.deal(this.P4[rank[3]], 1, '最后一名安慰奖'); }
+  // 前几名 150、80、40，最后一名没有钱，安慰一张牌
+  async prizes(rank) { const end = rank.length - 1; rank.slice(0, end).forEach((k, i) => this.gain(this.P4[k], [150, 80, 40][i])); await this.deal(this.P4[rank[end]], 1, '最后一名安慰奖'); }
   // 竞价：全桌一起出，亮出来最高的领先，没人再加就成交
   async auction2(c, k) {
     const E = this.E, P4 = this.P4, ten = (n) => Math.round(n / 10) * 10, base = ten(c.price * k), up = Math.max(20, ten(c.price * 0.1)), big = up * 3; if (!P4.some((p) => p.money >= base)) return;
@@ -70,7 +74,7 @@
       this.sync({ phase: 'race', hud: false, book: null }); for (const t of ['3', '2', '1', '划！']) { R.cd = t; this.fx(t === '划！' ? 'home' : 'tap'); await E.wait(520); } R.cd = ''; R.go = true; const at = performance.now(); let ms = 0;
       for (let i = 0; i < 125 && R.pos[p.i] < 1 && !R.stop && !E.dead; i++) { await E.wait(100); ms = performance.now() - at; this.P4.forEach((q) => { if (!this.human(q)) { R.pos[q.i] = Math.min(1, ms / bot[q.i]); if (i % 3 === q.i % 3) R.beat[q.i] = E.t; } }); if (i % 2 === 0) this.wire.live(Math.round(R.pos[p.i] * 100)); }
       this.wire.live(Math.round(R.pos[p.i] * 100)); R.go = false; R.cd = '等大家划完'; return Math.max(2500, Math.round(R.pos[p.i] < 1 ? 20000 + (1 - R.pos[p.i]) * 10000 : ms));
-    } }), rank = [0, 1, 2, 3].sort((a, b) => t[a] - t[b] || a - b);
+    } }), rank = this.P4.map((p) => p.i).sort((a, b) => t[a] - t[b] || a - b);
     R.stop = true; R.go = false; R.end = rank; rank.forEach((k, i) => { R.pos[k] = t[k] < 20000 ? 1 : 1 - (t[k] - 20000) / 10000; }); this.sync({ phase: 'busy', hud: false }); E.burst([E.W * 0.5, E.H * 0.35], 60, ['#f7c842', '#fff', this.P4[rank[0]].bg], 1.4); R.cd = this.P4[rank[0]].name + '赢了'; this.fx(rank[0] === this.me ? 'win' : 'bell'); await E.wait(1500); await E.tween(350, (k) => { R.in = 1 - k; }); this.race = null; this.sync({ hud: true }); await this.prizes(rank);
   }
   // 捞鱼丸：一人一碗，时间到了把个数交上来
@@ -80,7 +84,7 @@
       this.sync({ phase: 'catch', hud: false, book: null }); G.go = true;
       for (let i = 0; i < 90 && !G.stop && !E.dead; i++) { await E.wait(100); G.left = 9 - i / 10; const now = E.now || 0; if (i % 4 === 0 && G.balls.filter((b) => !b.hit).length < 7) { const r = Math.sqrt(Math.random()) * 0.68, a = Math.random() * 6.283; G.balls.push({ x: Math.cos(a) * r, y: Math.sin(a) * r, a: now, gold: Math.random() < 0.14, hit: false }); } G.balls = G.balls.filter((b) => now - b.a < 1.9 && !(b.hit && now - b.hit > 0.4)); this.P4.forEach((q) => { if (!this.human(q)) G.got[q.i] = Math.floor((bot[q.i] * i) / 89); }); if (i % 3 === 0) this.wire.live(G.got[p.i]); }
       G.go = false; G.left = 0; G.done = '等大家捞完'; return Math.min(80, G.got[p.i]);
-    } }), rank = [0, 1, 2, 3].sort((a, b) => got[b] - got[a] || a - b);
+    } }), rank = this.P4.map((p) => p.i).sort((a, b) => got[b] - got[a] || a - b);
     G.stop = true; G.go = false; G.got = got; G.done = this.P4[rank[0]].name + '捞得最多'; this.sync({ phase: 'busy', hud: false }); await E.wait(1500); await E.tween(300, (k) => { G.in = 1 - k; }); this.pot = null; this.sync({ hud: true }); await this.prizes(rank);
   }
   // 别人划到哪、捞了几个，只给画面看，不算数

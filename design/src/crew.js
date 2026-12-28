@@ -7,7 +7,7 @@
       lun: { ch: '轮', name: '阿轮', role: '船政学生', gift: '每天一次，掷完骰子能多走或少走一步', bg: '#12a5cb', rim: '#a5e3ec', soft: '#d3f0f4', wear: '#19a3b8', trim: '#f2c14a', line: '爱算步数的选他，差一步也能到' },
       chang: { ch: '昌', name: '阿昌', role: '南洋番客', gift: '手里有股票，每三轮分红一次，最多 30', bg: '#8d4fb5', rim: '#dcc3ee', soft: '#efe2f8', wear: '#625c70', trim: '#fffdf5', line: '不光靠买地，炒行情也能赢' },
       chen: { ch: '陈', name: '老陈', role: '茶行掌柜', gift: '拿牌时多拿一张', bg: '#2563c4', rim: '#b4d0f7', soft: '#d9e6fb', wear: '#3a78d8', trim: '#ffe08a', line: '手里牌多，主意也多' },
-      lin: { ch: '林', name: '小林', role: '漆器匠人', gift: '加盖打八折', bg: '#e2a800', rim: '#ffe9a6', soft: '#ffefc2', wear: '#f7c23c', trim: '#e2483d', line: '专心盖楼，省下的都是赚的' },
+      lin: { ch: '林', name: '小林', role: '漆器匠人', gift: '加盖打九折', bg: '#e2a800', rim: '#ffe9a6', soft: '#ffefc2', wear: '#f7c23c', trim: '#e2483d', line: '专心盖楼，省下的都是赚的' },
       wei: { ch: '伟', name: '大伟', role: '摆渡依伯', gift: '过起点多领 50', bg: '#d43232', rim: '#ffc2b5', soft: '#ffddd4', wear: '#e8604c', trim: '#fff3da', line: '跑得勤，每转一圈都来钱' },
     });
   }
@@ -52,7 +52,7 @@
   }
   castView(s) {
     const R = this.roster(), me = s.cast ? s.cast.me : 'amin';
-    return { casting: !!s.cast, me: R[me], crew: s.cast ? Object.keys(R).map((id) => ({ ...R[id], on: String(id === me), pic: (this.shots || {})[id + '' + true] || '', pick: () => this.picker && this.picker.pick(id) })) : [], spans: ['一天', '两天', '三天'].map((t, i) => ({ t, n: (i + 1) * 10 + ' 轮', on: String(this.DAYS === i + 1), go: () => this.picker && this.picker.span(i + 1) })), castAt: (el) => { this.castCv = el; }, castGo: () => this.picker && this.picker.go() };
+    return { casting: !!s.cast, me: R[me], crew: s.cast ? Object.keys(R).map((id) => ({ ...R[id], on: String(id === me), pic: (this.shots || {})[id + '' + true] || '', pick: () => this.picker && this.picker.pick(id) })) : [], spans: ['一天', '两天', '三天'].map((t, i) => ({ t, n: '约 ' + (i + 1) * 7 + ' 分钟', on: String(this.DAYS === i + 1), go: () => this.picker && this.picker.span(i + 1) })), castAt: (el) => { this.castCv = el; }, castGo: () => this.picker && this.picker.go() };
   }
   // ---------- 四个新人的本事 ----------
   // 阿炮：整人的牌真整到了，自己得 60

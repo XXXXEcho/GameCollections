@@ -59,6 +59,9 @@
 #party .bio { display: flex; align-items: center; gap: 9px; margin: 9px 0 0; font-size: 14px }
 #party .bio b { flex: none; padding: 2px 11px; border-radius: 99px; background: var(--bg); color: #fff }
 #party .foot { display: grid; gap: 14px; padding-bottom: 5px }
+#party .start { display: flex; gap: 9px }
+#party .start .main { flex: 1; min-width: 0 }
+#party .start .plain { flex: none; border: 3px solid var(--k); background: #fff8e6; color: var(--k); font-weight: 900; font-size: 16px }
 #party .days { display: grid; grid-template-columns: repeat(3, 1fr); border: 2.5px solid var(--k); border-radius: 14px; overflow: hidden; background: #fff8e6 }
 #party .day { min-height: 46px; padding: 3px 0; border: 0; border-radius: 0; background: none; line-height: 1.2 }
 #party .day + .day { border-left: 2.5px solid var(--k) }

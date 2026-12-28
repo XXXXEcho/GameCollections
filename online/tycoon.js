@@ -31,7 +31,9 @@ function strip(text, ...choices) {
   node.append(...choices.map(([words, go]) => button('', words, go)));
   document.body.append(node);
 }
-const spans = [[1, '一天', '10 轮'], [2, '两天', '20 轮'], [3, '三天', '30 轮']];
+const spans = [[1, '一天'], [2, '两天'], [3, '三天']];
+// 大概要打几分钟：每人每轮演 10 秒，真人再想 8 秒
+const minutes = (days, seats, people) => Math.round(days * 10 * (seats * 10 + people * 8) / 60);
 const home = location.pathname;
 
 export async function gate(game) {
@@ -209,7 +211,7 @@ export async function gate(game) {
     trouble.setAttribute('role', 'alert');
     const page = tag('div', 'menu');
     page.append(tag('h1', '', '大富翁'), nick,
-      way('friends', ['pao', 'chen', 'wei'], '和朋友一桌', '开个房间，把房号发给他们，空位电脑补', () => go({ how: 'new' })),
+      way('friends', ['pao', 'chen', 'wei'], '和朋友一桌', '开个房间，把房号发给他们，两个人就能打', () => go({ how: 'new' })),
       way('solo', ['amin'], '自己练', '三家都是电脑，马上开', () => { quit(); history.replaceState(null, '', home + '?solo'); box.remove(); game.setState({ hud: true }); done(null); }),
       form, trouble, button('bare', '回大厅', () => location.replace('/')));
     box.replaceChildren(page);
@@ -252,13 +254,20 @@ export async function gate(game) {
     bio.style.setProperty('--bg', who.bg);
     bio.append(tag('b', '', who.role + who.name), tag('span', '', who.gift));
 
-    const long = tag('div', 'days');
-    long.append(...spans.map(([n, name, note]) => { const node = button('day', '', () => act('days', n)); node.append(tag('b', '', name), tag('small', '', note)); node.setAttribute('aria-pressed', n === days); node.disabled = !host; return node; }));
+    const sat = seats.filter(Boolean).length, long = tag('div', 'days');
+    long.append(...spans.map(([n, name]) => { const node = button('day', '', () => act('days', n)); node.append(tag('b', '', name), tag('small', '', '约 ' + minutes(n, sat > 1 ? sat : 4, seats.filter(p => p && !p.bot).length) + ' 分钟')); node.setAttribute('aria-pressed', n === days); node.disabled = !host; return node; }));
 
     const trouble = tag('p', 'trouble', box.querySelector('.trouble')?.textContent || ''), empty = seats.filter(p => !p).length;
     trouble.setAttribute('role', 'alert');
     const foot = tag('div', 'foot');
-    foot.append(long, host ? button('main', empty ? '开局，电脑补 ' + empty + ' 位' : '开局', () => act('start')) : tag('p', 'main off', '等房主开局'));
+    const go = tag('div', 'start');
+    if (!host) go.append(tag('p', 'main off', '等房主开局'));
+    else if (sat < 2) go.append(button('main', '开局，电脑补 3 位', () => act('start', 'fill')));
+    else {
+      go.append(button('main', empty ? (sat === 2 ? '两' : '三') + '家开打' : '开局', () => act('start', 'as is')));
+      if (empty) go.append(button('plain', '电脑补满', () => act('start', 'fill')));
+    }
+    foot.append(long, go);
     const side = tag('div', 'choose');
     side.append(pick, bio);
     page.append(head, row, side, trouble, foot);
