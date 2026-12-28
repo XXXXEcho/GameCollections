@@ -1,8 +1,8 @@
 // 大富翁联机的那根线。每台手机各演各的，所有人的主意由服务器编好号，按同一份顺序往下演。
 // n 是下一个要问的编号，log 是已经定下来的主意。落后几步就加快，落后多了直接追上。
 export class Wire {
-  constructor({ id, me, seats, days, seed, log }, send) {
-    Object.assign(this, { id, me, seats, days, seed, log: [...log], send, n: 0, wait: null, mine: null, clock: null });
+  constructor({ id, me, seats, map, days, seed, log }, send) {
+    Object.assign(this, { id, me, seats, map, days, seed, log: [...log], send, n: 0, wait: null, mine: null, clock: null });
   }
   need(n, ask) {
     if (this.log[n]) return Promise.resolve(this.log[n]);

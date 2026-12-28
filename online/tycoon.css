@@ -69,6 +69,10 @@
 #party .day small { display: block; font-size: 12px; color: #7a6048 }
 #party .day[aria-pressed=true] { background: #ffc94d }
 #party .day[aria-pressed=true] small { color: var(--k) }
+#party .set { display: grid; gap: 8px }
+#party .maps { grid-template-columns: 1fr 1.2fr }
+#party .maps .day { display: flex; align-items: center; justify-content: center; gap: 8px; text-align: left }
+#party .maps img { width: 36px; height: 36px }
 #party .day:disabled { cursor: default }
 #party .day:disabled:not([aria-pressed=true]) { opacity: .45 }
 

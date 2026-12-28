@@ -20,7 +20,7 @@
     const e = await wait; if (open) { open = false; this.answer(null); } await shut; this.luck = this.sprout(e.seed); return e.v;
   }
   // 接上联机的线，摆开这一局。各家种子一样，摆出来的就一样
-  join(w) { this.wire = w; this.me = w.me; this.span(w.days); this.luck = this.sprout(w.seed); this.party = w.seats.map((q) => q.cast); this.open(1); }
+  join(w) { this.wire = w; this.me = w.me; this.chart(w.map); this.span(w.days); this.luck = this.sprout(w.seed); this.party = w.seats.map((q) => q.cast); this.open(1); }
   // 选一张卡：-1 是不选
   within(n, skip) { return (_, v) => Number.isInteger(v) && v < n && v >= (skip ? -1 : 0); }
   // ---------- 真人的回合 ----------
@@ -49,12 +49,10 @@
   shuffle(l) { const a = [...l]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(this.rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
   // 一回合完了各家对一次账：钱、地、牌、行情拼起来压成一个数
   tally() {
-    const s = JSON.stringify([this.round, this.act, this.rule, this.para, this.para2, this.day.id, this.fire, this.nails, this.stalls, this.shut, this.items, this.P4.map((p) => [p.money, p.pos, p.hand, p.ride, p.flat, p.cap, p.safe, p.tank, p.stk, p.quest, p.held, p.hit, p.small, p.guard, p.nudge, p.free, p.pass]), this.C.map((c) => [c.own, c.lv, c.biz, c.sweet]), this.npc.map((n) => [n.pos, n.host, n.left]), Object.values(this.mkt).map((m) => [m.p, m.push])]);
+    const s = JSON.stringify([this.round, this.act, this.rule, this.para, this.para2, this.day.id, this.fire, this.nails, this.stalls, this.shut, this.items, this.P4.map((p) => [p.money, p.pos, p.hand, p.ride, p.flat, p.cap, p.safe, p.tank, p.stk, p.quest, p.held, p.hit, p.small, p.guard, p.nudge, p.free, p.pass, p.miles, p.bag, p.bagN]), this.C.map((c) => [c.own, c.lv, c.biz, c.sweet]), this.npc.map((n) => [n.pos, n.host, n.left]), Object.values(this.mkt).map((m) => [m.p, m.push])]);
     let h = 0; for (let i = 0; i < s.length; i++) h = (Math.imul(h, 31) + s.charCodeAt(i)) | 0; return h;
   }
-  // ---------- 联机的三个小戏 ----------
-  // 前几名 150、80、40，最后一名没有钱，安慰一张牌
-  async prizes(rank) { const end = rank.length - 1; rank.slice(0, end).forEach((k, i) => this.gain(this.P4[k], [150, 80, 40][i])); await this.deal(this.P4[rank[end]], 1, '最后一名安慰奖'); }
+  // ---------- 竞价和要手快的两个小戏 ----------
   // 竞价：全桌一起出，亮出来最高的领先，没人再加就成交
   async auction2(c, k) {
     const E = this.E, P4 = this.P4, ten = (n) => Math.round(n / 10) * 10, base = ten(c.price * k), up = Math.max(20, ten(c.price * 0.1)), big = up * 3; if (!P4.some((p) => p.money >= base)) return;
@@ -67,25 +65,25 @@
     }
     this.offer = null; if (who >= 0) { call = '成交'; show(); this.cue('gavel'); } this.hot = -1; await E.wait(500); this.sync({ phase: 'busy', bid: null }); if (who >= 0) { await this.say(P4[who].name + '花 ' + high + ' 拍下' + c.name, 900); await this.build(P4[who], c, high); } else await this.say(c.name + '没人要，先空着', 900);
   }
-  // 龙舟：各划各的，比谁用的时间短。路上看到别人的船是他们实时报的，名次以交上来的时间为准
+  // 龙舟、牦牛：各跑各的，比谁用的时间短。路上看到别人的位置是他们实时报的，名次以交上来的时间为准
   async dragon2() {
-    const E = this.E, R = (this.race = { pos: [0, 0, 0, 0], see: [0, 0, 0, 0], beat: [0, 0, 0, 0], end: [], cd: '', in: 0 }), bot = this.P4.map(() => 6600 + Math.floor(this.rnd() * 3000)); await this.event('dragon', '全员小戏', '龙舟过江', '狂点“划”，用时最短的赢'); E.tween(400, (k) => { R.in = k; });
+    const E = this.E, W = this.W.race, live = (v) => { if (this.wire) this.wire.live(v); }, R = (this.race = { pos: [0, 0, 0, 0], see: [0, 0, 0, 0], beat: [0, 0, 0, 0], end: [], cd: '', in: 0, words: [] }), bot = this.P4.map(() => 6600 + Math.floor(this.rnd() * 3000)), speed = E.rate; await this.event('dragon', '全员小戏', W[0], W[2], 2300); this.sync({ hud: false, book: null, peep: null }); E.rate = 1; E.tween(400, (k) => { R.in = k; });
     const t = await this.poll(this.P4, 'race', { ok: (_, v) => Number.isInteger(v) && v >= 2500 && v <= 40000, bot: (p) => bot[p.i], ui: async (p) => {
-      this.sync({ phase: 'race', hud: false, book: null }); for (const t of ['3', '2', '1', '划！']) { R.cd = t; this.fx(t === '划！' ? 'home' : 'tap'); await E.wait(520); } R.cd = ''; R.go = true; const at = performance.now(); let ms = 0;
-      for (let i = 0; i < 125 && R.pos[p.i] < 1 && !R.stop && !E.dead; i++) { await E.wait(100); ms = performance.now() - at; this.P4.forEach((q) => { if (!this.human(q)) { R.pos[q.i] = Math.min(1, ms / bot[q.i]); if (i % 3 === q.i % 3) R.beat[q.i] = E.t; } }); if (i % 2 === 0) this.wire.live(Math.round(R.pos[p.i] * 100)); }
-      this.wire.live(Math.round(R.pos[p.i] * 100)); R.go = false; R.cd = '等大家划完'; return Math.max(2500, Math.round(R.pos[p.i] < 1 ? 20000 + (1 - R.pos[p.i]) * 10000 : ms));
+      this.sync({ phase: 'race', hud: false, book: null }); this.reply = () => { R.quit = true; }; await this.countdown(R, W[3] + '！'); R.go = true; const at = performance.now(); let ms = 0;
+      for (let i = 0; i < 125 && R.pos[p.i] < 1 && !R.quit && !E.dead; i++) { await E.wait(100); ms = performance.now() - at; this.P4.forEach((q) => { if (!this.human(q)) { R.pos[q.i] = Math.min(1, ms / bot[q.i]); if (i % 3 === q.i % 3) R.beat[q.i] = E.t; } }); if (i % 2 === 0) live(Math.round(R.pos[p.i] * 100)); }
+      this.reply = null; live(Math.round(R.pos[p.i] * 100)); R.go = false; if (this.P4.filter((q) => this.human(q)).length > 1) R.hold = W[4]; return Math.max(2500, Math.round(R.pos[p.i] < 1 ? 20000 + (1 - R.pos[p.i]) * 10000 : ms));
     } }), rank = this.P4.map((p) => p.i).sort((a, b) => t[a] - t[b] || a - b);
-    R.stop = true; R.go = false; R.end = rank; rank.forEach((k, i) => { R.pos[k] = t[k] < 20000 ? 1 : 1 - (t[k] - 20000) / 10000; }); this.sync({ phase: 'busy', hud: false }); E.burst([E.W * 0.5, E.H * 0.35], 60, ['#f7c842', '#fff', this.P4[rank[0]].bg], 1.4); R.cd = this.P4[rank[0]].name + '赢了'; this.fx(rank[0] === this.me ? 'win' : 'bell'); await E.wait(1500); await E.tween(350, (k) => { R.in = 1 - k; }); this.race = null; this.sync({ hud: true }); await this.prizes(rank);
+    R.stop = true; R.go = false; R.hold = ''; R.end = rank; this.sync({ phase: 'busy', hud: false }); await E.tween(700, (k) => { rank.forEach((i) => { const to = t[i] < 20000 ? 1 : 1 - (t[i] - 20000) / 10000; R.pos[i] += (to - R.pos[i]) * k; }); }); const tail = await this.award(t, { title: W[0], low: true, say: (v) => (v < 20000 ? (v / 1000).toFixed(1) + ' 秒' : '没到终点') }); await E.tween(300, (k) => { R.in = 1 - k; }); this.race = null; E.rate = speed; this.sync({ hud: true }); await this.comfort(tail);
   }
-  // 捞鱼丸：一人一碗，时间到了把个数交上来
+  // 捞鱼丸、打酥油茶：一人一份，时间到了把个数交上来
   async fishball2() {
-    const E = this.E, G = (this.pot = { in: 0, balls: [], got: [0, 0, 0, 0], left: 9, go: false }), bot = this.P4.map(() => 9 + Math.floor(this.rnd() * 7)); await this.event('fishball', '全员小戏', '捞鱼丸', '浮上来就点，九秒里捞得多的赢'); this.sync({ hud: false, book: null }); await E.tween(300, (k) => { G.in = k; });
+    const E = this.E, W = this.W.scoop, live = (v) => { if (this.wire) this.wire.live(v); }, G = (this.pot = { in: 0, balls: [], got: [0, 0, 0, 0], left: 9, go: false, words: [] }), bot = this.P4.map(() => 10 + Math.floor(this.rnd() * 9)), speed = E.rate; await this.event('fishball', '全员小戏', W[0], W[1], 2300); this.bump = null; this.sync({ hud: false, book: null, peep: null }); E.rate = 1; await E.tween(300, (k) => { G.in = k; });
     const got = await this.poll(this.P4, 'scoop', { ok: (_, v) => Number.isInteger(v) && v >= 0 && v <= 80, bot: (p) => bot[p.i], ui: async (p) => {
-      this.sync({ phase: 'catch', hud: false, book: null }); G.go = true;
-      for (let i = 0; i < 90 && !G.stop && !E.dead; i++) { await E.wait(100); G.left = 9 - i / 10; const now = E.now || 0; if (i % 4 === 0 && G.balls.filter((b) => !b.hit).length < 7) { const r = Math.sqrt(Math.random()) * 0.68, a = Math.random() * 6.283; G.balls.push({ x: Math.cos(a) * r, y: Math.sin(a) * r, a: now, gold: Math.random() < 0.14, hit: false }); } G.balls = G.balls.filter((b) => now - b.a < 1.9 && !(b.hit && now - b.hit > 0.4)); this.P4.forEach((q) => { if (!this.human(q)) G.got[q.i] = Math.floor((bot[q.i] * i) / 89); }); if (i % 3 === 0) this.wire.live(G.got[p.i]); }
-      G.go = false; G.left = 0; G.done = '等大家捞完'; return Math.min(80, G.got[p.i]);
-    } }), rank = this.P4.map((p) => p.i).sort((a, b) => got[b] - got[a] || a - b);
-    G.stop = true; G.go = false; G.got = got; G.done = this.P4[rank[0]].name + '捞得最多'; this.sync({ phase: 'busy', hud: false }); await E.wait(1500); await E.tween(300, (k) => { G.in = 1 - k; }); this.pot = null; this.sync({ hud: true }); await this.prizes(rank);
+      this.sync({ phase: 'catch', hud: false, book: null }); this.reply = () => { G.quit = true; }; await this.countdown(G, '开始'); G.go = true;
+      for (let i = 0; i < 90 && !G.quit && !E.dead; i++) { await E.wait(100); G.left = 9 - i / 10; const now = E.now || 0; if (i % 4 === 0 && G.balls.filter((b) => !b.hit).length < 7) { const r = Math.sqrt(Math.random()) * 0.68, a = Math.random() * 6.283; G.balls.push({ x: Math.cos(a) * r, y: Math.sin(a) * r, a: now, gold: Math.random() < 0.14, hit: false }); } G.balls = G.balls.filter((b) => now - b.a < 1.9 && !(b.hit && now - b.hit > 0.4)); this.P4.forEach((q) => { if (!this.human(q)) G.got[q.i] = Math.floor((bot[q.i] * i) / 89); }); if (i % 3 === 0) live(G.got[p.i]); }
+      this.reply = null; G.go = false; G.left = 0; if (this.P4.filter((q) => this.human(q)).length > 1) G.hold = W[3]; return Math.min(80, G.got[p.i]);
+    } });
+    G.stop = true; G.go = false; G.hold = ''; G.got = got; this.sync({ phase: 'busy', hud: false }); const tail = await this.award(got, { title: W[0], say: (v) => v + W[4] }); await E.tween(300, (k) => { G.in = 1 - k; }); this.pot = null; E.rate = speed; this.sync({ hud: true }); await this.comfort(tail);
   }
   // 别人划到哪、捞了几个，只给画面看，不算数
-  hint(k, v) { const R = this.race, G = this.pot; if (k === this.me) return; if (R && !R.end.length) { R.pos[k] = Math.max(R.pos[k], Math.min(1, v / 100)); R.beat[k] = this.E.t; } else if (G && !G.stop) G.got[k] = v; }
+  hint(k, v) { const R = this.race, G = this.pot; if (k === this.me) return; if (R && !R.end.length) { R.pos[k] = Math.max(R.pos[k], Math.min(1, v / 100)); R.beat[k] = this.E.t; } else if (G && !G.stop) G.got[k] = v; else if (this.toy && !this.fame) this.toy.got[k] = v; }

@@ -71,7 +71,7 @@
   // 选人时自报家门。换人就打断上一个
   hello(id) { const A = this.snd; if (!A || !A.ctx) return; const t = A.ctx.currentTime; if (A.talk) { A.talk[1].gain.setTargetAtTime(0, t, 0.02); A.talk[0].stop(t + 0.1); } this.utter('hi', id, 0, { wait: 0.1 }); this.fetchVoice(id); }
   // 街闻和全屏大卡，各有开场的声音
-  omen(id) { const to = { morning: 'bell', tea: 'bell', night: 'tense', seal: 'gavel', rain: 'thunder', fair: 'fair', build: 'build1', harvest: 'harvest', typhoon: 'c_storm', trader: 'shop', lamps: 'lamps', vacant: 'gavel', feast: 'feast', dark: 'dark', crackers: 'c_fire', porridge: 'feast', dragon: 'fair', count: 'lamps', fishball: 'c_stall', quest: 'quest', duel: 'stage', jail: 'jail', level: 'grab' }[id]; if (to) this.cue(to, { wait: 0.16 }); }
+  omen(id) { const to = { morning: 'bell', tea: 'bell', night: 'tense', seal: 'gavel', rain: 'thunder', fair: 'fair', build: 'build1', harvest: 'harvest', typhoon: 'c_storm', trader: 'shop', lamps: 'lamps', vacant: 'gavel', feast: 'feast', dark: 'dark', crackers: 'c_fire', porridge: 'feast', dragon: 'fair', count: 'lamps', fishball: 'c_stall', jasmine: 'harvest', archery: 'parade', guozhuang: 'fair', quest: 'quest', duel: 'stage', jail: 'jail', level: 'grab' }[id]; if (to) this.cue(to, { wait: 0.16 }); }
   // 每一帧看一眼局面，哪里变了就在哪里出声：脚落地、换表情、开口、路人跟上、竞价、天色
   listen() {
     const A = this.snd; if (!A || !A.ctx || this.auto || this.city3d || !this.P4) return; const E = this.E, s = this.state, r = E.rate || 1; let wheel = '';
@@ -88,7 +88,7 @@
     if (this.race) { const b = this.race.beat; [1, 2, 3].forEach((k) => { if (this.race.go && b[k] !== (A.beat || [])[k]) this.cue('rival', { level: 0.8, pan: (k - 2) * 0.3 }); }); A.beat = [...b]; }
     if (this.pot && this.pot.go) { const n = this.pot.balls.filter((b) => !b.hit).length, k = Math.ceil(this.pot.left); if (n > (A.balls || 0)) this.cue('blub'); A.balls = n; if (k !== A.left && k <= 3 && k > 0) this.cue('tick'); A.left = k; }
     // 环境声：白天鸟叫流水，夜里虫鸣，下雨沙沙。演小戏时收掉
-    if (E.t - (A.air || -9) > 0.3 || E.t < A.air) { A.air = E.t; const calm = this.race || this.pot || this.sky || s.over ? 0 : 1, wet = this.day && this.day.id === 'rain' ? 1 : 0, n = E.night || 0; this.drone('a_day', calm * (n < 0.5 ? 1 - n * 1.6 : 0) * (wet ? 0.3 : 1)); this.drone('a_night', calm * (n > 0.4 ? n : 0) * (wet ? 0.3 : 1)); this.drone('a_rain', calm * Math.max(wet * 0.7, this.rain || 0)); }
+    if (E.t - (A.air || -9) > 0.3 || E.t < A.air) { A.air = E.t; const calm = this.race || this.pot || this.sky || this.toy || s.over ? 0 : 1, wet = this.day && this.day.id === 'rain' ? 1 : 0, n = E.night || 0; this.drone('a_day', calm * (n < 0.5 ? 1 - n * 1.6 : 0) * (wet ? 0.3 : 1)); this.drone('a_night', calm * (n > 0.4 ? n : 0) * (wet ? 0.3 : 1)); this.drone('a_rain', calm * Math.max(wet * 0.7, this.rain || 0)); }
   }
   quietly() { const A = this.snd; if (!A) return; A.off = !A.off; try { localStorage.setItem('gamecollections.mute', A.off ? '1' : '0'); } catch (e) { /* 只管这一次 */ } if (A.off) { if (A.ctx) A.ctx.suspend(); } else { this.desk(); A.ctx.resume().catch(() => {}); this.cue('turn'); } this.setState({}); }
   // ---- 试听：网址后面加 ?sounds ----
@@ -99,7 +99,7 @@
       ['钱', '', [['coin1', '收一点'], ['coin2', '收一百多'], ['coin3', '收大钱'], ['spill', '铜钱飞过去'], ['pay', '付钱']]], ['铺子', '', [['buy', '买下，盖平房'], ['build2', '盖木楼'], ['build3', '盖洋楼'], ['build4', '地标落成'], ['whole', '集齐一条街'], ['grab', '强买'], ['down', '拆楼']]], ['竞价', '', [['bid', '加价'], ['gavel0', '第一次'], ['gavel1', '第二次'], ['gavel2', '成交']]],
       ['手牌', '', [['flip', '翻牌'], ['draw', '拿牌'], ['c_walk', '抄近巷'], ['c_umbrella', '油纸伞'], ['c_calm', '太平燕'], ['c_half', '算他的'], ['c_swap', '借过借过'], ['c_stall', '鱼丸摊'], ['c_fire', '串炮'], ['fuse', '引线'], ['boom', '炮炸了'], ['c_fix', '翻修石板'], ['c_pool', '凑份子'], ['c_mom', '喊你吃饭'], ['c_sweet', '茉莉飘香'], ['c_nail', '撒钉子'], ['c_tow', '拖车'], ['c_storm', '台风']]],
       ['地方', '', [['shop', '百货行'], ['garage', '车行'], ['stage', '戏台划拳'], ['opera', '戏园开演'], ['spa', '温泉'], ['sick', '送医院'], ['jail', '进警局'], ['free', '交钱出来'], ['bus', '搭车'], ['boat', '搭船'], ['news', '翻街闻'], ['quest', '委托办成']]], ['路人', '', [['p_luck', '送财依伯'], ['p_debt', '讨债先生'], ['p_mason', '包工头'], ['p_thief', '扒手']]],
-      ['天色和日子', '', [['morning', '天亮'], ['night', '天黑打更'], ['thunder', '下雨'], ['fair', '赶集'], ['harvest', '好收成'], ['parade', '花灯队'], ['dark', '全街熄灯'], ['feast', '开席'], ['tense', '最后三轮'], ['a_day', '白天的街'], ['a_night', '夜里的街'], ['a_rain', '雨声']]], ['小戏和收市', '', [['ready', '龙舟倒数'], ['go', '开划'], ['row', '划一桨'], ['lantern', '数灯笼'], ['scoop', '捞到鱼丸'], ['scoopgold', '捞到金的'], ['miss', '没捞到'], ['good', '答对了'], ['win', '你赢了'], ['lose', '没赢']]],
+      ['天色和日子', '', [['morning', '天亮'], ['night', '天黑打更'], ['thunder', '下雨'], ['fair', '赶集'], ['harvest', '好收成'], ['parade', '花灯队'], ['dark', '全街熄灯'], ['feast', '开席'], ['tense', '最后三轮'], ['a_day', '白天的街'], ['a_night', '夜里的街'], ['a_rain', '雨声']]], ['小戏和收市', '', [['ready', '龙舟倒数'], ['go', '开划'], ['row', '划一桨'], ['lantern', '数灯笼'], ['scoop', '捞到鱼丸'], ['scoopgold', '捞到金的'], ['miss', '没捞到'], ['good', '答对了'], ['petal', '接到茉莉'], ['gem', '接到金花'], ['lampn', '点亮一盏灯'], ['bowup', '拉弓'], ['whist', '响箭飞出去'], ['thunk', '射中'], ['gzd', '锅庄的鼓'], ['gzp', '踩对步子'], ['win', '你赢了'], ['lose', '没赢']]],
       ['按钮', '', [['tap', '按一下'], ['page', '翻街册'], ['shut', '关上'], ['paper', '递地契'], ['choose', '摆出选项'], ['zoom', '放大']]]];
   }
   tryOut(k) {

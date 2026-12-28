@@ -54,6 +54,7 @@ a{color:#3b2a1e}a:hover{color:#6b2a08}
       <div class="bio"><canvas ref="{{castAt}}" role="img" aria-label="{{me.name}}"></canvas><div><h1>{{me.name}}</h1><b>{{me.role}}</b><p>{{me.gift}}</p><span>{{me.line}}</span></div></div>
       <div class="side"><p>你想当谁？</p>
         <div class="crew"><sc-for list="{{crew}}" as="c" hint-placeholder-count="8"><button class="key mate" aria-pressed="{{c.on}}" style="--bg: {{c.bg}}; --soft: {{c.soft}}" onClick="{{c.pick}}"><img alt="" src="{{c.pic}}"><span>{{c.name}}</span></button></sc-for></div>
+        <div class="spans grounds"><sc-for list="{{grounds}}" as="m" hint-placeholder-count="2"><button class="key" aria-label="地图：{{m.t}}" aria-pressed="{{m.on}}" onClick="{{m.go}}"><img alt="" src="{{m.pic}}"><span><b>{{m.t}}</b><small>{{m.n}}</small></span></button></sc-for></div>
         <div class="spans"><sc-for list="{{spans}}" as="d" hint-placeholder-count="3"><button class="key" aria-pressed="{{d.on}}" onClick="{{d.go}}"><b>{{d.t}}</b> {{d.n}}</button></sc-for></div>
         <button class="key go" onClick="{{castGo}}">就当{{me.name}}</button></div>
     </section>
@@ -111,7 +112,7 @@ a{color:#3b2a1e}a:hover{color:#6b2a08}
     </button>
   </sc-if>
 
-  <sc-if value="{{racing}}" hint-placeholder-val="{{false}}"><button class="key roll row" onClick="{{row}}"><span style="font: 400 40px/1.1 'WDXL Lubrifont SC', sans-serif">划</span></button></sc-if>
+  <sc-if value="{{racing}}" hint-placeholder-val="{{false}}"><button class="key roll row" onClick="{{row}}"><span style="font: 400 40px/1.1 'WDXL Lubrifont SC', sans-serif">{{rowT}}</span></button></sc-if>
 
   <sc-if value="{{showSheet}}" hint-placeholder-val="{{false}}">
     <section class="sheet rise" style="left: {{sheet.l}}; right: {{sheet.r}}">
@@ -157,7 +158,7 @@ a{color:#3b2a1e}a:hover{color:#6b2a08}
       <div class="top"><h1>街册</h1><button class="key tab" onClick="{{tabB}}">看行情</button>
         <div class="owners"><sc-for list="{{book.folk}}" as="f" hint-placeholder-count="4"><button class="key owner" aria-label="{{f.name}}，{{f.n}} 间铺" style="--bg: {{f.bg}}; --soft: {{f.soft}}" onClick="{{f.go}}"><span class="coin">{{f.ch}}<sc-if value="{{f.pic}}" hint-placeholder-val="{{false}}"><img class="mug" alt="" src="{{f.pic}}"></sc-if></span><img class="gem" alt="" src="{{gem.home}}"><b>{{f.n}}</b></button></sc-for></div>
         <button class="key mini" onClick="{{openBook}}">关上</button></div>
-      <div class="streets"><sc-for list="{{book.streets}}" as="g" hint-placeholder-count="12"><div class="st {{g.cls}}" style="--c: {{g.c}}">
+      <div class="streets {{book.many}}"><sc-for list="{{book.streets}}" as="g" hint-placeholder-count="12"><div class="st {{g.cls}}" style="--c: {{g.c}}">
         <p><b>{{g.name}}</b><sc-if value="{{g.signed}}" hint-placeholder-val="{{false}}"><span class="sign"><img alt="" src="{{g.sign}}">{{g.tip}}</span></sc-if><img class="perk" alt="" src="{{g.perk}}"></p>
         <div class="trip"><sc-for list="{{g.lots}}" as="l" hint-placeholder-count="3"><button class="key lot {{l.cls}}" aria-label="{{l.say}}" style="--bg: {{l.bg}}; --soft: {{l.soft}}" onClick="{{l.go}}"><img class="hs" alt="" src="{{l.pic}}"><sc-if value="{{l.mug}}" hint-placeholder-val="{{false}}"><img class="mini-mug" alt="" src="{{l.mug}}"></sc-if><em>{{l.t}}</em></button></sc-for></div>
       </div></sc-for></div>
@@ -188,7 +189,7 @@ a{color:#3b2a1e}a:hover{color:#6b2a08}
   <sc-if value="{{peepWho}}" hint-placeholder-val="{{false}}">
     <div class="veil peep" onClick="{{unpeep}}"><section class="card who-card rise" style="--c: {{peep.c}}; --soft: {{peep.soft}}">
       <div class="cap"><h1>{{peep.name}}</h1><span>{{peep.role}}</span></div>
-      <div class="self"><img class="full" alt="" src="{{peep.pic}}"><div><p><img class="gem" alt="" src="{{gem.coin}}"><b>{{peep.cash}}</b><span>现钱</span></p><p><img class="gem" alt="" src="{{gem.home}}"><b>{{peep.sum}}</b><span>身家</span></p><p><img class="gem" alt="座驾" src="{{peep.ride}}"><span>{{peep.rideName}}</span></p><p class="gift">{{peep.gift}}</p><sc-if value="{{peep.pal}}" hint-placeholder-val="{{false}}"><p class="gift with">{{peep.pal}}</p></sc-if></div></div>
+      <div class="self"><img class="full" alt="" src="{{peep.pic}}"><div><p><img class="gem" alt="" src="{{gem.coin}}"><b>{{peep.cash}}</b><span>现钱</span></p><p><img class="gem" alt="" src="{{gem.home}}"><b>{{peep.sum}}</b><span>身家</span></p><p><img class="gem" alt="座驾" src="{{peep.ride}}"><span>{{peep.rideName}}</span></p><p class="gift">{{peep.gift}}</p><sc-if value="{{peep.bag}}" hint-placeholder-val="{{false}}"><p class="gift">{{peep.bag}}</p></sc-if><sc-if value="{{peep.pal}}" hint-placeholder-val="{{false}}"><p class="gift with">{{peep.pal}}</p></sc-if></div></div>
       <sc-if value="{{peep.none}}" hint-placeholder-val="{{false}}"><p class="none">还没有铺子</p></sc-if>
       <div class="hoard"><sc-for list="{{peep.shops}}" as="h" hint-placeholder-count="3"><button class="key" onClick="{{h.go}}"><img alt="" src="{{h.pic}}"><span>{{h.n}}</span></button></sc-for></div>
     </section></div>
@@ -212,6 +213,9 @@ class Component extends DCLogic {
   /*PLAY*/
   /*ISO*/
   /*TOWN*/
+}
+class Tibet extends Component {
+  /*TIBET*/
 }
 </script>
 </body>

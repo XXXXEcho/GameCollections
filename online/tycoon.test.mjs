@@ -9,7 +9,7 @@ import { Wire } from './wire.mjs';
 
 const sleep = ms => new Promise(ok => setTimeout(ok, ms));
 // 六件事互不相干，一起跑
-const quick = { awayMs: 5, lateMs: 400, lostMs: 60, limits: { turn: 150, pick: 150, shop: 150, quick: 150, bid: 150, race: 1500, scoop: 1500 } };
+const quick = { awayMs: 5, lateMs: 400, lostMs: 60, limits: { turn: 150, pick: 150, shop: 150, quick: 150, bid: 150, race: 1500, scoop: 1500, toy: 1500 } };
 async function until(check, what, ms = 20000) {
   for (const end = Date.now() + ms; Date.now() < end; await sleep(4)) if (await check()) return;
   assert.fail('等不到：' + what);
@@ -64,11 +64,12 @@ async function setup(t, options = {}) {
   } };
 }
 // 开一桌，后面的人跟着进
-async function table(env, people, days = 1) {
+async function table(env, people, days = 1, map = 'fuzhou') {
   const [host, ...others] = people;
   assert.equal((await host.connect({ how: 'new' })).error, undefined);
   for (const p of others) assert.equal((await p.connect({ how: 'code', code: host.code })).error, undefined);
   assert.equal((await host.do('days', days)).error, undefined);
+  assert.equal((await host.do('map', map)).error, undefined);
 }
 const same = people => {
   const [a, ...rest] = people;
@@ -87,6 +88,10 @@ describe('大富翁开房', { concurrency: true }, () => {
     assert.deepEqual(b.view.seats.slice(0, 2).map(p => p.name), ['甲', '甲2']);
     assert.match((await b.do('days', 1)).error, /房主/);
     assert.match((await a.do('days', 4)).error, /一到三天/);
+    assert.match((await b.do('map', 'tibet')).error, /房主/);
+    assert.match((await a.do('map', '__proto__')).error, /没有这张地图/);
+    assert.equal((await a.do('map', 'tibet')).error, undefined);
+    await until(() => b.view.map === 'tibet', '地图传到');
     assert.equal((await b.do('cast', 'tang')).error, undefined);
     assert.equal((await a.do('cast', 'pao')).error, undefined);
     assert.match((await b.do('cast', 'pao')).error, /被选走/);
@@ -128,6 +133,74 @@ describe('大富翁开房', { concurrency: true }, () => {
     await until(() => people.every(p => p.over), '打完');
     same(people);
     assert.equal(people[0].game.round, 31);
+  });
+
+  test('西藏地图：两人和四人都能打完，局面一致', async t => {
+    const env = await setup(t);
+    await Promise.all([2, 4].map(async n => {
+      const people = Array.from({ length: n }, (_, i) => env.phone('藏' + i, { pace: .001 * i }));
+      await table(env, people, n === 2 ? 2 : 1, 'tibet');
+      assert.equal((await people[0].do('start', 'as is')).error, undefined);
+      await until(() => people.every(p => p.over), n + ' 人西藏局打完', 40000);
+      const { game } = people[0];
+      assert.equal(game.M.id, 'tibet');
+      assert.equal(game.C.length, 144);
+      for (const p of people.slice(1)) for (const [turn, sum] of p.sums) assert.equal(sum, people[0].sums.get(turn), n + ' 人第 ' + turn + ' 回合对不上');
+      for (const p of people) assert.deepEqual([p.redo, p.error, p.oops], [0, undefined, undefined]);
+    }));
+  });
+
+  // 开局锦囊：二十张里每人抽三张，抽到的不重样，每一张都能兑现
+  test('开局锦囊', async () => {
+    for (const map of ['fuzhou', 'tibet']) {
+      const g = headless(rules().Component);
+      g.party = ['amin', 'chen', 'lin', 'wei'];
+      g.chart(map);
+      const ids = Object.keys(g.bags()), dealt = new Set();
+      assert.equal(ids.length, 20);
+      for (const id of ids) {
+        g.open(1);
+        const p = g.P4[0], bag = g.bags()[id];
+        Object.assign(p, { bag: id, bagN: bag.uses });
+        await bag.now?.(p);
+        await bag.late?.(p);
+        assert.ok(Number.isInteger(p.money) && p.hand.length <= p.cap, id);
+      }
+      g.me = 0;
+      g.show = async (title, opts) => { assert.equal(new Set(opts.map(q => q.k)).size, 3); opts.forEach(q => dealt.add(q.k)); return 2; };
+      for (let k = 0; k < 60; k++) { g.open(1); await g.pickBags(); }
+      assert.ok(dealt.size > 17, '六十局见过 ' + dealt.size + ' 种');
+      // 头一间半价、熟人价、工匠朋友用完就没了
+      g.open(1);
+      const p = g.P4[0], c = g.C.find(q => q.type === 'land');
+      Object.assign(p, { bag: 'deal', bagN: 1 });
+      assert.ok(g.ask1(p, c) <= c.price * .52);
+      g.spend(p, 'deal');
+      assert.equal(g.ask1(p, c), c.price);
+    }
+  });
+
+  // 路网：每一格都走得到，也都能回拉萨；路口两边各通一条环线；换回福州什么都不留
+  test('西藏路网和换图', () => {
+    const g = headless(rules().Component);
+    g.party = ['amin', 'chen', 'lin', 'wei'];
+    g.chart('tibet');
+    g.open(1);
+    assert.ok(g.far.every(row => row.every(d => d < 200)));
+    const forks = g.C.filter(c => c.next.length > 1).map(c => c.i);
+    assert.deepEqual(forks.sort((a, b) => a - b), Object.keys(g.M.forks).map(Number).sort((a, b) => a - b));
+    assert.ok(Object.keys(g.G).every(k => g.street(k).length > 1 && g.G[k].length === 3));
+    assert.equal(new Set(g.C.flatMap(c => [[c.x, c.y], c.plot, c.site].filter(Boolean).map(String))).size, g.C.length + g.C.filter(c => c.plot || c.site).length);
+    // 走得越远，回拉萨领得越多
+    const p = g.P4[0];
+    p.miles = 30; const near = g.bonus(p);
+    p.miles = 70; assert.ok(g.bonus(p) > near + 100);
+    g.chart('fuzhou');
+    g.open(1);
+    assert.equal(g.C.length, 71);
+    assert.equal(g.C[0].name, '南门兜');
+    assert.equal(g.kit().walk.name, '抄近巷');
+    assert.equal(g.rides().foot.dice, 1);
   });
 
   test('两三个人直接开打，不补电脑；打完回房间空位还在', async t => {

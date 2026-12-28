@@ -44,9 +44,9 @@ const short = name => [...name].length > 5 ? [...name].slice(0, 4).join('') + '�
 
 export function connectTycoon(io, addresses, {
   taken = () => false, awayMs = 900, lateMs = 6000, lostMs = 6000, goneMs = 180000, seatMs = 30000,
-  limits = { turn: 20000, pick: 15000, shop: 25000, quick: 9000, bid: 7000, race: 26000, scoop: 20000 }
+  limits = { turn: 20000, pick: 15000, shop: 25000, quick: 9000, bid: 7000, race: 26000, scoop: 20000, toy: 36000 }
 } = {}) {
-  const rooms = new Map(), roster = new (rules().Component)({}).roster(), casts = Object.keys(roster);
+  const rooms = new Map(), sample = new (rules().Component)({}), roster = sample.roster(), maps = Object.keys(sample.maps()), casts = Object.keys(roster);
   const human = seat => !!seat && !seat.bot, people = room => room.seats.filter(human);
   const online = room => people(room).filter(p => p.socket);
 
@@ -72,15 +72,15 @@ export function connectTycoon(io, addresses, {
   // ---- 发给大家 ----
   function view(room, me) {
     return {
-      code: room.code, phase: room.phase, days: room.days, host: room.host === me, game: room.game?.id || 0,
+      code: room.code, phase: room.phase, map: room.map, days: room.days, host: room.host === me, game: room.game?.id || 0,
       seats: room.seats.map(p => p && { name: p.name, cast: p.cast, bot: !!p.bot, host: p === room.host, you: p === me, online: !!p.bot || !!p.socket, away: !!p.away, back: !!p.bot || p.back })
     };
   }
   const tell = (room, ...message) => { for (const p of online(room)) p.socket.emit(...message); };
   const show = room => { for (const p of online(room)) p.socket.emit('view', view(room, p)); };
   function deal(room, p) {
-    const { id, seats, days, seed, log, version, ask } = room.game;
-    p.socket.emit('game', { id, me: room.seats.indexOf(p), seats, days, seed, log, version });
+    const { id, seats, map, days, seed, log, version, ask } = room.game;
+    p.socket.emit('game', { id, me: room.seats.indexOf(p), seats, map, days, seed, log, version });
     if (ask?.start) p.socket.emit('clock', face(ask));
   }
 
@@ -91,10 +91,10 @@ export function connectTycoon(io, addresses, {
     room.seats = room.seats.filter(Boolean);
     const { version, Component } = rules(), seed = randomInt(2 ** 32), log = [], sums = new Map();
     const seats = room.seats.map(p => ({ name: p.bot ? p.name : short(p.name), cast: p.cast, human: !p.bot }));
-    const game = room.game = { id: randomInt(2 ** 40), version, seats, days: room.days, seed, log, sums, ask: null, seen: 0 };
+    const game = room.game = { id: randomInt(2 ** 40), version, seats, map: room.map, days: room.days, seed, log, sums, ask: null, seen: 0 };
     room.phase = 'play';
     for (const p of people(room)) Object.assign(p, { away: false, misses: 0, back: false });
-    const judge = game.judge = headless(Component, { me: -1, seats, days: room.days, seed, log, n: 0, need: (n, ask) => question(room, game, n, ask), sum: (turn, hash) => sums.set(turn, hash), live() {}, give() {}, again() {} });
+    const judge = game.judge = headless(Component, { me: -1, seats, map: room.map, days: room.days, seed, log, n: 0, need: (n, ask) => question(room, game, n, ask), sum: (turn, hash) => sums.set(turn, hash), live() {}, give() {}, again() {} });
     judge.close = async () => {
       judge.E.dead = true;
       if (room.game === game) room.phase = 'over';
@@ -193,7 +193,7 @@ export function connectTycoon(io, addresses, {
     if (how === 'new') {
       if (rooms.size > 500) throw new Error('房间满了，请稍后再试');
       do { code = String(randomInt(10000)).padStart(4, '0'); } while (rooms.has(code) || taken(code));
-      room = { code, seats: [null, null, null, null], host: null, days: 1, phase: 'wait', game: null };
+      room = { code, seats: [null, null, null, null], host: null, map: maps[0], days: 1, phase: 'wait', game: null };
       rooms.set(code, room);
     } else room = typeof code === 'string' && rooms.get(code);
     if (!room) throw new Error('这个房间已经散了，或者房号不对');
@@ -238,6 +238,7 @@ export function connectTycoon(io, addresses, {
   const seat = k => { if (!Number.isInteger(k) || k < 0 || k > 3) throw new Error('没有这个位子'); return k; };
   const actions = {
     days(room, p, n) { boss(room, p); if (![1, 2, 3].includes(n)) throw new Error('只能选一到三天'); room.days = n; },
+    map(room, p, id) { boss(room, p); if (!maps.includes(id)) throw new Error('没有这张地图'); room.map = id; },
     cast(room, p, id) {
       waiting(room);
       if (!casts.includes(id)) throw new Error('没有这个人');

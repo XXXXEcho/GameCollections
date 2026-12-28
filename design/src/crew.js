@@ -38,8 +38,8 @@
     const E = this.E, all = Object.keys(this.roster()), draw = E.draw; let last = ''; try { last = localStorage.getItem('tycoon-who') || ''; } catch (e) { /* 存不了就每次从头选 */ }
     this.mine = all.includes(last) ? last : 'amin'; this.since = E.t; this.mem = {}; const show = () => this.setState({ hud: false, cast: { me: this.mine, n: Object.keys(this.shots || {}).length } });
     E.draw = () => this.preview(); show(); all.forEach((id) => this.inked(id).then(() => { this.portrait(id, '', true); if (this.state.cast) show(); }));
-    let days = 0; try { days = +localStorage.getItem('tycoon-days'); } catch (e) { /* 同上 */ } if (days > 0 && days < 4) this.span(days);
-    const me = await new Promise((ok) => { this.picker = { span: (n) => { this.span(n); this.fx('tap'); try { localStorage.setItem('tycoon-days', n); } catch (e) { /* 同上 */ } show(); }, pick: (id) => { if (id === this.mine) return; this.mine = id; this.since = E.t; this.mem = {}; this.fx('flip'); show(); }, go: () => ok(this.mine) }; });
+    let days = 0, map = ''; try { map = localStorage.getItem('tycoon-map') || ''; } catch (e) { /* 同上 */ } const lay = (id) => { if (this.M.id === id) return; this.chart(id); this.open(1); }; if (this.maps()[map]) lay(map); try { days = +localStorage.getItem('tycoon-days'); } catch (e) { /* 同上 */ } if (days > 0 && days < 4) this.span(days);
+    const me = await new Promise((ok) => { this.picker = { map: (id) => { lay(id); this.fx('tap'); try { localStorage.setItem('tycoon-map', id); } catch (e) { /* 同上 */ } show(); }, span: (n) => { this.span(n); this.fx('tap'); try { localStorage.setItem('tycoon-days', n); } catch (e) { /* 同上 */ } show(); }, pick: (id) => { if (id === this.mine) return; this.mine = id; this.since = E.t; this.mem = {}; this.fx('flip'); show(); }, go: () => ok(this.mine) }; });
     try { localStorage.setItem('tycoon-who', me); } catch (e) { /* 同上 */ }
     this.fx('gold'); this.party = this.gather(me); await Promise.all(this.party.map((id) => this.inked(id))); this.party.forEach((id) => ['', 'happy', 'sad', 'shock'].forEach((m) => this.portrait(id, m, true))); this.open(1); this.fresh = false; E.draw = draw; this.setState({ hud: true, cast: null }); this.warm();
   }
@@ -52,7 +52,7 @@
   }
   castView(s) {
     const R = this.roster(), me = s.cast ? s.cast.me : 'amin';
-    return { casting: !!s.cast, me: R[me], crew: s.cast ? Object.keys(R).map((id) => ({ ...R[id], on: String(id === me), pic: (this.shots || {})[id + '' + true] || '', pick: () => this.picker && this.picker.pick(id) })) : [], spans: ['一天', '两天', '三天'].map((t, i) => ({ t, n: '约 ' + (i + 1) * 7 + ' 分钟', on: String(this.DAYS === i + 1), go: () => this.picker && this.picker.span(i + 1) })), castAt: (el) => { this.castCv = el; }, castGo: () => this.picker && this.picker.go() };
+    return { casting: !!s.cast, me: R[me], crew: s.cast ? Object.keys(R).map((id) => ({ ...R[id], on: String(id === me), pic: (this.shots || {})[id + '' + true] || '', pick: () => this.picker && this.picker.pick(id) })) : [], spans: ['一天', '两天', '三天'].map((t, i) => ({ t, n: '约 ' + Math.round((i + 1) * this.maps()[this.M ? this.M.id : 'fuzhou'][2] * 0.72) + ' 分钟', on: String(this.DAYS === i + 1), go: () => this.picker && this.picker.span(i + 1) })), grounds: s.cast ? Object.entries(this.maps()).map(([id, [t, n]]) => ({ t, n, pic: this.mapPic(id), on: String(this.M.id === id), go: () => this.picker && this.picker.map(id) })) : [], castAt: (el) => { this.castCv = el; }, castGo: () => this.picker && this.picker.go() };
   }
   // ---------- 四个新人的本事 ----------
   // 阿炮：整人的牌真整到了，自己得 60

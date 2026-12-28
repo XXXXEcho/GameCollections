@@ -26,7 +26,8 @@
 ## 源码 `src/`
 
 - `iso.js`：立体小引擎（投影、跟随镜头、贴片缓存、粒子、骰子）。
-- 大富翁：`map.js` 地图和店面位置，`scene.js` 地面、格子、小地图、镜头聚焦，`zone1` 到 `zone5` 五个街区的景，`town.js` 房子、花灯、龙舟，`figure.js` 会走路和骑车开车的人物，`sprite.js` 用画好的零件当人物，按关节摆动作（阿敏的零件由 `art-in/amin/amin.py` 画出并写进 `amin.js`，三辆车由同目录的 `ride.py` 写进 `aminride.js`；其余七个男角色由 `art-in/cast/cast.py` 写进 `cast.js`，正面和表情的原画在 `art-in/draft/men.py` 和 `trio.py`；路人还是 `figure.js` 的木偶），`crew.js` 花名册、开局选人、画像和四个新人的本事，`icons.js` 界面图标，`ui.js` 选项配图、头像和界面排布（样式在 `build.py` 的 `SKIN`），`shops.js` 百货行、车行、戏台、空的大地皮，`trades.js` 客栈、车马行、戏园、茶楼，`play.js` 规则和回合，`more.js` 车、商店、行情、路人、委托、天气和小戏，`art/` 牌面插画（改完运行 `node preview/art2js.mjs` 生成 `art.js`），`Tycoon.tpl.html` 页面。
+- 大富翁：`map.js` 地图和店面位置，`scene.js` 地面、格子、小地图、镜头聚焦，`zone1` 到 `zone5` 五个街区的景，`town.js` 房子、花灯、龙舟，`figure.js` 会走路和骑车开车的人物，`sprite.js` 用画好的零件当人物，按关节摆动作（阿敏的零件由 `art-in/amin/amin.py` 画出并写进 `amin.js`，三辆车由同目录的 `ride.py` 写进 `aminride.js`；其余七个男角色由 `art-in/cast/cast.py` 写进 `cast.js`，正面和表情的原画在 `art-in/draft/men.py` 和 `trio.py`；路人还是 `figure.js` 的木偶），`arcade.js` 全员小戏的公用架子和福州两个新小戏（西藏的在 `tibet/toys.js`、`tibet/games.js`），`bags.js` 开局锦囊，`crew.js` 花名册、开局选人、画像和四个新人的本事，`icons.js` 界面图标，`ui.js` 选项配图、头像和界面排布（样式在 `build.py` 的 `SKIN`），`shops.js` 百货行、车行、戏台、空的大地皮，`trades.js` 客栈、车马行、戏园、茶楼，`play.js` 规则和回合，`more.js` 车、商店、行情、路人、委托、天气和小戏，`art/` 牌面插画（改完运行 `node preview/art2js.mjs` 生成 `art.js`），`Tycoon.tpl.html` 页面。
+- 大富翁换地图：规则共用一份，每张图不一样的数和说法放在 `play.js` 的 `tables()` 里，`M` 是路口、小地图、起始位置，`W` 是文字。西藏在 `tibet/`，是继承 `Component` 的 `Tibet` 类，只写和福州不同的方法；`chart(id)` 负责换图。网址加 `?who=amin&map=tibet` 可以直接开。再加一张图：照 `tibet/` 建一个文件夹，在 `maps()`、`chart()` 和 `build.py` 里登记。
 - 飞行棋：`season.js` 四季画法，`air.js` 棋盘几何、机位和每帧绘制，`fly.js` 规则和回合，`Flying.tpl.html` 页面。
 - 麻将：`face.js` 牌面，`mj.js` 单机练习的规则和回合。
 - 座位和观战席：`seats.js`，麻将、掼蛋共用。

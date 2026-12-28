@@ -33,7 +33,7 @@ function strip(text, ...choices) {
 }
 const spans = [[1, '一天'], [2, '两天'], [3, '三天']];
 // 大概要打几分钟：每人每轮演 10 秒，真人再想 8 秒
-const minutes = (days, seats, people) => Math.round(days * 10 * (seats * 10 + people * 8) / 60);
+const minutes = (rounds, seats, people) => Math.round(rounds * (seats * 10 + people * 8) / 60);
 const home = location.pathname;
 
 export async function gate(game) {
@@ -185,7 +185,7 @@ export async function gate(game) {
     const { clock, wait, mine } = wire;
     let text = '';
     if (wait && clock?.n === wait.n) {
-      const s = Math.max(0, Math.ceil((clock.end - performance.now()) / 1000)), others = clock.who.filter(k => k !== wire.me), play = ['race', 'scoop', 'quick'].includes(clock.kind);
+      const s = Math.max(0, Math.ceil((clock.end - performance.now()) / 1000)), others = clock.who.filter(k => k !== wire.me), play = ['race', 'scoop', 'quick', 'toy'].includes(clock.kind);
       if (clock.who.includes(wire.me) && !mine) text = s <= 10 && !play ? '还剩 ' + s + ' 秒' : '';
       else if (others.length && !play) text = '等' + (others.length > 2 ? '其他人' : others.map(k => wire.seats[k].name).join('、')) + (s <= 10 ? '，' + s + ' 秒' : '');
     }
@@ -211,8 +211,8 @@ export async function gate(game) {
     trouble.setAttribute('role', 'alert');
     const page = tag('div', 'menu');
     page.append(tag('h1', '', '大富翁'), nick,
-      way('friends', ['pao', 'chen', 'wei'], '和朋友一桌', '开个房间，把房号发给他们，两个人就能打', () => go({ how: 'new' })),
-      way('solo', ['amin'], '自己练', '三家都是电脑，马上开', () => { quit(); history.replaceState(null, '', home + '?solo'); box.remove(); game.setState({ hud: true }); done(null); }),
+      way('friends', ['pao', 'chen', 'wei'], '和朋友一桌', '开个房间，福州、西藏随便挑，两个人就能打', () => go({ how: 'new' })),
+      way('solo', ['amin'], '自己练', '福州、西藏两张图，马上开', () => { quit(); history.replaceState(null, '', home + '?solo'); box.remove(); game.setState({ hud: true }); done(null); }),
       form, trouble, button('bare', '回大厅', () => location.replace('/')));
     box.replaceChildren(page);
     if (typing === 'nick') nick.focus();
@@ -222,7 +222,7 @@ export async function gate(game) {
   function room() {
     if (!view || view.phase === 'play') return;
     if (view.phase === 'over') { act('again'); return; }
-    const { seats, host, days } = view, mine = seats.find(p => p?.you), who = R[mine.cast], page = tag('div', 'room');
+    const { seats, host, days, map } = view, maps = game.maps(), mine = seats.find(p => p?.you), who = R[mine.cast], page = tag('div', 'room');
     const head = tag('div', 'head'), number = tag('div', 'number');
     number.append(tag('small', '', '房号'), tag('strong', '', view.code));
     head.append(button('bare', '离开', async () => { left = true; await act('leave'); quit(); location.replace(home); }), number, button('plain copy', '复制链接', event => copy(event.currentTarget)));
@@ -255,7 +255,10 @@ export async function gate(game) {
     bio.append(tag('b', '', who.role + who.name), tag('span', '', who.gift));
 
     const sat = seats.filter(Boolean).length, long = tag('div', 'days');
-    long.append(...spans.map(([n, name]) => { const node = button('day', '', () => act('days', n)); node.append(tag('b', '', name), tag('small', '', '约 ' + minutes(n, sat > 1 ? sat : 4, seats.filter(p => p && !p.bot).length) + ' 分钟')); node.setAttribute('aria-pressed', n === days); node.disabled = !host; return node; }));
+    long.append(...spans.map(([n, name]) => { const node = button('day', '', () => act('days', n)); node.append(tag('b', '', name), tag('small', '', '约 ' + minutes(n * maps[map][2], sat > 1 ? sat : 4, seats.filter(p => p && !p.bot).length) + ' 分钟')); node.setAttribute('aria-pressed', n === days); node.disabled = !host; return node; }));
+
+    const land = tag('div', 'days maps');
+    land.append(...Object.entries(maps).map(([id, [name, note]]) => { const node = button('day', '', () => act('map', id)), words = tag('span'); words.append(tag('b', '', name), tag('small', '', note)); node.append(Object.assign(new Image(), { src: game.mapPic(id), alt: '' }), words); node.setAttribute('aria-pressed', id === map); node.disabled = !host; return node; }));
 
     const trouble = tag('p', 'trouble', box.querySelector('.trouble')?.textContent || ''), empty = seats.filter(p => !p).length;
     trouble.setAttribute('role', 'alert');
@@ -267,7 +270,9 @@ export async function gate(game) {
       go.append(button('main', empty ? (sat === 2 ? '两' : '三') + '家开打' : '开局', () => act('start', 'as is')));
       if (empty) go.append(button('plain', '电脑补满', () => act('start', 'fill')));
     }
-    foot.append(long, go);
+    const set = tag('div', 'set');
+    set.append(land, long);
+    foot.append(set, go);
     const side = tag('div', 'choose');
     side.append(pick, bio);
     page.append(head, row, side, trouble, foot);
