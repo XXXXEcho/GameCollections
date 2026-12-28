@@ -369,3 +369,57 @@ test('唬牌：没表态当信了，不出牌才算没动；走了人由人机�
   assert((await away.do('order', { kind: 'doubt' })).error);
   assert(all.length);
 });
+
+// 人机：只能用坐在那儿看得到的
+function botGame(steps) {
+  let job;
+  const { Bluff } = load(fn => { job = fn; return 0; }), g = new Bluff({});
+  g.me = -1;
+  g.again();
+  while (steps-- > 0 && g.state.phase !== 'over') job();
+  return g;
+}
+test('唬牌人机不偷看：别人的牌和牌堆换几张，他的主意不变', () => {
+  const real = Math.random;
+  let moves = 0, calls = 0, swapped = 0;
+  for (let i = 0; i < 160; i++) {
+    const g = botGame(5 + i % 60), s = g.state, laid = s.laid.length && s.phase === 'wait' && s.by === s.turn;
+    if (s.phase === 'over' || s.phase === 'open') continue;
+    for (const k of [0, 1, 2, 3]) {
+      if (laid ? k === s.by : k !== s.turn) continue;
+      const ask = () => { Math.random = () => .37; try { return JSON.stringify(laid ? g.doubts(k) : g.choose(k)); } finally { Math.random = real; } };
+      const before = ask(), pool = [], hidden = list => list.forEach((c, j) => !(c in g.know[k]) && pool.push([list, j]));
+      const hands = s.hands.map(h => [...h]), pile = [...s.pile];
+      hands.forEach((h, j) => j !== k && hidden(h));
+      hidden(pile);
+      pool.map(([list, j]) => list[j]).sort(() => real() - .5).forEach((c, n) => { const [list, j] = pool[n]; swapped += list[j] !== c; list[j] = c; });
+      g.state = { ...s, hands, pile, laid: s.laid.length ? pile.slice(-s.laid.length) : [] };
+      assert.equal(ask(), before);
+      g.state = s;
+      laid ? calls++ : moves++;
+    }
+  }
+  assert(moves > 30 && calls > 30 && swapped > 1000, [moves, calls, swapped].join());
+});
+test('唬牌人机：最后一手必掀，对不上数必掀，记得住自己扣过的牌', () => {
+  const g = botGame(0), deal = (...hands) => { g.fresh(); g.state = { ...g.state, hands, pile: [], laid: [], by: -1, rank: '', phase: 'wait', turn: 0, passes: 0 }; };
+  deal(['5s'], ['2s', '3s'], ['4s', '6s'], ['7s', '8s']);
+  g.lay(0, ['5s'], '5');
+  assert([1, 2, 3].every(k => g.doubts(k)));
+  // 1 扣过三张 9，后面有人再报两张 9，1 一定知道是假的，2 不一定
+  deal(['As', '2s', '3s'], ['9s', '9h', '9c', 'Ks'], ['4s', '6s', '6h'], ['7s', '8s', 'Js']);
+  g.lay(1, ['9s', '9h', '9c'], '9');
+  g.lay(3, ['7s', '8s'], '9');
+  assert.equal(g.guess[1], 1);
+  assert(g.guess[2] < 1);
+  g.lift(1);
+  g.settle();
+  // 掀开的牌归了谁，大家都记得
+  assert.equal(g.know[2]['7s'], 3);
+  assert.equal(g.know[1]['9s'], 3);
+  assert(!('9s' in g.know[2]));
+  // 老掀的人，唬他要小心
+  const calm = g.wary(2, .2);
+  g.asked[2] = g.calls[2] = 8;
+  assert(g.wary(2, .2) > calm + .3);
+});
