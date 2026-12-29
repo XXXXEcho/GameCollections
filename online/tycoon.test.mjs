@@ -163,7 +163,6 @@ describe('大富翁开房', { concurrency: true }, () => {
         const p = g.P4[0], bag = g.bags()[id];
         Object.assign(p, { bag: id, bagN: bag.uses });
         await bag.now?.(p);
-        await bag.late?.(p);
         assert.ok(Number.isInteger(p.money) && p.hand.length <= p.cap, id);
       }
       g.me = 0;
@@ -178,6 +177,135 @@ describe('大富翁开房', { concurrency: true }, () => {
       g.spend(p, 'deal');
       assert.equal(g.ask1(p, c), c.price);
     }
+  });
+
+  // 开局谁都没有铺，全靠自己买；没人有铺时翻到停电也不会卡住；买铺返现、起手两层只在买的时候兑现
+  test('开局不送铺', async () => {
+    for (const map of ['fuzhou', 'tibet']) for (const n of [2, 3, 4]) {
+      const g = headless(rules().Component);
+      g.party = ['amin', 'chen', 'lin', 'wei'].slice(0, n);
+      g.chart(map);
+      g.span(1);
+      g.open(1);
+      await g.outset();
+      const land = g.C.filter(q => q.type === 'land'), p = g.P4[0];
+      assert.ok(land.every(q => q.own < 0), map + n);
+      g.evN = 3;
+      await g.news(p);
+      assert.ok(land.every(q => q.own < 0));
+      const [a, b] = land;
+      Object.assign(p, { bag: 'floor', bagN: 1 });
+      await g.build(p, a, a.price);
+      await g.build(p, b, b.price);
+      assert.deepEqual([a.lv, b.lv], [2, 1]);
+      const c = land[2], had = p.money, pay = g.bags().back.pay;
+      Object.assign(p, { bag: 'back', bagN: 1 });
+      await g.build(p, c, c.price);
+      assert.equal(p.money, had - c.price + pay);
+    }
+  });
+
+  // 欠钱：先拆楼，再从便宜的半价退铺，够了就停；全退光还不够才破产，领本钱留在桌上
+  test('退铺和破产', async () => {
+    for (const map of ['fuzhou', 'tibet']) {
+      const g = headless(rules().Component);
+      g.party = ['amin', 'chen', 'lin', 'wei'];
+      g.chart(map);
+      g.span(1);
+      g.open(1);
+      const p = g.P4[0], mine = () => g.C.filter(q => q.own === p.i), land = g.C.filter(q => q.type === 'land').slice(0, 3), shop = g.C.find(q => q.type === 'biz');
+      const own = () => { land.forEach(q => Object.assign(q, { own: 0, lv: 1 })); Object.assign(shop, { own: 0, lv: 1, biz: 'yard' }); };
+      own();
+      p.money = -30;
+      await g.settle();
+      const low = land.reduce((a, q) => q.price < a.price ? q : a);
+      assert.equal(low.own, -1);
+      assert.equal(mine().length, 3);
+      assert.ok(p.money >= 0 && !p.bust);
+      own();
+      land[0].lv = 3;
+      p.money = -99999;
+      await g.settle();
+      assert.equal(mine().length, 0);
+      assert.ok(land.every(q => q.lv === 0) && shop.biz === '' && shop.lv === 0);
+      assert.deepEqual([p.money, p.bust, g.P4.length], [500, 1, 4]);
+      for (const q of g.P4) { q.ride = 'car'; await g.dues(q); }
+    }
+  });
+
+  // 串炮炸了：几个人打都是掏多少、别人就一共得多少；没保险送医院，有保险用掉一次
+  test('串炮炸了有后果', async () => {
+    for (const n of [2, 3, 4]) for (const safe of [0, 1]) {
+      const g = headless(rules().Component);
+      g.party = ['amin', 'chen', 'lin', 'wei'].slice(0, n);
+      g.chart('fuzhou');
+      g.span(1);
+      g.open(1);
+      const p = g.P4[0], sum = () => g.P4.reduce((a, q) => a + q.money, 0), had = sum(), mine = p.money;
+      p.hand = [];
+      p.safe = safe;
+      g.fire = { who: 0, n: 0 };
+      await g.boom();
+      assert.equal(sum(), had);
+      assert.ok(mine - p.money > mine * .07, n + '人掏了 ' + (mine - p.money));
+      assert.equal(p.held, safe ? '' : 'clinic');
+      assert.equal(p.safe, 0);
+    }
+  });
+
+  // 住院、关警局：从进去到真正走出来，铺子和店面一分钱都收不到
+  test('住院不收租', async () => {
+    const g = headless(rules().Component);
+    g.party = ['amin', 'chen', 'lin', 'wei'];
+    g.chart('fuzhou');
+    g.span(1);
+    g.open(1);
+    const [p, q] = g.P4, c = g.C.find(x => x.type === 'land'), shops = g.C.filter(x => x.type === 'biz'), earn = async () => {
+      const had = p.money;
+      q.ride = 'car';
+      await g.visit(q, c);
+      await g.takings();
+      await g.dues(q);
+      return p.money - had;
+    };
+    Object.assign(c, { own: 0, lv: 2 });
+    ['inn', 'yard', 'opera'].forEach((biz, k) => { if (shops[k]) Object.assign(shops[k], { own: 0, lv: 1, biz }); });
+    assert.ok(await earn() > 0);
+    await g.haul(p, 'clinic');
+    assert.equal(await earn(), 0);
+    assert.equal(await g.serve(p), false);
+    assert.equal(await earn(), 0, '歇的那一圈也不收');
+    assert.equal(await g.serve(p), true);
+    assert.equal(p.held, '');
+    assert.ok(await earn() > 0, '出院就开张');
+    // 花灯队只去有人开铺的街
+    assert.equal(g.tour('A'), c.g);
+  });
+
+  // 压轴一搏：不搏一分不动，搏了赢多少赔多少，不会把人押成欠钱
+  test('压轴一搏不白送钱', async () => {
+    const g = headless(rules().Component);
+    g.party = ['amin', 'chen', 'lin', 'wei'];
+    g.chart('fuzhou');
+    g.span(1);
+    g.open(1);
+    g.round = g.ROUNDS - 2;
+    const P = g.P4, poll = g.poll, seen = new Set();
+    P[3].money = 20;
+    for (let k = 0; k < 40; k++) {
+      P.slice(0, 3).forEach((p, i) => { p.money = [3000, 1500, 100][i]; });
+      const bet = P.map(p => g.stake(p)), had = P.map(p => p.money);
+      let asked;
+      g.poll = async who => { asked = who; return who.map(p => p.i === 0 ? 0 : 1); };
+      await g.wager();
+      assert.deepEqual(asked.map(p => p.i), [0, 1, 2], '没钱的不问');
+      assert.equal(P[0].money, had[0]);
+      assert.equal(P[3].money, 20);
+      assert.equal(bet[2], 100);
+      for (const i of [1, 2]) { const x = P[i].money - had[i]; assert.equal(Math.abs(x), bet[i]); assert.ok(P[i].money >= 0); seen.add(Math.sign(x)); }
+    }
+    assert.equal(seen.size, 2);
+    g.poll = poll;
   });
 
   // 路网：每一格都走得到，也都能回拉萨；路口两边各通一条环线；换回福州什么都不留
@@ -249,6 +377,39 @@ describe('大富翁开房', { concurrency: true }, () => {
     const old = a.view.game;
     await a.do('start');
     await until(() => a.view.game && a.view.game !== old, '再开一局');
+  });
+
+  test('换了浏览器也能认回自己的位子，在线的顶不掉', async t => {
+    const env = await setup(t, { limits: { ...quick.limits, pick: 3000, turn: 3000 } }), a = env.phone('甲'), b = env.phone('乙');
+    await table(env, [a, b]);
+    a.idle = b.idle = true;
+    await a.do('start');
+    await until(() => a.wire?.wait && b.wire, '开打');
+    const enter = (name, more) => { const p = env.phone(name); return p.connect({ how: 'code', code: a.code, ...more }).then(r => [p, r]); };
+    // 两个人都在线：昵称一样也进不来，给出名单
+    const [, full] = await enter('乙');
+    assert.match(full.error, /开打/);
+    assert.deepEqual(full.seats.map(q => [q.k, q.name, q.online]), [[0, '甲', true], [1, '乙', true]]);
+    assert.ok((await enter('丙', { seat: 1 }))[1].seats);
+    b.socket.disconnect();
+    await until(() => !a.view.seats[1].online, '乙掉线');
+    // 生人不点位子不会顶进来；昵称一样直接接回
+    assert.ok((await enter('丙'))[1].seats);
+    const [c, same] = await enter('乙');
+    assert.equal(same.error, undefined);
+    await until(() => c.wire && a.view.seats[1].online, '乙换手机接回来');
+    assert.equal(c.wire.me, 1);
+    // 昵称也忘了，点自己那位
+    c.socket.disconnect();
+    await until(() => !a.view.seats[1].online, '又掉线');
+    const [d, pick] = await enter('小乙', { seat: 1 });
+    assert.equal(pick.error, undefined);
+    await until(() => d.wire, '点位子接回来');
+    assert.equal(a.view.seats[1].name, '乙');
+    // 原来那台回来，也还认得
+    d.socket.disconnect();
+    await until(() => !a.view.seats[1].online, '第三次掉线');
+    assert.equal((await env.phone('谁', { token: b.token }).connect({ how: 'code', code: a.code })).error, undefined);
   });
 
   test('不合规的主意不算数，也骗不了别人的回合', async t => {

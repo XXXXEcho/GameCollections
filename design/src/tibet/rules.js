@@ -7,14 +7,14 @@
     // 路口和路人的位置要等格子摆好才知道，在 map.js 的 city 里填
     this.M = { id: 'tibet', end: [32, 19], chart: { w: 31.4, h: 18, x: 15, y: 8, line: 1.4, water: [[4.8, 9.9], [8, 10.5], [11.4, 10.9], [14, 11.5], [19.4, 11.3], [22, 11.5], [24.6, 13.6], [28.2, 13], [29.7, 12.2], [31.2, 14], [30.2, 18]] }, npc: [0, 0, 0, 0], loot: 18, para: 'A', tour: 'ABLMNOEKJIHGFDCUTSRQP', start: 'bike', first: 'scooter', cash: 250, river: (c) => c.type === 'gate', games: ['lanterns', 'dragon', 'fishball', 'archery', 'guozhuang'], forks: {} };
     this.W = {
-      show: '藏戏队', extra: ['藏戏加演', '再来一支藏戏队，由', '第二支藏戏队去哪里？'], where: '藏戏队去哪里？', mark: '戏', lamps: 'mask', paraPic: 'mask', dark: ['天黑了，星星出来了', '天亮了，桑烟升起来了'], news: '见闻', whole: '集齐一片的红利', gift: '片地方，一片两间铺，再买一间就凑齐', tea: '甜茶馆', forkStop: '歇在路口', forkPic: 'signpost', riverPic: 'pass', shut: '这里在修路，不收租', fix: ['修哪里的路？', '开始修路，不收租'],
+      show: '藏戏队', extra: ['藏戏加演', '再来一支藏戏队，由', '第二支藏戏队去哪里？'], where: '藏戏队去哪里？', mark: '戏', lamps: 'mask', paraPic: 'mask', dark: ['天黑了，星星出来了', '天亮了，桑烟升起来了'], news: '见闻', whole: '集齐一片的红利', tea: '甜茶馆', forkStop: '歇在路口', forkPic: 'signpost', riverPic: 'pass', shut: '这里在修路，不收租', fix: ['修哪里的路？', '开始修路，不收租'],
       storm: ['大风要来了', '大风要来了，你怎么办？', '大风真的来了', '风转向了，虚惊一场', '大风吹谁家？'], goods: [['藏毯', 'rug'], ['酥油', 'butter'], ['藏香', 'incense']], blackout: '全城停电', feast: ['雪顿节开席', '多喝一碗酸奶'], elder: ['献哈达', '推一位长辈，每人孝敬 30，街坊再添 100', '推谁当长辈？'], check: '路上设卡', spa: '泡汤',
       race: ['赛牦牛', '狂点“跑”，先到先赢', '狂点“跑”，用时最短的赢', '跑', '等大家跑完'], count: ['数羊', '看仔细，一共走过几只', '刚才一共几只羊？', ' 只'], scoop: ['打酥油茶', '木杵走到中间的金线就点', '打得最香', '等大家打完', ' 下'], dust: ['#f1e2b8', '#c9b27a'],
       small: 56, board: { tea: 'tea', boat: 'yak', lamp: 'mask', ride: 'bike' }
     };
   }
-  // 地方大，碰上的次数少：一天打十二轮，开场一家送四片地，租金也比福州重一些
-  span(days) { this.SPAN = 12; super.span(days); this.LOTS = 32; this.RENT = days > 2 ? [0.12, 0.45, 1.2, 2.3, 3.6] : [0.15, 0.6, 1.6, 3, 4.6]; }
+  // 地方大，碰上的次数少：一天打十二轮，租金也比福州重一些
+  span(days) { this.SPAN = 12; super.span(days); this.EDGE = 100; this.RENT = [[0.1, 1.1, 2.6, 4.3, 6], [0.1, 1, 2.4, 4, 5.8], [0.1, 0.8, 1.9, 3.4, 5]][days - 1]; }
   // 人人先骑一辆自行车进藏。小电驴、小汽车比福州各多一颗骰子
   rides() { const R = super.rides(); R.scooter.dice = 3; R.scooter.desc = '三颗骰子。路过百货行赚 30'; R.car.dice = 4; R.car.ms = 130; R.car.desc = '四颗骰子。捎客赚 50，油钱 10'; return R; }
   // 路费：离开拉萨走了多少步就算多少，绕得越远回来领得越多。坐火车飞机不算步数
@@ -22,8 +22,6 @@
   // 火车只到火车站，飞机只到机场
   coach(c) { return c.name.includes('机场') ? 'plane' : 'train'; }
   stops(c) { return super.stops(c).filter((q) => this.coach(q) === this.coach(c)); }
-  // 藏戏队只去有人开了铺的地方
-  tour(from) { const L = this.M.tour, n = L.length; let i = L.indexOf(from), left = this.rule === 'lamp' ? 2 : 1; for (let k = 0; k < n && left > 0; k++) { i = (i + 1) % n; if (this.street(L[i]).some((c) => c.own >= 0)) left--; } return left > 0 ? L[(L.indexOf(from) + 1) % n] : L[i]; }
   // 电脑在路口往前多看十几格：能买的、差一间凑齐的、自己能加盖的加分，别人收租的扣分
   lure(p, from) {
     let v = 0, i = from, cash = p.money; for (let k = 0; k < 14; k++) { const c = this.C[i], w = 1 - k / 20; if (c.type === 'land') { if (c.own < 0) { if (cash >= this.ask1(p, c)) { const l = this.street(c.g), mine = l.filter((q) => q.own === p.i).length; v += w * (5 + (mine ? 9 : 0) + (mine === l.length - 1 ? 12 : 0)); } } else if (c.own === p.i) v += w * (this.canUp(p, c) && cash > this.cost(p, c) + 150 ? 6 : 1); else v -= w * Math.min(26, this.rentAt(c, c.lv) * 0.09); } else if (c.type === 'biz' && c.own < 0 && cash > 650) v += 8 * w; i = c.next[0]; }

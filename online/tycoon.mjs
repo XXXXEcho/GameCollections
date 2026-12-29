@@ -32,7 +32,7 @@ export function headless(Component, wire) {
   for (const name of ['sync', 'speak', 'cue', 'fx', 'near', 'frame4', 'warm']) game[name] = nothing;
   Object.assign(game, {
     E, me: -1, auto: true, turnNo: 0, inked: still, scenery: () => [], face: () => ({}), face4: () => '', gem: () => '', star: () => '', hands: () => [], picture: () => '',
-    figures: () => new Proxy({}, { get: () => ({ ms: 1, gait: 1 }) }), say: (_, ms) => E.wait(ms || 1100), reveal: (id, o, ms) => E.wait((ms || 1700) + 120)
+    figures: () => new Proxy({}, { get: () => ({ ms: 1, gait: 1 }) }), say: (t, ms) => E.wait(game.brief(t, ms)), reveal: (id, o, ms) => E.wait(game.linger(id, o, ms) + 120)
   });
   game.tables();
   if (wire) game.join(wire);
@@ -43,7 +43,7 @@ const clash = { pao: 'lin', lin: 'pao' };
 const short = name => [...name].length > 5 ? [...name].slice(0, 4).join('') + '…' : name;
 
 export function connectTycoon(io, addresses, {
-  taken = () => false, awayMs = 900, lateMs = 6000, lostMs = 6000, goneMs = 180000, seatMs = 30000,
+  taken = () => false, awayMs = 900, lateMs = 6000, lostMs = 6000, goneMs = 600000, seatMs = 30000,
   limits = { turn: 20000, pick: 15000, shop: 25000, quick: 9000, bid: 7000, race: 26000, scoop: 20000, toy: 36000 }
 } = {}) {
   const rooms = new Map(), sample = new (rules().Component)({}), roster = sample.roster(), maps = Object.keys(sample.maps()), casts = Object.keys(roster);
@@ -185,7 +185,7 @@ export function connectTycoon(io, addresses, {
     p.room = null;
     if (room.host === p) room.host = online(room)[0] || people(room)[0] || null;
   }
-  function enter(socket, { how, code, token, name, cast }) {
+  function enter(socket, { how, code, token, name, cast, seat: want }) {
     name = typeof name === 'string' ? name.trim() : '';
     if (typeof token !== 'string' || !/^[a-f0-9]{32}$/.test(token)) throw new Error('请刷新页面再试');
     if (!name || [...name].length > 12) throw new Error('昵称要 1 到 12 个字');
@@ -197,9 +197,15 @@ export function connectTycoon(io, addresses, {
       rooms.set(code, room);
     } else room = typeof code === 'string' && rooms.get(code);
     if (!room) throw new Error('这个房间已经散了，或者房号不对');
-    let p = people(room).find(q => q.token === token);
+    let p = people(room).find(q => q.token === token || q.olds?.includes(token));
+    // 换了浏览器、清过缓存，记号就对不上了：昵称和掉线的那位一样就直接接回去，不一样就让他自己认。在线上的位子谁也不能顶
+    if (!p && room.phase !== 'wait') {
+      p = people(room).find(q => !q.socket && (Number.isInteger(want) ? room.seats[want] === q : q.name === name));
+      if (!p) throw Object.assign(new Error('这局已经开打了'), { seats: room.seats.flatMap((q, k) => human(q) ? [{ k, name: q.name, cast: q.cast, online: !!q.socket }] : []) });
+      p.olds = [...(p.olds || []), p.token].filter(Boolean).slice(-4);
+      p.token = token;
+    }
     if (!p) {
-      if (room.phase !== 'wait') throw new Error('这局已经开打了，等打完再进');
       let k = room.seats.indexOf(null);
       if (k < 0) k = room.seats.findIndex(q => q.bot);
       if (k < 0) throw new Error('这个房间坐满了');
@@ -255,7 +261,7 @@ export function connectTycoon(io, addresses, {
       const k = room.seats.indexOf(p), { socket } = p;
       p.socket = null;
       if (room.phase === 'wait') vacate(room, k);
-      else Object.assign(p, { away: true, token: '', room: null });
+      else Object.assign(p, { away: true, token: '', olds: [], room: null });
       if (room.host === p) room.host = online(room)[0] || null;
       if (!people(room).some(q => q.token)) close(room);
       else if (!online(room).length) { clearTimeout(room.gone); room.gone = setTimeout(() => close(room), goneMs); room.gone.unref?.(); }
@@ -269,7 +275,7 @@ export function connectTycoon(io, addresses, {
     const mine = () => p?.room && !p.room.closed && p.socket === socket ? p.room : null;
     const reply = (done, work) => {
       if (typeof done !== 'function') return;
-      try { done({ ok: true, ...work() }); } catch (error) { done({ error: error.message }); }
+      try { done({ ok: true, ...work() }); } catch (error) { done({ error: error.message, seats: error.seats }); }
     };
     socket.on('enter', (data, done) => reply(done, () => {
       if (mine() || !data) throw new Error('已经在房间里了');

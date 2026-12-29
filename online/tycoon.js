@@ -14,12 +14,15 @@ const store = {
   get: name => { try { return localStorage.getItem('gamecollections.' + name) || ''; } catch { return ''; } },
   set: (name, value) => { try { localStorage.setItem('gamecollections.' + name, value); } catch { /* 存不了就每次填 */ } }
 };
+// 浏览器不让存东西的话，至少这一页里记住
+let kept = '';
 function token() {
-  let id = store.get('seat');
+  let id = store.get('seat') || kept;
   if (!/^[a-f0-9]{32}$/.test(id)) {
     id = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
     store.set('seat', id);
   }
+  kept = id;
   return id;
 }
 function strip(text, ...choices) {
@@ -32,8 +35,8 @@ function strip(text, ...choices) {
   document.body.append(node);
 }
 const spans = [[1, '一天'], [2, '两天'], [3, '三天']];
-// 大概要打几分钟：每人每轮演 10 秒，真人再想 8 秒
-const minutes = (rounds, seats, people) => Math.round(rounds * (seats * 10 + people * 8) / 60);
+// 大概要打几分钟：每人每轮演 12 秒，真人再想 8 秒
+const minutes = (rounds, seats, people) => Math.round(rounds * (seats * 12 + people * 8) / 60);
 const home = location.pathname;
 
 export async function gate(game) {
@@ -44,7 +47,7 @@ export async function gate(game) {
   box.id = 'party';
   document.body.append(box);
   game.setState({ hud: false });
-  let socket = null, code = '', wire = null, view = null, addresses = [], left = false, paint = () => {}, done, busy = false;
+  let socket = null, code = '', wire = null, view = null, addresses = [], left = false, paint = () => {}, done, busy = false, asking = 0;
   const entered = new Promise(ok => { done = ok; });
   casts.forEach(id => game.inked(id).then(() => { pics[id] = game.portrait(id, '', true); paint(); }));
 
@@ -115,6 +118,7 @@ export async function gate(game) {
     try {
       if (!socket) await open();
       const reply = await enter(where);
+      if (reply.seats) return claim(reply.seats, where.code, where.seat === undefined ? '' : '这个位子有人在线上，再等等');
       if (reply.error) throw new Error(reply.error);
       paint = room;
       paint();
@@ -216,6 +220,35 @@ export async function gate(game) {
       form, trouble, button('bare', '回大厅', () => location.replace('/')));
     box.replaceChildren(page);
     if (typing === 'nick') nick.focus();
+  }
+
+  // ---- 认回自己的位子 ----
+  // 换了浏览器再进开打了的房间：点自己那位接着打。原来那页还连着就先等它断开，隔几秒看一次
+  function claim(seats, number, note) {
+    const draw = () => {
+      const page = tag('div', 'menu claim'), row = tag('div', 'who'), trouble = tag('p', 'trouble', note);
+      trouble.setAttribute('role', 'alert');
+      for (const q of seats) {
+        const node = button('mate', '', () => { clearInterval(asking); go({ how: 'code', code: number, seat: q.k }); });
+        node.append(pic(q.cast), tag('b', '', q.name), tag('span', '', q.online ? '还在线上' : '掉线了，点我接上'));
+        node.disabled = q.online;
+        row.append(node);
+      }
+      page.append(tag('h1', '', '这局已经开打了'), tag('p', 'tip', '你是哪一位？点一下，接着打'), row, tag('p', 'tip', '显示“还在线上”的话，先关掉原来那个页面，等二十秒左右就能点'), trouble, button('bare', '回大厅', () => location.replace('/')));
+      box.replaceChildren(page);
+    };
+    paint = draw;
+    draw();
+    clearInterval(asking);
+    asking = setInterval(async () => {
+      if (paint !== draw) return clearInterval(asking);
+      if (busy || !socket?.connected) return;
+      const reply = await enter({ how: 'code', code: number });
+      if (paint !== draw) return;
+      if (reply.ok) { clearInterval(asking); paint = room; paint(); }
+      else if (!reply.seats) { note = reply.error; draw(); }
+      else if (JSON.stringify(reply.seats) !== JSON.stringify(seats)) { seats = reply.seats; note = ''; draw(); }
+    }, 3000);
   }
 
   // ---- 房间 ----

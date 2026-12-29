@@ -119,3 +119,13 @@
   #party .main { min-height: 46px; font-size: 22px }
   #party .day { min-height: 40px }
 }
+
+/* 认回自己的位子 */
+#party .claim { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px }
+#party .claim .tip { margin: 0; text-align: center; font-size: 15px; color: #7a6048 }
+#party .claim .who { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px }
+#party .claim .mate { display: block; width: 132px; font-size: 16px }
+#party .claim .mate .pic { display: block; width: 100%; aspect-ratio: 1/.8 }
+#party .claim .mate b, #party .claim .mate span:last-child { display: block; padding: 0 4px }
+#party .claim .mate span:last-child { font-size: 12.5px; color: #b3261e; font-weight: 700 }
+#party .claim .mate:disabled span:last-child { color: #7a6048 }

@@ -49,7 +49,7 @@
   shuffle(l) { const a = [...l]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(this.rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
   // 一回合完了各家对一次账：钱、地、牌、行情拼起来压成一个数
   tally() {
-    const s = JSON.stringify([this.round, this.act, this.rule, this.para, this.para2, this.day.id, this.fire, this.nails, this.stalls, this.shut, this.items, this.P4.map((p) => [p.money, p.pos, p.hand, p.ride, p.flat, p.cap, p.safe, p.tank, p.stk, p.quest, p.held, p.hit, p.small, p.guard, p.nudge, p.free, p.pass, p.miles, p.bag, p.bagN]), this.C.map((c) => [c.own, c.lv, c.biz, c.sweet]), this.npc.map((n) => [n.pos, n.host, n.left]), Object.values(this.mkt).map((m) => [m.p, m.push])]);
+    const s = JSON.stringify([this.round, this.act, this.rule, this.para, this.para2, this.day.id, this.fire, this.nails, this.stalls, this.shut, this.items, this.P4.map((p) => [p.money, p.pos, p.hand, p.ride, p.flat, p.cap, p.safe, p.tank, p.stk, p.quest, p.held, p.hit, p.small, p.guard, p.nudge, p.free, p.bust, !!p.rest, p.miles, p.bag, p.bagN]), this.C.map((c) => [c.own, c.lv, c.biz, c.sweet]), this.npc.map((n) => [n.pos, n.host, n.left]), Object.values(this.mkt).map((m) => [m.p, m.push])]);
     let h = 0; for (let i = 0; i < s.length; i++) h = (Math.imul(h, 31) + s.charCodeAt(i)) | 0; return h;
   }
   // ---------- 竞价和要手快的两个小戏 ----------

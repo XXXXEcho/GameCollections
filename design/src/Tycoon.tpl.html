@@ -14,7 +14,7 @@ body{margin:0}
 a{color:#3b2a1e}a:hover{color:#6b2a08}
 .key{cursor:pointer;font-family:inherit}.key:focus-visible{outline:3px solid #fff;outline-offset:3px}.key:active{transform:translateY(4px)}
 .rise{animation:rise .24s ease-out}@keyframes rise{from{transform:translateY(12px);opacity:0}}
-.flipin{animation:none}.flip{animation:flip .42s cubic-bezier(.2,.9,.3,1)}@keyframes flip{from{transform:perspective(900px) rotateY(86deg) translateY(16px)}}.lift{animation:lift .26s ease-out}@keyframes lift{from{transform:translateY(90px) scale(.5) rotate(-6deg)}}
+.tapon{padding:4px 12px;border-radius:12px;background:rgba(38,27,24,.72);font-size:13px;font-weight:700;color:#fff8e6}.flipin{animation:none}.flip{animation:flip .42s cubic-bezier(.2,.9,.3,1)}@keyframes flip{from{transform:perspective(900px) rotateY(86deg) translateY(16px)}}.lift{animation:lift .26s ease-out}@keyframes lift{from{transform:translateY(90px) scale(.5) rotate(-6deg)}}
 .drain i{animation:drain linear forwards}@keyframes drain{to{transform:scaleX(0)}}
 @media (prefers-reduced-motion: reduce){.rise,.flip,.lift{animation:none}}
 @@CSS@@
@@ -85,6 +85,7 @@ a{color:#3b2a1e}a:hover{color:#6b2a08}
     <div class="veil solo" onClick="{{hurry}}"><div class="flip">
       <span class="by">{{show.by}}</span>
       <section class="face big" style="--k: {{show.ink}}"><strong class="fn" style="color: {{show.ink}}">{{show.name}}</strong><sc-if value="{{showPic}}" hint-placeholder-val="{{false}}"><img class="fa star" alt="" src="{{show.pic}}"></sc-if><sc-if value="{{showArt}}" hint-placeholder-val="{{true}}"><svg class="fa" aria-hidden="true" viewBox="0 0 200 200"><sc-for list="{{show.art}}" as="a" hint-placeholder-count="1"><path d="{{a.d}}" fill="{{a.f}}" stroke="{{a.s}}" stroke-width="{{a.w}}" opacity="{{a.o}}" transform="{{a.t}}" stroke-linecap="{{a.c}}" stroke-linejoin="round" fill-rule="{{a.r}}"></path></sc-for></svg></sc-if><p>{{show.desc}}</p><span class="kind" style="color: {{show.ink}}">{{show.kind}}</span></section>
+      <sc-if value="{{tapOn}}" hint-placeholder-val="{{true}}"><span class="tapon">点一下继续</span></sc-if>
     </div></div>
   </sc-if>
 

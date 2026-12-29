@@ -52,7 +52,7 @@
   }
   castView(s) {
     const R = this.roster(), me = s.cast ? s.cast.me : 'amin';
-    return { casting: !!s.cast, me: R[me], crew: s.cast ? Object.keys(R).map((id) => ({ ...R[id], on: String(id === me), pic: (this.shots || {})[id + '' + true] || '', pick: () => this.picker && this.picker.pick(id) })) : [], spans: ['一天', '两天', '三天'].map((t, i) => ({ t, n: '约 ' + Math.round((i + 1) * this.maps()[this.M ? this.M.id : 'fuzhou'][2] * 0.72) + ' 分钟', on: String(this.DAYS === i + 1), go: () => this.picker && this.picker.span(i + 1) })), grounds: s.cast ? Object.entries(this.maps()).map(([id, [t, n]]) => ({ t, n, pic: this.mapPic(id), on: String(this.M.id === id), go: () => this.picker && this.picker.map(id) })) : [], castAt: (el) => { this.castCv = el; }, castGo: () => this.picker && this.picker.go() };
+    return { casting: !!s.cast, me: R[me], crew: s.cast ? Object.keys(R).map((id) => ({ ...R[id], on: String(id === me), pic: (this.shots || {})[id + '' + true] || '', pick: () => this.picker && this.picker.pick(id) })) : [], spans: ['一天', '两天', '三天'].map((t, i) => ({ t, n: '约 ' + Math.round((i + 1) * this.maps()[this.M ? this.M.id : 'fuzhou'][2] * 0.82) + ' 分钟', on: String(this.DAYS === i + 1), go: () => this.picker && this.picker.span(i + 1) })), grounds: s.cast ? Object.entries(this.maps()).map(([id, [t, n]]) => ({ t, n, pic: this.mapPic(id), on: String(this.M.id === id), go: () => this.picker && this.picker.map(id) })) : [], castAt: (el) => { this.castCv = el; }, castGo: () => this.picker && this.picker.go() };
   }
   // ---------- 四个新人的本事 ----------
   // 阿炮：整人的牌真整到了，自己得 60
