@@ -5,7 +5,7 @@
     this.PERK = { ...this.PERK, safe: '大风吹不动' }; this.LV = ['空地', '小院', '藏楼', '碉楼', '地标'];
     this.RULES = [['half', '强买八折', '想抢铺的趁现在'], ['street', '整片三倍', '集齐一片地方，租金变三倍'], ['lamp', '藏戏快走', '藏戏队每轮走两站'], ['boom', '串炮翻倍', '炸到的人请客翻倍'], ['go', '路费双份', '回拉萨领双份路费']];
     // 路口和路人的位置要等格子摆好才知道，在 map.js 的 city 里填
-    this.M = { id: 'tibet', end: [32, 19], chart: { w: 31.4, h: 18, x: 15, y: 8, line: 1.4, water: [[4.8, 9.9], [8, 10.5], [11.4, 10.9], [14, 11.5], [19.4, 11.3], [22, 11.5], [24.6, 13.6], [28.2, 13], [29.7, 12.2], [31.2, 14], [30.2, 18]] }, npc: [0, 0, 0, 0], loot: 18, para: 'A', tour: 'ABLMNOEKJIHGFDCUTSRQP', start: 'bike', first: 'scooter', cash: 250, river: (c) => c.type === 'gate', games: ['lanterns', 'dragon', 'fishball', 'archery', 'guozhuang'], forks: {} };
+    this.M = { id: 'tibet', end: [32, 19], chart: { w: 31.4, h: 18, x: 15, y: 8, line: 1.4, water: [[4.8, 9.9], [8, 10.5], [11.4, 10.9], [14, 11.5], [19.4, 11.3], [22, 11.5], [24.6, 13.6], [28.2, 13], [29.7, 12.2], [31.2, 14], [30.2, 18]] }, npc: [0, 0, 0, 0], loot: 18, para: 'A', tour: 'ABLMNOEKJIHGFDCUTSRQP', cash: 250, river: (c) => c.type === 'gate', games: ['lanterns', 'dragon', 'fishball', 'archery', 'guozhuang'], forks: {} };
     this.W = {
       show: '藏戏队', extra: ['藏戏加演', '再来一支藏戏队，由', '第二支藏戏队去哪里？'], where: '藏戏队去哪里？', mark: '戏', lamps: 'mask', paraPic: 'mask', dark: ['天黑了，星星出来了', '天亮了，桑烟升起来了'], news: '见闻', whole: '集齐一片的红利', tea: '甜茶馆', forkStop: '歇在路口', forkPic: 'signpost', riverPic: 'pass', shut: '这里在修路，不收租', fix: ['修哪里的路？', '开始修路，不收租'],
       storm: ['大风要来了', '大风要来了，你怎么办？', '大风真的来了', '风转向了，虚惊一场', '大风吹谁家？'], goods: [['藏毯', 'rug'], ['酥油', 'butter'], ['藏香', 'incense']], blackout: '全城停电', feast: ['雪顿节开席', '多喝一碗酸奶'], elder: ['献哈达', '推一位长辈，每人孝敬 30，街坊再添 100', '推谁当长辈？'], check: '路上设卡', spa: '泡汤',
@@ -15,7 +15,7 @@
   }
   // 地方大，碰上的次数少：一天打十二轮，租金也比福州重一些
   span(days) { this.SPAN = 12; super.span(days); this.EDGE = 100; this.RENT = [[0.1, 1.1, 2.6, 4.3, 6], [0.1, 1, 2.4, 4, 5.8], [0.1, 0.8, 1.9, 3.4, 5]][days - 1]; }
-  // 人人先骑一辆自行车进藏。小电驴、小汽车比福州各多一颗骰子
+  // 和福州一样步行开局，买车后增加骰子。小电驴、小汽车比福州各多一颗骰子
   rides() { const R = super.rides(); R.scooter.dice = 3; R.scooter.desc = '三颗骰子。路过百货行赚 30'; R.car.dice = 4; R.car.ms = 130; R.car.desc = '四颗骰子。捎客赚 50，油钱 10'; return R; }
   // 路费：离开拉萨走了多少步就算多少，绕得越远回来领得越多。坐火车飞机不算步数
   bonus(p, k) { return Math.min(600, 60 + 5 * Math.round((p.miles + (k || 0)) / 2) * 2) * (this.rule === 'go' ? 2 : 1) + (p.role === '摆渡依伯' ? 50 : 0); }

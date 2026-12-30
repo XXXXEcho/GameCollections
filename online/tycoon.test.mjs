@@ -50,6 +50,7 @@ async function setup(t, options = {}) {
         say: (_, ms) => real(ms || 1100), reveal: (id, o, ms) => real(ms || 1700),
         show: (title, opts, skip) => hold(skip && Math.random() < .3 ? -1 : any(opts.length)),
         ask(o) {
+          if (o.phase === 'sale') return hold(-1);
           if (o.phase === 'sheet') return hold({ ok: Math.random() < .8 });
           if (o.phase === 'shop') { const l = o.shelf.goods.map((q, i) => q.op === 1 ? i : -1).filter(i => i >= 0); return hold(l.length && Math.random() < .6 ? l[any(l.length)] : -1); }
           const p = g.self(), l = [['roll'], ['roll'], ['roll'], ...p.hand.map(id => ['use', id]), ...p.hand.map(id => ['use', id]), ['pick', 1 + any(6)], ...g.C.filter(c => c.own === p.i).slice(0, 6).map(c => ['up', c.i]), ...['tea', 'boat', 'lamp', 'ride'].flatMap(k => [['deal', k, 1], ['deal', k, -1]])].filter(v => g.legal(p, v));
@@ -117,13 +118,21 @@ describe('大富翁开房', { concurrency: true }, () => {
   });
 
   test('四个真人乱点一整局，快慢不同，局面始终一样', async t => {
-    const env = await setup(t), people = [0, .002, .004, .008].map((pace, i) => env.phone('人' + i, { pace }));
+    const rows = [];
+    const env = await setup(t,{audit: meta => row => rows.push({meta,row})}), people = [0, .002, .004, .008].map((pace, i) => env.phone('人' + i, { pace }));
     await table(env, people);
     assert.equal((await people[0].do('start')).error, undefined);
     await until(() => people.every(p => p.over), '打完');
     same(people);
     assert.ok(people.every(p => p.said > 15));
     assert.ok(people[0].wire.log.every(e => Number.isInteger(e.seed)));
+    assert.equal(rows.filter(e => e.row.action.startsWith('开局 ·')).length,4);
+    assert.ok(rows.every(e => e.meta.room === people[0].code));
+    assert.ok(people.every(p => !p.game.entries && !p.game.auditSink));
+    for (const p of people[0].game.P4) {
+      const moves = rows.filter(e => e.row.seat === p.i);
+      assert.equal(moves.at(-1).row.cash,p.money);
+    }
   });
 
   test('三天局：两个真人两个电脑', async t => {
@@ -150,19 +159,21 @@ describe('大富翁开房', { concurrency: true }, () => {
     }));
   });
 
-  // 开局锦囊：二十张里每人抽三张，抽到的不重样，每一张都能兑现
+  // 开局锦囊不再送载具，每人抽三张，抽到的不重样，每一张都能兑现
   test('开局锦囊', async () => {
     for (const map of ['fuzhou', 'tibet']) {
       const g = headless(rules().Component);
       g.party = ['amin', 'chen', 'lin', 'wei'];
       g.chart(map);
       const ids = Object.keys(g.bags()), dealt = new Set();
-      assert.equal(ids.length, 20);
+      assert.equal(ids.length, 19);
+      assert.ok(!ids.includes('ride'));
       for (const id of ids) {
         g.open(1);
         const p = g.P4[0], bag = g.bags()[id];
         Object.assign(p, { bag: id, bagN: bag.uses });
         await bag.now?.(p);
+        assert.equal(p.ride, 'foot', map + ' ' + id);
         assert.ok(Number.isInteger(p.money) && p.hand.length <= p.cap, id);
       }
       g.me = 0;
@@ -176,6 +187,26 @@ describe('大富翁开房', { concurrency: true }, () => {
       assert.ok(g.ask1(p, c) <= c.price * .52);
       g.spend(p, 'deal');
       assert.equal(g.ask1(p, c), c.price);
+    }
+  });
+
+  test('福州、西藏全员步行，买车才扣钱加骰，再开一局恢复步行', async () => {
+    for (const map of ['fuzhou', 'tibet']) {
+      const seats = ['amin', 'chen', 'lin', 'wei'].map((cast,i) => ({ cast, name: cast, human: i === 0 }));
+      const g = headless(rules().Component, { me: -1, seats, map, days: 1, seed: 61, n: 0, log: [], need: async () => ({ v: [0], seed: 70 }) });
+      await g.outset();
+      for (const p of g.P4) {
+        assert.equal(p.ride, 'foot');
+        assert.equal(g.count(p), 1);
+        const before = p.money;
+        const bike = g.goods(p, 'garage').find(item => item.ride === 'bike');
+        assert.equal(bike.price, 100);
+        await g.buy(p, bike);
+        assert.equal(p.money, before - 100);
+        assert.equal(g.count(p), 2);
+      }
+      g.open(1);
+      assert.ok(g.P4.every(p => p.ride === 'foot' && g.count(p) === 1));
     }
   });
 
@@ -205,7 +236,7 @@ describe('大富翁开房', { concurrency: true }, () => {
     }
   });
 
-  // 欠钱：先拆楼，再从便宜的半价退铺，够了就停；全退光还不够才破产，领本钱留在桌上
+  // 欠钱：先拆楼，再按变现顺序退铺，够了就停；全退光还不够才破产，领本钱留在桌上
   test('退铺和破产', async () => {
     for (const map of ['fuzhou', 'tibet']) {
       const g = headless(rules().Component);
@@ -216,10 +247,12 @@ describe('大富翁开房', { concurrency: true }, () => {
       const p = g.P4[0], mine = () => g.C.filter(q => q.own === p.i), land = g.C.filter(q => q.type === 'land').slice(0, 3), shop = g.C.find(q => q.type === 'biz');
       const own = () => { land.forEach(q => Object.assign(q, { own: 0, lv: 1 })); Object.assign(shop, { own: 0, lv: 1, biz: 'yard' }); };
       own();
+      const firstSale=g.assets(p)[0].key;
       p.money = -30;
       await g.settle();
-      const low = land.reduce((a, q) => q.price < a.price ? q : a);
+      const low = g.C[Number(firstSale.split('-')[0])];
       assert.equal(low.own, -1);
+      if(map==='fuzhou') assert.equal(shop.own,-1,'先保住三坊整街');
       assert.equal(mine().length, 3);
       assert.ok(p.money >= 0 && !p.bust);
       own();
@@ -327,7 +360,7 @@ describe('大富翁开房', { concurrency: true }, () => {
     g.open(1);
     assert.equal(g.C.length, 71);
     assert.equal(g.C[0].name, '南门兜');
-    assert.equal(g.kit().walk.name, '抄近巷');
+    assert.equal(g.kit().walk.name, '坊巷抄近路');
     assert.equal(g.rides().foot.dice, 1);
   });
 
@@ -350,7 +383,12 @@ describe('大富翁开房', { concurrency: true }, () => {
   });
 
   test('不动就托管，点一下接回来；掉线电脑代打，重连补齐', async t => {
-    const env = await setup(t), a = env.phone('甲', { pace: .004 }), b = env.phone('乙', { pace: .004 });
+    const audits = [];
+    const env = await setup(t, {audit: meta => {
+      const entries = [];
+      audits.push({meta, entries});
+      return row => entries.push(row);
+    }}), a = env.phone('甲', { pace: .004 }), b = env.phone('乙', { pace: .004 });
     await table(env, [a, b], 2);
     b.idle = true;
     await a.do('start');
@@ -369,6 +407,13 @@ describe('大富翁开房', { concurrency: true }, () => {
     assert.ok(again.wire.log.length > steps);
     await until(() => a.over && again.over, '打完');
     same([a, again]);
+    assert.equal(audits.length,1);
+    assert.equal(audits[0].entries.filter(e=>e.action.startsWith('开局 ·')).length,2);
+    for(const p of a.game.P4){
+      const moves=audits[0].entries.filter(e=>e.seat===p.i);
+      assert.equal(moves.reduce((n,e)=>n+e.delta,1500),p.money);
+      assert.equal(moves.at(-1).cash,p.money);
+    }
     // 回房间再开
     await a.do('again');
     await until(() => a.view.phase === 'wait' && !a.view.seats[1].back, '甲先回房间');
@@ -377,6 +422,8 @@ describe('大富翁开房', { concurrency: true }, () => {
     const old = a.view.game;
     await a.do('start');
     await until(() => a.view.game && a.view.game !== old, '再开一局');
+    assert.equal(audits.length,2);
+    assert.notEqual(audits[0].meta.game,audits[1].meta.game);
   });
 
   test('换了浏览器也能认回自己的位子，在线的顶不掉', async t => {

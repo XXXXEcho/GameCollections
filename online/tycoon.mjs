@@ -22,7 +22,7 @@ export function rules() {
 }
 
 // 没有画面、没有声音的一局，时间不用真的等。E.now 记着正常速度该演到第几秒
-export function headless(Component, wire) {
+export function headless(Component, wire, beginAudit) {
   const game = new Component({}), nothing = () => {}, still = async () => {};
   const E = {
     now: 0, t: 0, rate: 1, night: 0, W: 390, H: 700, S: 40, base: 40, dead: false, cam: { x: 0, y: 0, s: 40 }, aim: { x: 0, y: 0, s: 40 }, fix: { bx: 0, by: 0 },
@@ -31,7 +31,7 @@ export function headless(Component, wire) {
   for (const name of ['burst', 'look', 'cut', 'wash', 'follow', 'view', 'settle', 'start', 'stop']) E[name] = nothing;
   for (const name of ['sync', 'speak', 'cue', 'fx', 'near', 'frame4', 'warm']) game[name] = nothing;
   Object.assign(game, {
-    E, me: -1, auto: true, turnNo: 0, inked: still, scenery: () => [], face: () => ({}), face4: () => '', gem: () => '', star: () => '', hands: () => [], picture: () => '',
+    beginAudit, E, me: -1, auto: true, turnNo: 0, inked: still, scenery: () => [], face: () => ({}), face4: () => '', gem: () => '', star: () => '', hands: () => [], picture: () => '',
     figures: () => new Proxy({}, { get: () => ({ ms: 1, gait: 1 }) }), say: (t, ms) => E.wait(game.brief(t, ms)), reveal: (id, o, ms) => E.wait(game.linger(id, o, ms) + 120)
   });
   game.tables();
@@ -43,6 +43,7 @@ const clash = { pao: 'lin', lin: 'pao' };
 const short = name => [...name].length > 5 ? [...name].slice(0, 4).join('') + '…' : name;
 
 export function connectTycoon(io, addresses, {
+  audit,
   taken = () => false, awayMs = 900, lateMs = 6000, lostMs = 6000, goneMs = 600000, seatMs = 30000,
   limits = { turn: 20000, pick: 15000, shop: 25000, quick: 9000, bid: 7000, race: 26000, scoop: 20000, toy: 36000 }
 } = {}) {
@@ -94,7 +95,7 @@ export function connectTycoon(io, addresses, {
     const game = room.game = { id: randomInt(2 ** 40), version, seats, map: room.map, days: room.days, seed, log, sums, ask: null, seen: 0 };
     room.phase = 'play';
     for (const p of people(room)) Object.assign(p, { away: false, misses: 0, back: false });
-    const judge = game.judge = headless(Component, { me: -1, seats, map: room.map, days: room.days, seed, log, n: 0, need: (n, ask) => question(room, game, n, ask), sum: (turn, hash) => sums.set(turn, hash), live() {}, give() {}, again() {} });
+    const judge = game.judge = headless(Component, { me: -1, seats, map: room.map, days: room.days, seed, log, n: 0, need: (n, ask) => question(room, game, n, ask), sum: (turn, hash) => sums.set(turn, hash), live() {}, give() {}, again() {} }, audit && (() => audit({game: game.id, room: room.code, map: game.map})));
     judge.close = async () => {
       judge.E.dead = true;
       if (room.game === game) room.phase = 'over';

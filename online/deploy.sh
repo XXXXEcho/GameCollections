@@ -18,9 +18,18 @@ tar -czf - --exclude='*.test.mjs' --exclude='deploy.sh' package.json package-loc
     mkdir -p \$new; tar -xzmf - -C \$new --no-same-owner; cd \$new
     PATH=\$home/node/bin:\$PATH npm ci --omit=dev --ignore-scripts --no-audit --no-fund --loglevel=error --registry=https://registry.npmmirror.com
     chown -R root:root \$new; chmod -R u=rwX,go=rX \$new
+    # 游戏账号只写自己的流水。目录独立于 releases，升级和回退都保留记录。
+    account=\$(systemctl show couyizhuo -p User --value)
+    test -n \"\$account\" && test \"\$account\" != root || { echo '未找到专用服务账号'; exit 1; }
+    install -d -m 700 -o \"\$account\" \$home/tycoon-logs
+    mkdir -p \$new/logs
+    ln -s \$home/tycoon-logs \$new/logs/tycoon
+    runuser -u \"\$account\" -- test -w \$new/logs/tycoon
     old=\$(readlink \$home/current || true)
-    ln -sfn releases/$release \$home/current; systemctl restart couyizhuo
-    for i in 1 2 3 4 5 6 7 8; do sleep 1; curl -sf -o /dev/null -m 3 http://127.0.0.1:8767/ && ok=1 && break; done
+    ln -sfn releases/$release \$home/current
+    if systemctl restart couyizhuo; then
+      for i in 1 2 3 4 5 6 7 8; do sleep 1; curl -sf -o /dev/null -m 3 http://127.0.0.1:8767/ && ok=1 && break; done
+    fi
     if [ -z \"\${ok:-}\" ]; then
       echo '新版本没起来，退回上一版'; journalctl -u couyizhuo -n 15 --no-pager -o cat
       [ -n \"\$old\" ] && ln -sfn \$old \$home/current && systemctl restart couyizhuo

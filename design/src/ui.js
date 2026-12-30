@@ -15,7 +15,7 @@
   siteShot(kind, lv) { const biz = this.trades()[kind]; return this.snap('s' + kind + lv, biz ? (lv > 1 && this.W.small) || 70 : 64, (D) => { if (biz) { this.trade(D, kind, 0, 0, lv, 'base'); this.trade(D, kind, 0, 0, lv, 'live'); } else this.shopfront(D, kind, 0, 0); }, 0.78); }
   palShot(n) { return this.snap('pal' + n.kind, 80, (D) => this.figure(D, n.i, { x: 0, y: 0, z: 0, dir: 0.75, step: 0, move: 0, dim: 0, t: 0.4 }), 0.95); }
   // 牌面插画也能当图卡用
-  print(id) { const A = this.ART || (this.ART = this.art()); return A[id] ? 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="10 25 180 150">' + A[id].map((q) => `<path d="${q[0]}" fill="${q[1]}" stroke="${q[2]}" stroke-width="${q[3]}" opacity="${q[4]}" transform="${q[5] || ''}" stroke-linecap="${q[6] ? 'round' : 'butt'}" stroke-linejoin="round" fill-rule="${q[7] ? 'evenodd' : 'nonzero'}"/>`).join('') + '</svg>') : ''; }
+  print(id) { const A = this.ART || (this.ART = this.cardArt()); return A[id] ? 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="10 25 180 150">' + A[id].map((q) => `<path d="${q[0]}" fill="${q[1]}" stroke="${q[2]}" stroke-width="${q[3]}" opacity="${q[4]}" transform="${q[5] || ''}" stroke-linecap="${q[6] ? 'round' : 'butt'}" stroke-linejoin="round" fill-rule="${q[7] ? 'evenodd' : 'nonzero'}"/>`).join('') + '</svg>') : ''; }
   // 一格地长什么样：有房子画房子，有店画店，别的给图标
   tileArt(i) {
     const c = this.C[i]; if (c.type === 'land') return this.houseShot(c, Math.max(1, c.lv), this.dark ? -1 : c.own); if (c.biz) return this.siteShot(c.biz, c.lv); if (c.site) return this.siteShot(c.type === 'biz' ? 'lot' : c.type, 1);

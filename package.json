@@ -3,6 +3,7 @@
   "private": true,
   "scripts": {
     "start": "node online/server.mjs",
+    "tycoon:history": "node online/tycoon-history.mjs",
     "test": "node --test online/*.test.mjs"
   },
   "dependencies": {

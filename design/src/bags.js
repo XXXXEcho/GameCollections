@@ -1,10 +1,9 @@
   // ==== 开局锦囊 ====
-  // 一副二十张，每人随机抽三张，挑一张带上。钱的多少跟着地图走：M.cash 是“现钱”那张给多少，别的照它折算
+  // 一副十九张，每人随机抽三张，挑一张带上。钱的多少跟着地图走：M.cash 是“现钱”那张给多少，别的照它折算
   // now 是挑完马上兑现的；其余的在算账的地方看 p.bag，还剩几次看 p.bagN
   bags() {
-    const u = this.M.cash, ten = (n) => Math.round(n / 10) * 10, R = this.rides()[this.M.first], give = (...l) => (p) => l.forEach((id) => { if (p.hand.length < p.cap) p.hand.push(id); }), any = (p) => { const D = this.deck(); if (p.hand.length < p.cap) p.hand.push(D[Math.floor(this.rnd() * D.length)]); }, K = this.kit(), debt = Math.round((u * 8) / 150) * 50;
+    const u = this.M.cash, ten = (n) => Math.round(n / 10) * 10, give = (...l) => (p) => l.forEach((id) => { if (p.hand.length < p.cap) p.hand.push(id); }), any = (p) => { const D = this.deck(); if (p.hand.length < p.cap) p.hand.push(D[Math.floor(this.rnd() * D.length)]); }, K = this.kit(), debt = Math.round((u * 8) / 150) * 50;
     return {
-      ride: { k: R.name, s: '一次掷' + ['', '一', '两', '三', '四'][R.dice] + '颗', art: this.M.first, now: (p) => { p.ride = this.M.first; } },
       cards: { k: '两张牌', s: '随机两张', art: 'cards', now: (p) => { any(p); any(p); } },
       cash: { k: u + ' 块', s: '早点买铺', art: 'purse', now: (p) => { p.money += u; } },
       luck: { k: '碰运气', s: '掷一颗骰子，点数乘 ' + ten(u / 3) + ' 就是钱', art: 'dice', now: (p) => { p.money += (1 + Math.floor(this.rnd() * 6)) * ten(u / 3); } },
@@ -34,9 +33,9 @@
   // 每人三张，各抽各的
   async pickBags() {
     const B = this.bags(), ids = Object.keys(B), hand = this.P4.map(() => this.shuffle(ids).slice(0, 3)), got = await this.poll(this.P4, 'pick', { ui: (p) => this.show('开局锦囊，三选一', hand[p.i].map((id) => ({ k: B[id].k, t: '', s: B[id].s, v: 0, tile: -1, art: B[id].art }))), ok: this.within(3), bot: () => Math.floor(this.rnd() * 3) });
-    for (const p of this.P4) { p.bag = hand[p.i][got[p.i]]; p.bagN = B[p.bag].uses; if (B[p.bag].now) B[p.bag].now(p); } this.sync(); const rest = this.around().filter((p) => p.i !== this.me).map((p) => p.name + '带了' + B[p.bag].k); await this.say(rest.join('，'), 1900);
+    for (const p of this.P4) { p.bag = hand[p.i][got[p.i]]; p.bagN = B[p.bag].uses; const before=p.money; if (B[p.bag].now) B[p.bag].now(p); this.notePlay(p,'开局锦囊 · '+B[p.bag].k,p.money-before); } this.sync(); const rest = this.around().filter((p) => p.i !== this.me).map((p) => p.name + '带了' + B[p.bag].k); await this.say(rest.join('，'), 1900);
   }
   // 刚买下一间铺：返现、白盖一层
-  async bought(p, c) { if (this.has2(p, 'back')) { this.spend(p, 'back'); this.gain(p, this.bags().back.pay); } if (this.has2(p, 'floor')) { this.spend(p, 'floor'); await this.build(p, c, 0); } }
+  async bought(p, c) { if (this.has2(p, 'back')) { this.spend(p, 'back'); this.gain(p, this.bags().back.pay,c.name+' · 买铺返现',c); } if (this.has2(p, 'floor')) { this.spend(p, 'floor'); await this.build(p, c, 0,'锦囊 · 起手两层'); } }
   // 每轮末尾：领工钱、还借款
-  async bagDay() { const B = this.bags(); for (const p of this.P4) { if (p.bag === 'wage' && this.round <= 10) this.gain(p, B.wage.pay); if (p.bag === 'loan' && this.round === 8) { this.gain(p, -B.loan.back); await this.say(p.name + '还了借款 ' + B.loan.back, 1100); } } }
+  async bagDay() { const B = this.bags(); for (const p of this.P4) { if (p.bag === 'wage' && this.round <= 10) this.gain(p, B.wage.pay,'锦囊 · 每轮工钱'); if (p.bag === 'loan' && this.round === 8) { this.gain(p, -B.loan.back,'锦囊 · 偿还借款'); await this.say(p.name + '还了借款 ' + B.loan.back, 1100); } } }

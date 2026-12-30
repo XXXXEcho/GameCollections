@@ -18,6 +18,55 @@ a{color:#3b2a1e}a:hover{color:#6b2a08}
 .drain i{animation:drain linear forwards}@keyframes drain{to{transform:scaleX(0)}}
 @media (prefers-reduced-motion: reduce){.rise,.flip,.lift{animation:none}}
 @@CSS@@
+.fz-tip{position:absolute;left:50%;bottom:25%;transform:translateX(-50%);font-size:13px;line-height:1.55;font-weight:bold;width:max-content;text-align:center;padding:7px 13px;border-radius:12px;color:#fff8da;background:#47291de8;pointer-events:none;z-index:5}
+.port .fz-tip{bottom:19%}
+.fz-shade{position:absolute;inset:0;display:grid;place-items:center;background:rgba(41,29,26,.44);z-index:95;padding:12px;box-sizing:border-box}
+.fz-index{position:absolute;inset:3%;margin:auto;max-width:800px;max-height:610px;display:flex;flex-direction:column;background:#fff9e9;border:1px solid #c8af86;border-radius:17px;color:#43271d;box-shadow:0 6px 0 #957952,0 16px 40px #26161055;overflow:hidden}
+.fz-index header,.fz-index footer,.fz-index nav{display:flex;align-items:center;padding:10px 17px;gap:10px}
+.fz-index h1{margin:0;font:400 26px/1.1 'WDXL Lubrifont SC',sans-serif;letter-spacing:1px}
+.fz-index small{font-size:12px;color:#826447}
+.fz-seal{font:700 21px/31px serif;background:#b03127;color:#fff8da;width:31px;text-align:center;border-radius:9px;transform:rotate(-5deg)}
+.fz-index button{cursor:pointer;font-weight:bold;border:none;color:inherit;background:transparent;padding:6px 10px;border-radius:8px;font-size:14px}
+.fz-index header button,.fz-sale footer button:last-child{margin-left:auto;background:#a92f21;color:#fff7e3;padding:8px 16px;box-shadow:0 3px #70251c}
+.fz-index nav{border-top:1px solid #ead7b6;padding:7px 14px;gap:3px}
+.fz-index nav button[aria-pressed=true]{background:#47291d;color:#fff8e3}
+.fz-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:9px;padding:6px 16px 15px;overflow-y:auto;flex:1;align-content:start;overscroll-behavior:contain}
+.fz-grid button{background:#fffdf4;border:1px solid #dcccae;box-shadow:0 2px #dac7a6;color:var(--ink);display:grid;justify-items:center;gap:3px;min-width:0;padding:5px 1px;font-size:13px}
+.fz-grid button[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink),0 3px var(--ink);background:#ffedca}
+.fz-grid img{width:100%;height:62px;object-fit:contain}
+.fz-index footer{border-top:1px solid #e0cba6;background:#f8ebd2;gap:16px;min-height:74px}
+.fz-index footer img{width:88px}
+.fz-index footer strong{color:var(--ink);font-size:19px}
+.fz-index footer small{margin-left:10px;color:var(--ink)}
+.fz-index p{margin:2px 0;font-size:14px;line-height:1.45}
+.fz-index .fz-counter{font-size:13px;color:#80552d}
+.port .fz-grid{grid-template-columns:repeat(4,1fr);padding:5px 11px 14px;gap:7px}
+.port .fz-grid button{font-size:12px}
+.port .fz-grid img{height:47px}
+.port .fz-index header,.port .fz-index footer{padding:10px 12px;gap:7px}
+.port .fz-index footer img{width:65px}
+.port .fz-index nav{justify-content:space-between}
+.port .fz-index nav button{font-size:13px}
+.fz-sale{max-width:430px;max-height:440px}
+.fz-sale header b{margin-left:auto}
+.fz-sale>p{padding:0 13px}
+.fz-sale .fz-chosen{font-size:13px;color:#755234;line-height:1.5;max-height:42px;overflow:auto}
+.fz-assets{overflow:auto;flex:1;padding:4px 13px}
+.fz-assets button{display:block;width:100%;text-align:left;border-bottom:1px solid #e6d4b7;padding:10px}
+.fz-assets b{float:right;color:#a42e25}
+.fz-sale footer{min-height:36px}
+.fz-sale footer button:first-child{background:#edd7ae;color:#42281a;box-shadow:none;margin:0}
+.land .fz-grid{grid-template-columns:repeat(6,1fr)}
+.land .fz-index header{padding:7px 16px}
+.land .fz-index footer{padding:7px 16px;min-height:58px}
+.land .fz-index footer img{width:68px}
+.land .fz-index nav{padding:4px 14px}
+.land .hand .face .fn.long-name,.port .hand .face .fn.long-name{font-size:10px!important;letter-spacing:-.8px}
+.port .book.atlas .top{gap:4px;flex-wrap:wrap}
+.port .book.atlas .top .tab{font-size:13px;padding:3px}
+.fz-shade button:hover{filter:brightness(.96)}
+.land .face:not(.big) .fn,.port .face:not(.big) .fn{white-space:nowrap;letter-spacing:-.5px}
+.land .face.big p,.port .face.big p{font-size:14px;line-height:1.4}
 </style>
 </helmet>
 <div class="{{side}}" style="position: relative; width: @@W@@px; height: @@H@@px; overflow: hidden; background: #bccf9b; color: #3b2a1e; font-family: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif; user-select: none">
@@ -62,10 +111,11 @@ a{color:#3b2a1e}a:hover{color:#6b2a08}
 
   <sc-if value="{{showToast}}" hint-placeholder-val="{{false}}"><p class="toast {{toastAt}}">{{toast}}</p></sc-if>
 
+  <sc-if value="{{drill}}" hint-placeholder-val="{{false}}"><p class="fz-tip">试一手 · 前方有鱼丸摊<br>扫街撤摊，游船绕行，或留太平燕免租</p></sc-if>
   <sc-if value="{{showHand}}" hint-placeholder-val="{{true}}">
     <div class="hand rise">
       <sc-for list="{{cards}}" as="c" hint-placeholder-count="4">
-        <button class="key face" aria-label="{{c.name}}：{{c.desc}}" onClick="{{c.see}}" style="--k: {{c.ink}}; transform: {{c.turn}}; margin-top: {{c.drop}}"><strong class="fn" style="color: {{c.ink}}">{{c.name}}</strong><svg class="fa" aria-hidden="true" viewBox="0 0 200 200"><sc-for list="{{c.art}}" as="a" hint-placeholder-count="1"><path d="{{a.d}}" fill="{{a.f}}" stroke="{{a.s}}" stroke-width="{{a.w}}" opacity="{{a.o}}" transform="{{a.t}}" stroke-linecap="{{a.c}}" stroke-linejoin="round" fill-rule="{{a.r}}"></path></sc-for></svg></button>
+        <button class="key face" aria-label="{{c.name}}：{{c.desc}}" onClick="{{c.see}}" style="--k: {{c.ink}}; transform: {{c.turn}}; margin-top: {{c.drop}}"><strong class="fn {{c.compact}}" style="color: {{c.ink}}">{{c.name}}</strong><svg class="fa" aria-hidden="true" viewBox="0 0 200 200"><sc-for list="{{c.art}}" as="a" hint-placeholder-count="1"><path d="{{a.d}}" fill="{{a.f}}" stroke="{{a.s}}" stroke-width="{{a.w}}" opacity="{{a.o}}" transform="{{a.t}}" stroke-linecap="{{a.c}}" stroke-linejoin="round" fill-rule="{{a.r}}"></path></sc-for></svg></button>
       </sc-for>
     </div>
   </sc-if>
@@ -101,7 +151,7 @@ a{color:#3b2a1e}a:hover{color:#6b2a08}
 
   <sc-if value="{{picking}}" hint-placeholder-val="{{false}}">
     <div class="opts rise">
-      <div class="ask"><strong>抄近巷，走几步？</strong><button class="key pass" onClick="{{back}}">先不用</button></div>
+      <div class="ask"><strong>{{walkLabel}}，走几步？</strong><button class="key pass" onClick="{{back}}">先不用</button></div>
       <div class="six"><sc-for list="{{dots}}" as="d" hint-placeholder-count="6"><button class="key opt" style="--soft: {{d.soft}}" onClick="{{d.go}}"><sc-if value="{{d.pic}}" hint-placeholder-val="{{false}}"><img class="pic" alt="" src="{{d.pic}}"></sc-if><b>{{d.n}}</b><strong style="color: {{d.ink}}">{{d.t}}</strong><span>{{d.s}}</span></button></sc-for></div>
     </div>
   </sc-if>
@@ -156,7 +206,7 @@ a{color:#3b2a1e}a:hover{color:#6b2a08}
 
   <sc-if value="{{showBook}}" hint-placeholder-val="{{false}}">
     <div class="veil" onClick="{{outBook}}"><section class="book atlas rise">
-      <div class="top"><h1>街册</h1><button class="key tab" onClick="{{tabB}}">看行情</button>
+      <div class="top"><h1>街册</h1><sc-if value="{{canStudy}}" hint-placeholder-val="{{false}}"><button class="key tab" onClick="{{openDeck}}">牌谱</button></sc-if><button class="key tab" onClick="{{tabB}}">看行情</button>
         <div class="owners"><sc-for list="{{book.folk}}" as="f" hint-placeholder-count="4"><button class="key owner" aria-label="{{f.name}}，{{f.n}} 间铺" style="--bg: {{f.bg}}; --soft: {{f.soft}}" onClick="{{f.go}}"><span class="coin">{{f.ch}}<sc-if value="{{f.pic}}" hint-placeholder-val="{{false}}"><img class="mug" alt="" src="{{f.pic}}"></sc-if></span><img class="gem" alt="" src="{{gem.home}}"><b>{{f.n}}</b></button></sc-for></div>
         <button class="key mini" onClick="{{openBook}}">关上</button></div>
       <div class="streets {{book.many}}"><sc-for list="{{book.streets}}" as="g" hint-placeholder-count="12"><div class="st {{g.cls}}" style="--c: {{g.c}}">
@@ -199,13 +249,39 @@ a{color:#3b2a1e}a:hover{color:#6b2a08}
   <sc-if value="{{showOver}}" hint-placeholder-val="{{false}}">
     <div class="veil"><section class="over rise">
       <sc-if value="{{overPic}}" hint-placeholder-val="{{false}}"><img class="champ" alt="" src="{{over.pic}}"></sc-if>
-      <h1 style="margin: 0; padding: 13px 20px 12px; font: 400 30px/1.1 'WDXL Lubrifont SC', sans-serif; color: #fff; background: {{over.bg}}">收市，{{over.who}}身家最高</h1>
+      <h1 style="margin: 0; padding: 13px 20px 12px; font: 400 30px/1.1 'WDXL Lubrifont SC', sans-serif; color: #fff; background: {{over.bg}}">收市，{{over.who}}</h1>
       <div style="padding: 10px 20px 17px; display: flex; flex-direction: column; gap: 8px">
         <sc-for list="{{over.list}}" as="r" hint-placeholder-count="4"><div style="display: flex; align-items: center; gap: 11px; font-size: 16px; font-weight: 700"><span style="font: 400 25px/1.1 'WDXL Lubrifont SC', sans-serif; width: 16px">{{r.n}}</span><span class="coin" style="background: {{r.bg}}; color: #fff; width: 32px; height: 32px; font-size: 16px">{{r.ch}}<sc-if value="{{r.pic}}" hint-placeholder-val="{{false}}"><img class="mug" alt="" src="{{r.pic}}"></sc-if></span><span style="white-space: nowrap">{{r.name}}</span><span style="font-weight: 500; font-size: 14.5px">{{r.t}}</span><span style="margin-left: auto; font-weight: 900; font-size: 18px">{{r.sum}}</span></div></sc-for>
         <sc-if value="{{overGap}}" hint-placeholder-val="{{false}}"><p class="tale"><b>{{over.gap}}</b><sc-if value="{{overTurn}}" hint-placeholder-val="{{false}}"><span>{{over.turn}}</span></sc-if></p></sc-if>
         <sc-if value="{{canAgain}}" hint-placeholder-val="{{true}}"><button class="key" onClick="{{again}}" style="margin-top: 5px; height: 46px; border: 0; border-radius: 12px; background: #e2382d; color: #fff; font: 400 22px/1.1 'WDXL Lubrifont SC', sans-serif; box-shadow: 0 5px 0 #8f1a18">{{againT}}</button></sc-if>
       </div>
     </section></div>
+  </sc-if>
+  <sc-if value="{{reading}}" hint-placeholder-val="{{false}}">
+    <div class="fz-shade">
+      <section class="fz-index rise" role="dialog" aria-label="福州牌谱">
+        <header><b class="fz-seal">榕</b><h1>福州牌谱</h1><small>共 24 张</small><button class="key" onClick="{{exitDeck}}">{{exitLabel}}</button></header>
+        <nav><sc-for list="{{tabs}}" as="t" hint-placeholder-count="5"><button class="key" aria-pressed="{{t.active}}" onClick="{{t.tap}}">{{t.name}}</button></sc-for></nav>
+        <div class="fz-grid"><sc-for list="{{folio}}" as="c" hint-placeholder-count="4">
+          <button class="key" style="--ink: {{c.ink}}" aria-pressed="{{c.active}}" onClick="{{c.tap}}"><img alt="" src="{{c.pic}}"><b>{{c.name}}</b></button>
+        </sc-for></div>
+        <footer style="--ink: {{sample.ink}}"><img alt="" src="{{sample.pic}}"><div><strong>{{sample.name}}</strong><small>{{sample.kind}}</small><p>{{sample.desc}}</p><p class="fz-counter">{{sample.counter}}</p></div></footer>
+      </section>
+    </div>
+  </sc-if>
+  <sc-if value="{{selling}}" hint-placeholder-val="{{false}}">
+    <div class="fz-shade">
+      <section class="fz-index fz-sale rise" role="dialog" aria-label="变卖资产">
+        <header><h1>变卖资产</h1><small>还差 {{sale.missing}}</small><b>{{clock}}</b></header>
+        <p>缺口 {{sale.need}}　已筹 {{sale.total}}　<button class="key" onClick="{{sale.undoOne}}">撤回一步</button></p>
+        <p class="fz-chosen">{{sale.summary}}</p>
+        <div class="fz-assets"><sc-for list="{{sale.rows}}" as="r" hint-placeholder-count="3">
+          <button class="key" onClick="{{r.select}}">{{r.name}} <small>{{r.note}}</small><b>＋{{r.price}}</b></button>
+        </sc-for></div>
+        <footer><button class="key" onClick="{{sale.auto}}">自动变卖</button>
+        <sc-if value="{{sale.can}}" hint-placeholder-val="{{false}}"><button class="key" onClick="{{sale.confirm}}">确认偿付</button></sc-if></footer>
+      </section>
+    </div>
   </sc-if>
 </div>
 </x-dc>

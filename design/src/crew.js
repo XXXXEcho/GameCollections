@@ -56,14 +56,14 @@
   }
   // ---------- 四个新人的本事 ----------
   // 阿炮：整人的牌真整到了，自己得 60
-  async prank(p) { if (p.role !== '鞭炮铺小子') return; this.speak(p, 'prank'); p.mood = 'happy'; this.cue('pao_prop', { wait: 0.3 }); this.gain(p, 60); await this.E.wait(850); p.say = p.mood = ''; }
+  async prank(p) { if (p.role !== '鞭炮铺小子') return; this.speak(p, 'prank'); p.mood = 'happy'; this.cue('pao_prop', { wait: 0.3 }); this.gain(p, 60,'整人成功 · 阿炮奖励'); await this.E.wait(850); p.say = p.mood = ''; }
   // 阿汤：全桌身家最少的时候，收租多六成。画面每帧都会问，记住半拍；算账一律现算
   humble(o) { if (o.role !== '澡堂老板') return 1; const n = this.E.now || 0, L = this.low; if (!this.painting || !L || L.who !== o || Math.abs(n - L.at) > 0.3) { const w = this.worth(o); this.low = { who: o, at: n, yes: this.P4.every((q) => q === o || this.worth(q) > w) }; } return this.low.yes ? 1.6 : 1; }
   // 阿轮：每天一次，掷完骰子可以多走或少走一步
   async nudged(p, n) {
     if (p.role !== '船政学生' || p.nudge > 0) return n; const l = [n - 1, n, n + 1].filter((k) => k > 0).map((k) => ({ n: k, ...this.peek(p, k) })), now = l.find((q) => q.n === n); let to = n;
     const o = l.filter((q) => q !== now), i = await this.decide(p, 'pick', { ui: () => this.show('掷到 ' + n + '：' + now.name + '。要改一步吗？', o.map((q) => ({ k: q.n < n ? '少走一步' : '多走一步', pin: q.n, t: q.t, s: q.name, v: 0, tile: q.tile, tone: q.tone, n: q.n })), '照走 ' + n + ' 步'), ok: this.within(o.length, true), bot: () => { const b = [...l].sort((a, z) => z.v - a.v)[0]; return b.v > now.v + 14 ? o.indexOf(b) : -1; } }); if (i >= 0) to = o[i].n;
-    if (to === n) return n; p.nudge = 1; this.cue('lun_prop'); this.speak(p, to > n ? 'more' : 'less'); await this.E.wait(700); p.say = ''; return to;
+    if (to === n) return n; this.notePlay(p,'改步 · '+n+' → '+to+' 步'); p.nudge = 1; this.cue('lun_prop'); this.speak(p, to > n ? 'more' : 'less'); await this.E.wait(700); p.say = ''; return to;
   }
   // 阿昌：每三轮按手里股票市价的一成分红，最多 30。不封顶会利滚利，电脑对打胜率到过七成半
-  async dividend() { const p = this.P4.find((q) => q.role === '南洋番客'), n = p && this.round % 3 === 0 ? Math.min(30, Math.round((this.stock(p) * 0.1) / 10) * 10) : 0; if (n > 0) { this.cue('chang_prop'); this.gain(p, n); await this.say(p.name + '收到股票分红 ' + n, 900); } }
+  async dividend() { const p = this.P4.find((q) => q.role === '南洋番客'), n = p && this.round % 3 === 0 ? Math.min(30, Math.round((this.stock(p) * 0.1) / 10) * 10) : 0; if (n > 0) { this.cue('chang_prop'); this.gain(p, n,'股票分红'); await this.say(p.name + '收到股票分红 ' + n, 900); } }

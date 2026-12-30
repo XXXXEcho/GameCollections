@@ -25,7 +25,7 @@
   // 发奖：前三名 150、80、40，垫底的拿一张牌；分数一样就算同一名次
   async award(got, { title, say, low }) {
     const n = got.length, place = got.map((v) => got.filter((w) => (low ? w < v : w > v)).length), rows = this.P4.map((p) => { const k = place[p.i], card = k === n - 1; return { p, n: k + 1, win: k === 0, t: say(got[p.i]), pay: card ? 0 : [150, 80, 40][k] || 0, card }; }).sort((a, b) => a.n - b.n || a.p.i - b.p.i); await this.fameUp(title, rows);
-    rows.forEach((r) => { if (r.pay) this.gain(r.p, r.pay); }); return rows.filter((r) => r.card).map((r) => r.p);
+    rows.forEach((r) => { const reward=title+' · 第 '+r.n+' 名（'+r.t+'）'; if (r.pay) this.gain(r.p,r.pay,reward); else this.notePlay(r.p,reward); }); return rows.filter((r) => r.card).map((r) => r.p);
   }
   async comfort(l) { for (const p of l) await this.deal(p, 1, '最后一名安慰奖'); }
   // 一场小戏从头到尾。toys() 里每个写：怎么摆、每一帧怎么动、手指按下挪动抬起、怎么画

@@ -49,7 +49,7 @@
   shuffle(l) { const a = [...l]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(this.rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
   // 一回合完了各家对一次账：钱、地、牌、行情拼起来压成一个数
   tally() {
-    const s = JSON.stringify([this.round, this.act, this.rule, this.para, this.para2, this.day.id, this.fire, this.nails, this.stalls, this.shut, this.items, this.P4.map((p) => [p.money, p.pos, p.hand, p.ride, p.flat, p.cap, p.safe, p.tank, p.stk, p.quest, p.held, p.hit, p.small, p.guard, p.nudge, p.free, p.bust, !!p.rest, p.miles, p.bag, p.bagN]), this.C.map((c) => [c.own, c.lv, c.biz, c.sweet]), this.npc.map((n) => [n.pos, n.host, n.left]), Object.values(this.mkt).map((m) => [m.p, m.push])]);
+    const s = JSON.stringify([this.round, this.act, this.rule, this.para, this.para2, this.day.id, this.fire, this.nails, this.blocks, this.stalls, this.shut, this.items, this.P4.map((p) => [p.money, p.pos, p.hand, p.ride, p.flat, p.cap, p.safe, p.tank, p.stk, p.quest, p.held, p.hit, p.small, p.guard, p.nudge, p.free, p.bust, !!p.rest, p.miles, p.bag, p.bagN,p.protection,p.rescuedAt,p.viaBridge,p.got,p.paid]), this.C.map((c) => [c.own, c.lv, c.biz, c.sweet,c.wall,c.invested]), this.npc.map((n) => [n.pos, n.host, n.left]), Object.values(this.mkt).map((m) => [m.p, m.push])]);
     let h = 0; for (let i = 0; i < s.length; i++) h = (Math.imul(h, 31) + s.charCodeAt(i)) | 0; return h;
   }
   // ---------- 竞价和要手快的两个小戏 ----------
@@ -61,9 +61,9 @@
     for (let n = 0; n < 12; n++) {
       const l = P4.filter((p) => p.i !== who && p.money >= high + up); if (!l.length) break; show();
       const got = await this.poll(l, 'bid', { ui: () => new Promise((ok) => { const done = (v) => { open = false; this.offer = null; show(); ok(v); }; open = true; this.reply = done; this.offer = (v) => { this.reply = null; done(v ? (v > 20 ? 2 : 1) : 0); }; show(); }), ok: (p, v) => v === 0 || v === 1 || (v === 2 && p.money >= high + big), bot: (p) => (cap[p.i] >= high + up && this.rnd() < 0.85 ? (cap[p.i] >= high + big * 1.5 && this.rnd() < 0.3 ? 2 : 1) : 0) });
-      const top = Math.max(...got.map((v) => v || 0)); if (!top) break; const best = l.filter((_, i) => got[i] === top); who = best[Math.floor(this.rnd() * best.length)].i; high += top > 1 ? big : up; got.forEach((v, i) => { if (v) bids[l[i].i] = high - (top > 1 && v < 2 ? big - up : 0); }); call = P4[who].name + '出 ' + high; show(); this.fx('coin', 20); await E.wait(900);
+      const top = Math.max(...got.map((v) => v || 0)); if (!top) break; const best = l.filter((_, i) => got[i] === top); who = best[Math.floor(this.rnd() * best.length)].i; high += top > 1 ? big : up; got.forEach((v, i) => { if (v) { bids[l[i].i] = high - (top > 1 && v < 2 ? big - up : 0); this.notePlay(l[i],c.name+' · 出价 '+bids[l[i].i],0,c); } }); call = P4[who].name + '出 ' + high; show(); this.fx('coin', 20); await E.wait(900);
     }
-    this.offer = null; if (who >= 0) { call = '成交'; show(); this.cue('gavel'); } this.hot = -1; await E.wait(500); this.sync({ phase: 'busy', bid: null }); if (who >= 0) { await this.say(P4[who].name + '花 ' + high + ' 拍下' + c.name, 900); await this.build(P4[who], c, high); } else await this.say(c.name + '没人要，先空着', 900);
+    this.offer = null; if (who >= 0) { call = '成交'; show(); this.cue('gavel'); } this.hot = -1; await E.wait(500); this.sync({ phase: 'busy', bid: null }); if (who >= 0) { await this.say(P4[who].name + '花 ' + high + ' 拍下' + c.name, 900); await this.build(P4[who], c, high,'竞拍购入'); } else await this.say(c.name + '没人要，先空着', 900);
   }
   // 龙舟、牦牛：各跑各的，比谁用的时间短。路上看到别人的位置是他们实时报的，名次以交上来的时间为准
   async dragon2() {

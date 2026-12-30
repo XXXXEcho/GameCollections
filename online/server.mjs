@@ -5,10 +5,12 @@ import { Server } from 'socket.io';
 import { connectRooms } from './rooms.mjs';
 import { connectTables } from './tables.mjs';
 import { connectTycoon, versionOf } from './tycoon.mjs';
+import { tycoonAudit } from './tycoon-audit.mjs';
 import { source } from './rules.mjs';
 import { send as deliver } from './send.mjs';
 
 const port = Number(process.env.PORT || 8767);
+const audit = tycoonAudit();
 const interfaces = Object.entries(networkInterfaces()).filter(([name]) =>
   !/virtual|vmware|vethernet/i.test(name));
 const addresses = interfaces.flatMap(([name, items]) => items
@@ -52,6 +54,7 @@ const publicFiles = new Map([
   ['/voices/mahjong/lines.json', ['application/json', 'voices/mahjong/lines.json']],
   ['/voices/tycoon/lines.json', ['application/json', 'voices/tycoon/lines.json']],
   ['/tycoon.js', ['text/javascript', 'tycoon.js']],
+  ['/tycoon-report.js', ['text/javascript', 'tycoon-report.js']],
   ['/tycoon.css', ['text/css', 'tycoon.css']],
   ['/wire.mjs', ['text/javascript', 'wire.mjs']],
   ['/toy.js', ['text/javascript', 'toy.js']],
@@ -72,7 +75,7 @@ function readPage(name) {
   }
   // 大富翁进门先问开房还是自己练。版本号和服务器上当裁判的那份规则对得上才能同桌
   if (/^Tycoon/.test(name)) {
-    page = page.replace('<script src="./support.js">', '<script>window.tycoonVersion = "' + versionOf(page) + '"; window.tycoonGate = game => import("/tycoon.js").then(m => m.gate(game));</script>\n$&');
+    page = page.replace('<script src="./support.js">', '<script src="/tycoon-report.js"></script>\n<script>window.tycoonVersion = "' + versionOf(page) + '"; window.tycoonGate = game => import("/tycoon.js").then(m => m.gate(game));</script>\n$&');
   }
   // 单机对局沿用画板的手绘场景，只有电视演示页加载 3D 渲染器。
   if (name === 'TvTycoon.dc.html') {
@@ -91,6 +94,7 @@ const server = createServer((req, res) => {
   const send = (mime, body, status, cache) => deliver(req, res, { mime, body, status, cache });
   try {
     const { pathname, searchParams } = new URL(req.url, 'http://localhost');
+    if (pathname === '/tycoon-events') return audit.report(req, res);
     // 大厅输房号：是牌桌就去牌桌，不然按飞行棋的房号进
     if (pathname === '/join') {
       const code = /^[0-9]{4}$/.exec(searchParams.get('join') || '')?.[0] || '', kind = cards.kindOf(code);
@@ -129,7 +133,7 @@ const io = new Server(server, {
 // 房号三边不重
 const rooms = connectRooms(io, addresses, { taken: code => cards.has(code) || tycoon.has(code) });
 const cards = connectTables(io, addresses, { taken: code => rooms.has(code) || tycoon.has(code) });
-const tycoon = connectTycoon(io, addresses, { taken: code => rooms.has(code) || cards.has(code) });
+const tycoon = connectTycoon(io, addresses, { audit: audit.online, taken: code => rooms.has(code) || cards.has(code) });
 server.listen(port, '0.0.0.0', () => {
   console.log('凑一桌 http://127.0.0.1:' + port);
   addresses.forEach(a => console.log(a.name, a.origin));
